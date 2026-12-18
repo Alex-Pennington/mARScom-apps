@@ -57,6 +57,25 @@
 
 namespace pna {
 
+std::string Core::submit_acp127(const std::string& to, acp127::Message& msg, std::string& text,
+                                 std::string* error, const SendOpts& options) {
+    msg.channel_serial = 1;
+    msg.station_serial = "1";
+    text = acp127::build(msg, error);
+    if (text.empty()) return {};
+    auto render = [&] {
+        const auto serials = cfg_.instant_loopback ? reserve_serials_locked(msg.channel, msg.originator_ri)
+                                                   : next_acp127_serials(msg.channel, msg.originator_ri);
+        msg.channel_serial = serials.first;
+        msg.station_serial = std::to_string(serials.second);
+        text = acp127::build(msg, error);
+        return text;
+    };
+    if (cfg_.instant_loopback) return admit(to, msg.prec, text, error, options, render);
+    if (render().empty()) return {};
+    return submit(to, msg.prec, text, error, options);
+}
+
 namespace {
 
 std::string error_reply(const std::string& why) {
@@ -187,16 +206,9 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
 
     // Check every field before a serial number is used up.
     std::string err;
-    m.channel_serial = 1;
-    m.station_serial = "1";
-    if (acp127::build(m, &err).empty()) return error_reply(err);
-    const auto serials = core.next_acp127_serials(m.channel, m.originator_ri);
-    m.channel_serial = serials.first;
-    m.station_serial = std::to_string(serials.second);
-    std::string text = acp127::build(m, &err);
-    if (text.empty()) return error_reply(err);
-    std::string id = core.submit(req["to_station"], m.prec, text, &err,
-                                 SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS"));
+    std::string text;
+    std::string id = core.submit_acp127(req["to_station"], m, text, &err,
+                                        SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS"));
     if (id.empty()) return error_reply(err);
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", id).field("edition", acp127::kEdition).field("message", text).end_object();

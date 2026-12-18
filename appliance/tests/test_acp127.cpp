@@ -12,6 +12,7 @@
 #include "check.h"
 #include "services_fixture.h"
 
+#include <sqlite3.h>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -284,7 +285,9 @@ int main() {
         auto mb = std::make_unique<LoopbackModem>(0);
         LoopbackModem* pa = ma.get();
         LoopbackModem::connect(*ma, *mb);
-        Core a(on_mars_link(CoreConfig{"A", (dir / "a.db").string(), 3, 1, true}), std::move(ma));
+        auto cfg = on_mars_link(CoreConfig{"A", (dir / "a.db").string(), 3, 1, true});
+        cfg.instant_loopback = true;
+        Core a(cfg, std::move(ma));
         a.set_services(test_services());
         Core b(on_mars_link(CoreConfig{"B", (dir / "b.db").string(), 3, 1, true}), std::move(mb));
         b.set_services(test_services());
@@ -299,6 +302,17 @@ int main() {
             return ApiServer::handle(a, req);
         };
         pa->hold(true);
+        // A failed enqueue must not consume either serial. The third
+        // successful message below must still carry QXA003 and #0003.
+        sqlite3* fault = nullptr;
+        CHECK(sqlite3_open((dir / "a.db").string().c_str(), &fault) == SQLITE_OK);
+        CHECK(sqlite3_exec(fault, "CREATE TRIGGER reject_insert BEFORE INSERT ON messages "
+                                  "BEGIN SELECT RAISE(ABORT, 'no space'); END",
+                           nullptr, nullptr, nullptr) == SQLITE_OK);
+        CHECK(!field(send('R', "FAILED"), "error").empty());
+        CHECK(a.list(3).empty());
+        CHECK(sqlite3_exec(fault, "DROP TRIGGER reject_insert", nullptr, nullptr, nullptr) == SQLITE_OK);
+        sqlite3_close(fault);
         std::string r1 = field(send('R', "ROUTINE ONE"), "id");
         std::string r2 = field(send('R', "ROUTINE TWO"), "id");
         std::string imm_reply = send('O', "IMMEDIATE ONE");
