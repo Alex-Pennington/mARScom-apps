@@ -193,7 +193,7 @@ private:
     std::string meta(const std::string& k);
     void set_meta(const std::string& k, const std::string& v);
     Settings load();  // caller holds mu_
-    void process(const std::string& id);
+    void process(const std::string& id, std::set<std::string>& passive);
     void command(const Held& m, const std::string& text, bool enciphered);
     std::vector<Held> pool();
     bool held_for(const Held& m, const Settings& s, const std::vector<std::string>& guard);
