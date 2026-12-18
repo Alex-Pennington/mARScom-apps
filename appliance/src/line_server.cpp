@@ -25,7 +25,14 @@ bool LineServer::start() {
     listen_fd_ = tcp_listen_local(port_);
     if (listen_fd_ < 0) return false;
     running_ = true;
-    accept_ = std::thread([this] { accept_loop(); });
+    try {
+        for (unsigned i = 0; i < kWorkers; ++i)
+            workers_.emplace_back([this] { worker_loop(); });
+        accept_ = std::thread([this] { accept_loop(); });
+    } catch (...) {
+        stop();
+        throw;
+    }
     return true;
 }
 
@@ -33,10 +40,17 @@ void LineServer::stop() {
     if (!running_.exchange(false)) return;
     if (accept_.joinable()) accept_.join();
     close_fd(listen_fd_);
-    std::lock_guard<std::mutex> g(clients_mu_);
-    for (auto& t : clients_)
-        if (t.joinable()) t.join();
-    clients_.clear();
+    {
+        std::lock_guard<std::mutex> g(clients_mu_);
+        for (auto& fd : pending_) close_fd(fd);
+        pending_.clear();
+        // Only the owning worker closes an active descriptor. Interrupt both
+        // reads and blocked writes before joining, without holding the lock.
+        for (int fd : active_) shutdown(fd, SHUT_RDWR);
+    }
+    ready_.notify_all();
+    for (auto& t : workers_) t.join();
+    workers_.clear();
 }
 
 void LineServer::accept_loop() {
@@ -45,7 +59,35 @@ void LineServer::accept_loop() {
         int fd = accept(listen_fd_, nullptr, nullptr);
         if (fd < 0) continue;
         std::lock_guard<std::mutex> g(clients_mu_);
-        clients_.emplace_back([this, fd] { client_loop(fd); });
+        if (!running_ || pending_.size() >= kBacklog) {
+            close_fd(fd);
+            continue;
+        }
+        pending_.push_back(fd);
+        ready_.notify_one();
+    }
+}
+
+void LineServer::worker_loop() {
+    for (;;) {
+        int fd;
+        {
+            std::unique_lock<std::mutex> lock(clients_mu_);
+            ready_.wait(lock, [this] { return !running_ || !pending_.empty(); });
+            if (!running_) return;
+            fd = pending_.front();
+            pending_.pop_front();
+            active_.insert(fd);
+        }
+        // KeyConnection and the line buffer belong to this socket only.
+        try {
+            client_loop(fd);
+        } catch (...) {
+            // Fail closed. Never continue a partially processed dialog.
+        }
+        std::lock_guard<std::mutex> g(clients_mu_);
+        active_.erase(fd);
+        close_fd(fd);
     }
 }
 
@@ -74,7 +116,6 @@ void LineServer::client_loop(int fd) {
         }
         if (!ok) break;
     }
-    close_fd(fd);
 }
 
 }  // namespace pna

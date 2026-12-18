@@ -90,7 +90,8 @@ int voice_clip_limit(const Core& core, const std::string& service) {
     return sis ? std::min<int>(sis->bound_mtu(service, false), kMaxBody) : 0;
 }
 
-void write_message(JsonWriter& w, Core& core, const Message& m, bool waiting_for_link = false) {
+void write_message(JsonWriter& w, Core& core, const Message& m, bool waiting_for_link = false,
+                   const MessageView* view = nullptr) {
     const auto voice_rate = m.direction == "out" ? melpe_clip_rate(m.body) : "";
     w.begin_object()
         .field("id", m.id)
@@ -119,7 +120,7 @@ void write_message(JsonWriter& w, Core& core, const Message& m, bool waiting_for
     // The QSL receipt back (Transport, docs/api.md "A receipt back"): apart
     // from `state`, whose `acked` stays the frame ACK.
     if (m.direction == "out") {
-        auto r = core.out_receipt(m.id);
+        auto r = view ? view->receipt : core.out_receipt(m.id);
         w.field("receipted", r.has_value())
             .field("delivery_state", std::string(r ? "next_hop_receipted" : "unconfirmed"));
         if (r)
@@ -131,7 +132,7 @@ void write_message(JsonWriter& w, Core& core, const Message& m, bool waiting_for
         else
             w.field_null("receipt");
     } else {
-        auto r = core.receipt_for(m.id);
+        auto r = view ? view->receipt : core.receipt_for(m.id);
         w.field("receipt_for", r ? r->out_id : std::string());
     }
     w.end_object();
@@ -3005,16 +3006,16 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
     }
 
     if (cmd == "get") {
-        auto m = core.get(req["id"]);
-        if (!m) return error_reply("no message with that id");
+        auto view = core.message_view(req["id"]);
+        if (!view) return error_reply("no message with that id");
         JsonWriter w;
         w.begin_object().field("ok", true);
         w.begin_array("messages");
-        write_message(w, core, *m);
+        write_message(w, core, view->message, false, &*view);
         w.end_array();
         // MSG-VIEW: in-box state, events, props, decoded text (api_inbox.h).
         const std::string rd = req["read"];
-        write_inbox_extras(w, core, *m, rd == "Y" || rd == "y" || rd == "true" || rd == "1");
+        write_inbox_extras(w, core, *view, rd == "Y" || rd == "y" || rd == "true" || rd == "1");
         w.end_object();
         return w.str();
     }

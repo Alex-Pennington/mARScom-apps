@@ -20,14 +20,6 @@ JsonValue call(Core& core, const std::string& line) {
     parse_json(ApiServer::handle_call(core, line), v);
     return v;
 }
-// A reply kept for the length of a loop over it (a temporary would be gone
-// before the loop reads it).
-const JsonValue& held(Core& core, const std::string& line) {
-    thread_local std::vector<std::unique_ptr<JsonValue>> keep;
-    if (keep.size() > 16) keep.erase(keep.begin());
-    keep.push_back(std::make_unique<JsonValue>(call(core, line)));
-    return *keep.back();
-}
 std::string s_of(const JsonValue& v, const char* k) {
     const JsonValue* x = v.get(k);
     return x && x->type == JsonValue::Type::String ? x->s : "";
@@ -40,6 +32,13 @@ const std::vector<JsonValue>& arr(const JsonValue& v, const char* k) {
     static const std::vector<JsonValue> none;
     const JsonValue* x = v.get(k);
     return x && x->is_array() ? x->arr : none;
+}
+// Own a temporary reply's array for exactly one range-for loop. Reused
+// workers must not retain form replies from a previous connection.
+std::vector<JsonValue> arr(JsonValue&& v, const char* k) {
+    auto it = v.obj.find(k);
+    if (it == v.obj.end() || !it->second.is_array()) return {};
+    return std::move(it->second.arr);
 }
 std::string joined(const JsonValue& v, const char* k) {
     std::string out;
@@ -73,23 +72,23 @@ std::vector<forms::Choice> choices(Core& core, const forms::Library& lib, const 
     };
     if (src == "@services") {
         // The services with a table (docs/api.md, Services): the only choices.
-        for (auto& e : arr(held(core, flat({{"cmd", "services_list"}})), "services"))
+        for (auto& e : arr(call(core, flat({{"cmd", "services_list"}})), "services"))
             add(s_of(e, "service"), s_of(e, "display_name"));
     } else if (src == "@channels") {
-        for (auto& c : arr(held(core, flat({{"cmd", "channels_list"}})), "channels")) {
+        for (auto& c : arr(call(core, flat({{"cmd", "channels_list"}})), "channels")) {
             // A row of the table of record the plan does not hold is no channel here.
             if (const JsonValue* h = c.get("held"); h && h->type == JsonValue::Type::Bool && !h->b) continue;
             std::string use = s_of(c, "use");
             add(s_of(c, "name"), s_of(c, "name") + (use.empty() ? "" : " " + use));
         }
     } else if (src == "@cards" || src == "@cards_unchecked") {
-        for (auto& c : arr(held(core, flat({{"cmd", "cards_list"}})), "cards")) {
+        for (auto& c : arr(call(core, flat({{"cmd", "cards_list"}})), "cards")) {
             bool checked = b_of(c, "checked");
             if (src == "@cards_unchecked" && checked) continue;
             add(s_of(c, "station"), s_of(c, "station") + (checked ? " (checked)" : " (not checked)"));
         }
     } else if (src == "@stations" || src == "@nets" || src == "@book") {
-        for (auto& e : arr(held(core, flat({{"cmd", "book_list"}})), "entries")) {
+        for (auto& e : arr(call(core, flat({{"cmd", "book_list"}})), "entries")) {
             std::string kind = s_of(e, "kind");
             if (src == "@stations" && kind == "collective") continue;
             if (src == "@nets" && kind != "collective") continue;
@@ -97,11 +96,11 @@ std::vector<forms::Choice> choices(Core& core, const forms::Library& lib, const 
             add(v, s_of(e, "name") == v ? v : v + " " + s_of(e, "name"));
         }
         if (src == "@stations")
-            for (auto& c : arr(held(core, flat({{"cmd", "cards_list"}})), "cards")) add(s_of(c, "station"), s_of(c, "station"));
+            for (auto& c : arr(call(core, flat({{"cmd", "cards_list"}})), "cards")) add(s_of(c, "station"), s_of(c, "station"));
     } else if (src == "@schedules") {
-        for (auto& sc : arr(held(core, flat({{"cmd", "sched_list"}})), "schedules")) add(s_of(sc, "name"), s_of(sc, "name"));
+        for (auto& sc : arr(call(core, flat({{"cmd", "sched_list"}})), "schedules")) add(s_of(sc, "name"), s_of(sc, "name"));
     } else if (src == "@keymasters_undecided") {
-        for (auto& k : arr(held(core, flat({{"cmd", "keymaster_list"}})), "undecided"))
+        for (auto& k : arr(call(core, flat({{"cmd", "keymaster_list"}})), "undecided"))
             add(s_of(k, "station"), s_of(k, "question"));
     } else if (src == "@forms") {
         for (auto& e : lib.list()) add(e.t.id, e.t.id + " " + e.t.title);
@@ -181,7 +180,7 @@ std::map<std::string, std::string> prefill(Core& core, const forms::Library& lib
         for (auto& c : v["kind"]) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
         v["members"] = joined(e, "members");
     } else if (kind == "channel") {
-        for (auto& c : arr(held(core, flat({{"cmd", "channels_list"}})), "channels"))
+        for (auto& c : arr(call(core, flat({{"cmd", "channels_list"}})), "channels"))
             if (s_of(c, "name") == k && !(c.get("held") && c.get("held")->type == JsonValue::Type::Bool && !c.get("held")->b)) {
                 v["name"] = k;
                 v["use"] = s_of(c, "use");
@@ -193,7 +192,7 @@ std::map<std::string, std::string> prefill(Core& core, const forms::Library& lib
                 v["label"] = s_of(c, "label");
             }
     } else if (kind == "schedule") {
-        for (auto& sc : arr(held(core, flat({{"cmd", "sched_list"}})), "schedules"))
+        for (auto& sc : arr(call(core, flat({{"cmd", "sched_list"}})), "schedules"))
             if (s_of(sc, "name") == k || s_of(sc, "name") == key) {
                 for (auto f : {"name", "days", "time", "ncs", "note", "channel", "plan", "mode"}) v[f] = s_of(sc, f);
                 const JsonValue* ix = sc.get("index");

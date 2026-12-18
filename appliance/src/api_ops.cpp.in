@@ -177,6 +177,10 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         if (cmd == c) ours = true;
     if (!ours) return std::nullopt;
     Ops* ops = core.ops();
+    struct RestoreOps {
+        Ops* previous;
+        ~RestoreOps() { g_svc_ops = previous; }
+    } restore{g_svc_ops};
     g_svc_ops = ops;
     if (!ops) return err_reply("this station has no book");
     if (auto r = handle_channels(core, core.gale_key(), cmd, req)) return r;

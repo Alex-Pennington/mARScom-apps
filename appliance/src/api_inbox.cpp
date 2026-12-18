@@ -1863,7 +1863,8 @@ std::string purge(Core& core, Db& db, std::map<std::string, std::string>& req) {
 
 }  // namespace
 
-void write_inbox_extras(JsonWriter& w, Core& core, const Message& m, bool read) {
+void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool read) {
+    const auto& m = view.message;
     try {
         Db db(core.db_path());
         if (read && m.direction == "in") set_read(db, m.id, true);
@@ -1896,7 +1897,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const Message& m, bool read) 
         }
         // How its burst was heard (docs/api.md, In box, "reception"): the
         // stored block, and data rate and interleave from it.
-        auto rec = core.reception(m.id);
+        auto rec = view.reception;
         std::string data_rate, interleave, props_note = "the station controller does not report data rate or interleave for this row";
         JsonValue rb;
         if (rec && parse_json(rec->block, rb) && rb.is_object()) {

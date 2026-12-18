@@ -25,11 +25,12 @@ namespace pna {
 class Core;
 class JsonWriter;
 struct Message;
+struct MessageView;
 
 // get's extra members for one message: "inbox" (its in-box state), "events",
 // "props", "decoded" and "corrected". read: the operator opened it (MSG-VIEW),
 // so it is marked read.
-void write_inbox_extras(JsonWriter& w, Core& core, const Message& m, bool read);
+void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool read);
 
 // The reply for an in-box call, or nullopt when `cmd` isn't one (list
 // without dir, get and log without stream stay with the plain calls).

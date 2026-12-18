@@ -5,7 +5,10 @@
 #pragma once
 
 #include <atomic>
+#include <condition_variable>
 #include <cstdint>
+#include <deque>
+#include <set>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -34,7 +37,13 @@ private:
     std::atomic<bool> running_{false};
     std::thread accept_;
     std::mutex clients_mu_;
-    std::vector<std::thread> clients_;
+    void worker_loop();
+    static constexpr unsigned kWorkers = 8;
+    static constexpr unsigned kBacklog = 16;
+    std::condition_variable ready_;
+    std::deque<int> pending_;
+    std::set<int> active_;
+    std::vector<std::thread> workers_;
 };
 
 }  // namespace pna
