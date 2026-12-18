@@ -40,7 +40,8 @@ private:
     void worker_loop();
     static constexpr unsigned kWorkers = 8;
     static constexpr unsigned kBacklog = 16;
-    std::condition_variable ready_;
+    std::mutex accept_mu_;
+    std::condition_variable saturated_;
     std::deque<int> pending_;
     std::set<int> active_;
     std::vector<std::thread> workers_;

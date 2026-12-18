@@ -55,6 +55,7 @@
 #include "../src/crypto.h"
 #include "../src/keys.h"
 
+#include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -89,7 +90,7 @@ int main(int argc, char** argv) {
         i += 2;
     }
     if (i >= argc) {
-        std::cerr << "usage: appliance-cli [--port N] status | send --to B [--prec R] TEXT | list [N] | get ID\n"
+        std::cerr << "usage: appliance-cli [--port N] status [--count N] | send --to B [--prec R] TEXT | list [N] | get ID\n"
                      "                    | api CMD [key=value ...] | keys import FILE | keys list\n"
                      "                    | keys zeroize IND|TAPE | keys open FILE|ID\n"
                      "                    | station card | cards import FILE|ID [--replace] | cards list\n"
@@ -414,21 +415,40 @@ int main(int argc, char** argv) {
     }
     w.end_object();
 
+    // Only repeated read-only status may reuse this connection. Never
+    // retry a command or carry an operator confirmation into a new session.
+    int count = 1;
+    if (!via_api && cmd == "status" && i < argc) {
+        if (i + 2 != argc || std::string(argv[i]) != "--count") return 2;
+        const std::string arg = argv[i + 1];
+        const char* end = arg.data() + arg.size();
+        const auto parsed = std::from_chars(arg.data(), end, count);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || count < 1 || count > 1000) {
+            std::cerr << "status --count expects 1 to 1000 samples\n";
+            return 2;
+        }
+    }
     int fd = tcp_connect("127.0.0.1", port, 2000);
     if (fd < 0) {
         std::cerr << "no appliance-core answering on 127.0.0.1:" << port << "\n";
         return 1;
     }
-    if (!send_all(fd, w.str() + "\n")) return 1;
-    std::string reply;
-    while (reply.find('\n') == std::string::npos) {
-        if (wait_readable(fd, 5000) != 1 || read_some(fd, reply) <= 0) break;
+    const auto request = w.str() + "\n";
+    int result = 1;
+    for (int n = 0; n < count; ++n) {
+        if (!send_all(fd, request)) break;
+        std::string reply;
+        while (reply.find('\n') == std::string::npos) {
+            if (wait_readable(fd, 5000) != 1 || read_some(fd, reply) <= 0) break;
+        }
+        if (reply.empty() || reply.find('\n') != reply.size()-1) {
+            std::cerr << "incomplete or unexpected reply\n";
+            break;
+        }
+        std::cout << reply << std::flush;
+        if (!std::cout || reply.find("\"ok\":true") == std::string::npos) break;
+        if (n + 1 == count) result = 0;
     }
     close_fd(fd);
-    if (reply.empty()) {
-        std::cerr << "no reply\n";
-        return 1;
-    }
-    std::cout << reply;
-    return reply.find("\"ok\":true") != std::string::npos ? 0 : 1;
+    return result;
 }

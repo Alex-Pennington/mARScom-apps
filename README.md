@@ -40,3 +40,7 @@ The [index verifier](https://github.com/Alex-Pennington/mARScom/blob/main/verify
 ## Source and license
 
 Derived from [Phoenix f1e2d40](https://github.com/Alex-Pennington/phoenix_nest_mars/tree/f1e2d4024907cf46389875acc77d6846b5e70cc2/src/appliance-core) and [Greybeard 9e790b6](https://github.com/Alex-Pennington/greybeard-ale-public/tree/9e790b613d5d88330b50681082e6b70f83ca57d8) through the Phase 5 assembly. The test_capture_audio source adds the standard algorithm header for std::sort. Scrubbed training fixtures preserve their line lengths, original byte patterns and provenance notes. The 47 pages retain the Phase 2 reconciliation. See [GPLv3](LICENSE) and source notices.
+
+### Local status sampling
+
+Use `appliance-cli --port 4100 status --count 10` to read ten successive live JSON replies on one connection. The CLI sends each request after reading the preceding response, stops on error and never retries. The range is 1–1000. A batch occupies one worker, so close unused clients promptly. For a single sample the existing `status` command is unchanged. Each line listener continues to allow eight active sockets and 16 queued sockets.

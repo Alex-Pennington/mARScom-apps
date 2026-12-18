@@ -38,8 +38,7 @@ bool LineServer::start() {
 
 void LineServer::stop() {
     if (!running_.exchange(false)) return;
-    if (accept_.joinable()) accept_.join();
-    close_fd(listen_fd_);
+
     {
         std::lock_guard<std::mutex> g(clients_mu_);
         for (auto& fd : pending_) close_fd(fd);
@@ -48,36 +47,65 @@ void LineServer::stop() {
         // reads and blocked writes before joining, without holding the lock.
         for (int fd : active_) shutdown(fd, SHUT_RDWR);
     }
-    ready_.notify_all();
+    saturated_.notify_one();
+    if (accept_.joinable()) accept_.join();
     for (auto& t : workers_) t.join();
     workers_.clear();
+    close_fd(listen_fd_);
 }
 
 void LineServer::accept_loop() {
+    // Only drain overflow when every worker is serving a connection.
+    // accept_mu_ serializes poll + accept with workers. Never wait for it
+    // while holding clients_mu_, including on shutdown.
     while (running_) {
+        {
+            std::unique_lock<std::mutex> lock(clients_mu_);
+            saturated_.wait(lock, [this] { return !running_ || active_.size() == kWorkers; });
+        }
+        std::lock_guard<std::mutex> leader(accept_mu_);
+        {
+            std::lock_guard<std::mutex> lock(clients_mu_);
+            if (!running_ || active_.size() != kWorkers) continue;
+        }
         if (wait_readable(listen_fd_, 200) != 1) continue;
         int fd = accept(listen_fd_, nullptr, nullptr);
         if (fd < 0) continue;
-        std::lock_guard<std::mutex> g(clients_mu_);
-        if (!running_ || pending_.size() >= kBacklog) {
+        std::lock_guard<std::mutex> lock(clients_mu_);
+        if (!running_ || pending_.size() >= kBacklog)
             close_fd(fd);
-            continue;
-        }
-        pending_.push_back(fd);
-        ready_.notify_one();
+        else
+            pending_.push_back(fd);
     }
 }
 
 void LineServer::worker_loop() {
-    for (;;) {
-        int fd;
+    while (running_) {
+        int fd = -1;
         {
-            std::unique_lock<std::mutex> lock(clients_mu_);
-            ready_.wait(lock, [this] { return !running_ || !pending_.empty(); });
-            if (!running_) return;
-            fd = pending_.front();
-            pending_.pop_front();
+            // Handle the accepted socket on this thread, handing off only
+            // the right to accept the next socket. Drain older clients first.
+            std::lock_guard<std::mutex> leader(accept_mu_);
+            {
+                std::lock_guard<std::mutex> lock(clients_mu_);
+                if (!running_) return;
+                if (!pending_.empty()) {
+                    fd = pending_.front();
+                    pending_.pop_front();
+                }
+            }
+            if (fd < 0) {
+                if (wait_readable(listen_fd_, 200) != 1) continue;
+                fd = accept(listen_fd_, nullptr, nullptr);
+                if (fd < 0) continue;
+            }
+            std::lock_guard<std::mutex> lock(clients_mu_);
+            if (!running_) {
+                close_fd(fd);
+                return;
+            }
             active_.insert(fd);
+            if (active_.size() == kWorkers) saturated_.notify_one();
         }
         // KeyConnection and the line buffer belong to this socket only.
         try {
