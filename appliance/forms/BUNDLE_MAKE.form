@@ -11,7 +11,7 @@ FIELD out Write it to(X) check=path
 NEXT BUNDLE_SEND
 BEGIN_HELP
 For member:
-Leave it empty for a bundle anyone can load, with no frequencies.
+For a protected member, check the card and prepare the private plan first. Leave it empty for a generic directory without frequencies.
 END
 
 Write it to:

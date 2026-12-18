@@ -10,6 +10,12 @@
 
 #include <algorithm>
 #include <cstring>
+#include <cerrno>
+#include <fcntl.h>
+#include <sstream>
+#include <set>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace pna {
 namespace bundle {
@@ -226,11 +232,12 @@ std::string format(const Bundle& b, const station::Identity& signer, const stati
     std::string for_station = to ? to->station : b.for_station;
     std::string sealed;
     if (to && !b.freqs.empty()) {
-        std::string plain;
+        std::string plain = b.plan_service + "\n";
         for (auto& f : b.freqs) plain += f.first + " " + std::to_string(f.second) + "\n";
         std::string err;
         if (!station::seal_block(kFreqHead, {}, plain, signer, *to, sealed, &err)) sealed.clear();
         crypto::wipe(plain);
+        if (sealed.empty()) return {};
     }
     std::vector<std::string> L = {kHead};
     if (!b.label.empty()) L.push_back("LABEL " + b.label.substr(0, kLine - 6));
@@ -447,35 +454,108 @@ bool parse(const std::string& text, Bundle& out, std::string* error) {
     return true;
 }
 
-bool open_freqs(const Bundle& b, const station::Identity& me, std::vector<std::pair<std::string, int64_t>>& out,
-                std::string* error) {
-    out.clear();
-    if (b.sealed_freqs.empty()) return fail(error, "the bundle carries no frequencies");
+namespace {
+struct File {
+    int fd;
+    explicit File(int n) : fd(n) {}
+    File(const File&) = delete;
+    ~File() { if (fd >= 0) close(fd); }
+    bool owned(bool directory) const {
+        struct stat st{};
+        return fd >= 0 && fstat(fd, &st) == 0 && st.st_uid == geteuid() &&
+               (st.st_mode & 0777) == (directory ? 0700 : 0600) &&
+               (directory ? S_ISDIR(st.st_mode) : S_ISREG(st.st_mode) && st.st_nlink == 1);
+    }
+};
+
+bool token(const std::string& s) {
+    return !s.empty() && s.size() <= 64 &&
+           s.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") == std::string::npos;
+}
+
+bool read_private(int dir, const std::string& name, std::string& data) {
+    File f(openat(dir, name.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    if (!f.owned(false)) return false;
+    char buf[1024];
+    while (data.size() <= 16384) {
+        auto n = read(f.fd, buf, sizeof buf);
+        if (n <= 0) return n == 0 && !data.empty() && data.size() <= 16384;
+        data.append(buf, n);
+    }
+    return false;
+}
+
+bool parse_plan(Bundle& b, const std::string& plain) {
+    std::istringstream lines(plain);
+    std::string row;
+    std::set<std::string> seen;
+    while (std::getline(lines, row)) {
+        std::istringstream fields(row);
+        std::string label, number, extra;
+        if (!(fields >> label >> number) || fields >> extra || !token(label) ||
+            !seen.insert(label).second || number.size() > 8 ||
+            number.find_first_not_of("0123456789") != std::string::npos ||
+            std::none_of(b.channels.begin(), b.channels.end(), [&](const Channel& c) { return c.name == label; }))
+            return false;
+        auto hz = std::stoll(number);
+        if (hz < 100000 || hz > 60000000) return false;
+        b.freqs.emplace_back(label, hz);
+    }
+    return !seen.empty();
+}
+}  // namespace
+
+bool read_plan(Bundle& b, const std::string& db, const std::string& service) {
+    if (!token(service) || !token(b.for_station)) return false;
+    b.plan_service = service;
+    File dir(open((db + ".plans").c_str(), O_DIRECTORY | O_NOFOLLOW | O_RDONLY | O_CLOEXEC));
+    std::string input;
+    bool ok = dir.owned(true) && read_private(dir.fd, service + "." + b.for_station + ".source", input) &&
+              parse_plan(b, input);
+    crypto::wipe(input);
+    return ok;
+}
+
+bool install_plan(Bundle& b, const station::Identity& me, const std::string& db,
+                  const std::string& service, FreqApplied& result) {
+    if (!token(service) || !token(me.station) || me.station != b.for_station) return false;
     station::Card signer;
-    if (!station::parse_card(b.signer_card, signer, error)) return false;
+    if (!station::parse_card(b.signer_card, signer, nullptr)) return false;
     std::string plain, from;
     if (!station::open_block(kFreqHead, b.sealed_freqs, me,
                              [&](const std::string& c) -> std::optional<station::Card> {
                                  if (c == signer.station) return signer;
                                  return std::nullopt;
-                             },
-                             plain, from, "sealed frequency block", error))
+                             }, plain, from, "sealed frequency block", nullptr))
         return false;
-    for (auto& l : lines_of(plain)) {
-        std::string t = simplified(l);
-        size_t sp = t.find(' ');
-        if (t.empty() || sp == std::string::npos) continue;
-        int64_t hz = std::atoll(t.c_str() + sp + 1);
-        if (hz > 0) out.emplace_back(t.substr(0, sp), hz);
-    }
+    const auto prefix = service + "\n";
+    bool ok = plain.compare(0, prefix.size(), prefix) == 0 && parse_plan(b, plain.substr(prefix.size()));
     crypto::wipe(plain);
+    if (!ok) return false;
+    const auto path = db + ".plans";
+    if (mkdir(path.c_str(), 0700) && errno != EEXIST) return false;
+    File dir(open(path.c_str(), O_DIRECTORY | O_NOFOLLOW | O_RDONLY | O_CLOEXEC));
+    if (!dir.owned(true)) return false;
+    std::string name = service + "." + me.station + ".plan", temp = name + ".new";
+    std::string plan = "record", existing;
+    for (auto& f : b.freqs) {
+        plan += " " + std::to_string(f.second) + ":" + f.first;
+        f.second = 0;
+    }
+    plan += "\n";
+    if (plan.size() > 16384) return false;
+    if (read_private(dir.fd, name, existing)) {
+        if (existing != plan) return false;
+        result.same = b.freqs.size();
+        return true;
+    }
+    File f(openat(dir.fd, temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600));
+    if (f.fd < 0) return false;
+    ok = write(f.fd, plan.data(), plan.size()) == static_cast<ssize_t>(plan.size()) &&
+         fsync(f.fd) == 0 && linkat(dir.fd, temp.c_str(), dir.fd, name.c_str(), 0) == 0;
+    if (unlinkat(dir.fd, temp.c_str(), 0) || !ok || fsync(dir.fd)) return false;
+    result.added = b.freqs.size();
     return true;
-}
-
-FreqApplied apply_freqs(const Bundle&, const std::vector<std::pair<std::string, int64_t>>&, ChannelPlan&, bool,
-                        const std::string&, const std::string&) {
-    // Labels only: a bundle's frequencies are the station controller's, never stored here.
-    return FreqApplied();
 }
 
 std::vector<std::string> split(const std::string& bundle_text, size_t max_body) {

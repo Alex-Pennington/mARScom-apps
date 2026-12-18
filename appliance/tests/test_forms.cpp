@@ -492,24 +492,34 @@ static void drill(const fs::path& dir) {
     CHECK(ok(form(*A.core, "CARD_LOAD", {{"file", (stick / "STA-C-CARD.TXT").string()}})));
     CHECK(ok(form(*A.core, "CARD_CHECK", {{"station", "STA-C"}, {"fingerprint", C.fp}})));
 
-    // The startup bundle: B's own copy over the air. Labels only: no frequencies.
+    // Enrollment cannot bypass a missing plan. Exercise both member routes.
+    r = form(*A.core, "BUNDLE_SEND", {{"to", "STA-B"}});
+    CHECK(arr(sub(r, "result"), "sent").empty());
+    fs::path plans = A.core->db_path() + ".plans";
+    fs::create_directory(plans);
+    fs::permissions(plans, fs::perms::owner_all);
+    for (auto name : {"mars.STA-B.source", "mars.STA-C.source"}) {
+        std::ofstream(plans / name) << "P1 5000000\n";
+        fs::permissions(plans / name, fs::perms::owner_read | fs::perms::owner_write);
+    }
     r = form(*A.core, "BUNDLE_SEND", {{"to", "STA-B"}, {"label", "practice region"}});
-    CHECK(ok(r) && str(arr(sub(r, "result"), "sent")[0], "frequencies") == "none_held");
+    CHECK(ok(r) && arr(sub(r, "result"), "sent").size() == 1 &&
+          str(arr(sub(r, "result"), "sent")[0], "frequencies") == "sealed");
     std::string bid = pick(*B.core, "BUNDLE_LOAD", "id");
     CHECK(!bid.empty());
     r = form(*B.core, "BUNDLE_LOAD", {{"id", bid}});
-    CHECK(ok(r) && yes(sub(r, "result"), "loaded") && str(sub(r, "result"), "frequencies") != "opened");
+    CHECK(ok(r) && yes(sub(r, "result"), "loaded") && str(sub(r, "result"), "frequencies") == "opened");
     // The bundle's channels are added by their label entry, in its service.
     CHECK(B.ops->channels().get("P1") && B.ops->channels().get("P1")->world == "mars" &&
           B.ops->channels().get("P1")->tuner_hz == 0);
     CHECK(B.ops->sched_list().size() == 1 && B.ops->book_get("PRACTICE NET"));
     // C's copy on the stick, made for C: C's box asks first, as it hasn't checked A.
     r = form(*A.core, "BUNDLE_MAKE", {{"for", "STA-C"}, {"out", (stick / "region.pnb").string()}});
-    CHECK(ok(r) && str(sub(r, "result"), "frequencies") == "none_held");
+    CHECK(ok(r) && str(sub(r, "result"), "frequencies") == "sealed");
     r = form(*C.core, "BUNDLE_LOAD", {{"file", (stick / "region.pnb").string()}});
     CHECK(ok(r) && yes(sub(r, "result"), "needs_yes") && C.ops->book_list().empty());
     r = form(*C.core, "BUNDLE_LOAD", {{"file", (stick / "region.pnb").string()}, {"accept", "Y"}});
-    CHECK(ok(r) && str(sub(r, "result"), "frequencies") != "opened" && C.ops->channels().get("S1"));
+    CHECK(!ok(r) && !C.ops->channels().get("S1") && !fs::exists(C.core->db_path() + ".plans"));
 
     // Key tape: sealed to B over the air, and handouts on the stick.
     r = form(*A.core, "NET_TAPE", {{"net", "practice net"},

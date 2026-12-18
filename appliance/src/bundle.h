@@ -69,7 +69,8 @@ struct Bundle {
     std::string tag;        // 8 characters from SHA-256 of the signed text: names its parts on the air
     std::string for_station;   // the member this copy was made for, or ""
     std::string sealed_freqs;  // the sealed frequency block, or ""
-    // Filled by collect() and used by format() to seal; never formatted in
+    std::string plan_service;
+    // Filled by read_plan() and used by format() to seal; never formatted in
     // the clear. Designator and frequency in Hz.
     std::vector<std::pair<std::string, int64_t>> freqs;
     // Form templates (forms.h) that differ from the ones a box comes with,
@@ -124,22 +125,14 @@ struct Applied {
 // this station keeps for another service is left as it is.
 Applied apply(const Bundle& b, Ops& ops, const std::string& source, const std::string& service);
 
-// The frequencies sealed in b for `me`, checked against the signer's card in
-// the bundle. False with *error (sealed to another station, damaged).
-bool open_freqs(const Bundle& b, const station::Identity& me, std::vector<std::pair<std::string, int64_t>>& out,
-                std::string* error);
-
-// Puts opened frequencies into the plan. A designator the plan lacks is
-// added (with the bundle's mode and use). One the plan already has with
-// another frequency is changed only when may_change (the signer's card is
-// checked here); otherwise it is kept and counted. No frequency appears in
-// what this returns.
 struct FreqApplied {
     int added = 0, changed = 0, same = 0, kept = 0;
     std::vector<std::string> problems;
 };
-FreqApplied apply_freqs(const Bundle& b, const std::vector<std::pair<std::string, int64_t>>& freqs, ChannelPlan& plan,
-                        bool may_change, const std::string& source, const std::string& service);
+// Private controller plans. Caller verifies the peer card and MARS service.
+bool read_plan(Bundle& b, const std::string& db, const std::string& service);
+bool install_plan(Bundle& b, const station::Identity& me, const std::string& db,
+                  const std::string& service, FreqApplied& result);
 
 // Radio-safe text: capitals, A-Z 0-9 space and - ? : ( ) . , /, spaces made one.
 std::string radio_text(const std::string& s);

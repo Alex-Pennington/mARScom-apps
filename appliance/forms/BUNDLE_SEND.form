@@ -9,5 +9,5 @@ FIELD to Send to(@stations+) required
 FIELD label Label(X) upper max=40
 BEGIN_HELP
 Send to:
-One or more stations. A station whose card you haven't checked gets a bundle without frequencies and a step to send you its card.
+One or more stations. Protected member copies require a checked card and a private plan. Review the failed list before leaving this screen.
 END

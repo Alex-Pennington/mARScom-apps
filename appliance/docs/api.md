@@ -2454,11 +2454,12 @@ keymasters). These are the calls a panel needs to put that choice to them.
 ### Startup bundles
 
 The station book, channel designators, net schedules and link formats, signed
-by the station that made them (docs/crypto.md, Startup bundles). The core
-holds no frequency, so a bundle it makes carries none (`frequencies` is
-`none_held`), and one it loads that carries sealed frequencies or channel
-modes has them left unread (`frequencies` is `not_opened`, with `note`: they
-are the station controller's). A channel a bundle names that this box does
+by the station that made them (docs/crypto.md, Startup bundles). Named MARS copies require a
+voice-checked card and a private member source plan. See the first-pack
+procedure in crypto.md. The API seals the plan and installs it as a private
+controller file on the intended box only. Use `directory_only=Y` explicitly
+for enrollment without a plan. A generic copy without a member has no plan.
+A channel a bundle names that this box does
 not hold is added with the bundle's service, its designator and use;
 `need_frequency` is always empty. No frequency is ever in the clear, in a
 reply or in the log. A bundle never changes a
@@ -2476,7 +2477,7 @@ keeps for another service (named in `problems`).
   Returns `tag`, `by`, `fingerprint`, `made`, `book`, `channels`,
   `schedules`, `links`, `forms` (counts; forms changed from the built-ins
   ride along), `bytes`, `parts` (on the air), `for`,
-  `frequencies` (`sealed`, `no_card`, `card_not_checked`, `none_held`, or
+  `frequencies` (`sealed`, `none_held`, or
   `not_sealed` with no `for`), `frequencies_sealed` (count), `text`,
   `written` when `out` was given, `next` when the copy has no frequencies,
   and `changed`: what was cut or left out (characters the radio can't send,
@@ -2499,7 +2500,7 @@ keeps for another service (named in `problems`).
   `signer_checked`, `book_added`, `book_replaced`, `book_same`,
   `schedules_added`, `schedules_replaced`, `schedules_same`,
   `channels_updated`, `links_set`, `for`, `frequencies` (`opened`,
-  `sealed_to_other`, `not_opened`, `none_for_you` for a copy made for this
+  `sealed_to_other`, `none_for_you` for a copy made for this
   station without them, or `none`), `frequencies_added`,
   `frequencies_changed`, `frequencies_same`, `frequencies_kept` (held here
   on another frequency and kept, because the signer isn't checked),
@@ -3440,15 +3441,17 @@ An ACK or an orderwire written to the outbox is not a message: the core keeps
 it in memory only, until its result comes. It is keyed under the standing mode
 `machine`, once, on the core's own thread, as an automatic send is:
 
-- its service is that of the message it answers, else that of the station it
-  goes to in the book. With neither, it is never keyed. It goes through
+- a transport ACK keeps its receive service. An operator orderwire keeps
+  its selected service, including for ALL and unlisted destinations. It goes through
   the route function like every send. It is keyed only where its service's
   table allows it, and the station's own service's too (see Services);
 - its channel is the one the core was on when it was written. With the
   controller, the controller chooses it, and it goes on SAP 14;
-- with no `machine` grant it stays unkeyed, in the outbox or, with the
-  controller, held in the core and not handed down, and `status` counts it in
-  `keying.answers_written`;
+- a controller-bound transport ACK must belong to the same active service
+  grant from reception through dispatch. A new grant cannot release earlier
+  receipts. This local fail-closed policy is separate from BBS automatic
+  acknowledgments under `auto_qsl`. Operator orderwires may wait for the
+  selected service's grant. Pending answers count in `keying.answers_written`;
 - its result is logged only (see "Transmit: written, then sent").
 
 ### key_prepare, key_confirm, key_cancel: the operator's y
@@ -3919,6 +3922,13 @@ mutually exclusive. The summary includes `lqa_poll`, `lqa_select`, and
 for operator confirmation.
 
 
+For an ALE text message, set `amd` at preparation. The confirmation
+shows the held text. Use 1–90 Expanded-64 characters (ASCII space through
+underscore). Do not combine it with LQA polling or a follow-on role. The
+confirmation cannot add or change the text. Only Y or y authorizes the
+operator claim, which carries JSON boolean `confirmed` set to true and the
+held `amd` when present.
+
 For an AQC follow-on call, include `"follow_on":"data"` or
 `"follow_on":"voice"` in `ale_call_prepare`. The confirmation summary
 includes the role, and `ale_call_confirm` forwards the prepared role
@@ -3954,7 +3964,7 @@ channel that is not a channel of the service in the channel plan (or a core with
 `{"cmd":"ale_call_confirm","prepare_id":"AC-...","confirm":"Y"}`, sent on the keyboard y. The core
 sends the controller
 
-    {"cmd":"claim","owner":"core","service":"S","kind":"operator","to":"<ADDRESS>","channel":"<LABEL>"}
+    {"cmd":"claim","owner":"core","service":"S","kind":"operator","to":"<ADDRESS>","channel":"<LABEL>","confirmed":true}
 
 and, for a collective call, with its `call`:
 

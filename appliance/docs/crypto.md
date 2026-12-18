@@ -419,10 +419,8 @@ frequency card and schedule) or was typed in.
   (X25519, HKDF-SHA256, AES-256-GCM, signed: the same construction as a
   sealed tape, under its own head so one can't be opened as the other). It
   opens only on that member's box. The keymaster seals only to a card it has
-  checked by voice. A member whose card isn't held, or isn't checked yet, gets
-  a copy with no frequencies, and its steps say to send the card and check it
-  by voice. The reply says which (`frequencies`: `sealed`, `no_card`,
-  `card_not_checked`, `none_held`).
+  checked by voice. Missing or unchecked cards and missing or invalid plans
+  block member copies. Explicit directory-only enrollment remains available.
 - **Load:** `bundle load FILE|ID` (`bundle_load`). From a message id, the box
   gathers every part with the same tag and says which are missing. A bundle
   that was changed on the way is refused, even with a yes.
@@ -437,11 +435,8 @@ frequency card and schedule) or was typed in.
   sitting this box last opened.
 - **No frequency in the clear.** Free text that looks like a frequency is left
   out when the bundle is made (the reply lists what was left out), and no
-  reply or log line shows one. Loading a member's own copy fills the plan:
-  channels the box lacks are added; a channel the box holds on another
-  frequency is changed only when the signer's card is checked here, and kept
-  otherwise. A copy sealed to someone else opens nothing. A designator the
-  box still has no frequency for comes back in `need_frequency`. Personal
+  reply or log line shows one. A checked issuer's sealed plan installs once on its
+  intended box. A conflicting local plan requires operator review. Personal
   columns in a roster (names, email, phone) never reach the book, so never
   reach a bundle.
 - Everything is in the radio's character set, lines of 69 or fewer.
@@ -554,9 +549,7 @@ never updated once sealed. `test_groundzero` runs two drills.
   voice, then loads it; STA-C loads it on its own yes, and it stays marked so.
   Neither box gains a card, key or keymaster from it. Copies made per member
   carry the frequencies sealed: STA-B's opens only on STA-B's box and fills its
-  plan; a member with no checked card gets none and a step to send it; a
-  member who hasn't checked the signer keeps its own frequency for a channel
-  until it does. Then NCS-A hands out
+  plan. An unchecked card blocks provisioning. Then NCS-A hands out
   tapes: STA-B refuses at first (no tape taken, signed plain traffic still
   works), then accepts after a second voice check; STA-C accepts in person.
 - **The stale box.** STA-B's box is sealed with OLD-K as keymaster, a 31-day
@@ -618,3 +611,34 @@ The plan was YubiKey-style tokens, and the format leaves room for them:
   that a stolen box without its token reads nothing.
 
 Nothing is built for tokens yet.
+
+## First MARS startup pack
+
+Use the actual service name throughout. The example uses `mars`. For
+`afmars`, replace that name in both filenames and API calls. The service
+table must enable message encryption. The sealed block binds the service.
+
+1. On trusted local hosts, exchange station cards and check both fingerprints
+   independently by voice. Use synthetic plans on dev hosts.
+2. Next to the issuer database create `<database>.plans` with mode 0700.
+   As the service account, create `mars.STA-B.source` with mode 0600 for
+   member STA-B. Use one existing MARS channel label and integer Hz per
+   line, separated by a space. Each label appears once. Never put this
+   source in version control, messages, tickets or removable media.
+3. Run `bundle_make` with service `mars` and `for` set to STA-B. Check
+   `frequencies=sealed` and the expected count. For USB use `out`.
+   For paper print the signed text in full, including all sealed lines.
+   For radio use `bundle_send` with service `mars` and `to` set to STA-B.
+   Check each target in `sent` and review `failed`. Dev hosts follow the
+   same sealed transfer procedure. A generic directory or explicit
+   `directory_only=Y` enrollment copy cannot provision a plan.
+4. On STA-B enter the entire paper text into `bundle_load` as `text`,
+   or supply the USB `file` or received message `id`, with service `mars`.
+   Check the signature result and `frequencies=opened`. On any error,
+   check the original and re-enter it. The acceptance override cannot
+   authorize an unchecked plan issuer.
+5. The local controller plan is `<database>.plans/mars.STA-B.plan` (0600).
+   Protect the directory and backups as plaintext. Identical reloads are
+   safe. Review any conflicts offline before replacing a plan. The core
+   keeps only channel labels in its database. The bench agent handles
+   controller activation and physical checks separately.

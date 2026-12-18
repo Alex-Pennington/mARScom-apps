@@ -119,6 +119,8 @@ void call_checks(AleHost& host, FakeController& controller, double& now) {
         const std::string confirm = R"({"cmd":"ale_call_confirm","prepare_id":")" + v.get("prepare_id")->s +
                                     R"(","confirm":")";
         CHECK(!ok_of(parsed(AleApi::handle(host, confirm + R"(N"})"))));
+        CHECK(!ok_of(parsed(AleApi::handle(host, confirm + R"(true"})"))));
+        CHECK(!ok_of(parsed(AleApi::handle(host, confirm + R"("})"))));
         CHECK(requests.size() == 1 && requests.front() == R"({"cmd":"status"})");
         CHECK(ok_of(parsed(AleApi::handle(host, confirm + (with_amd ? R"(y"})" : R"(Y"})")))));
         const std::string claim = R"({"cmd":"claim","owner":"core","service":"amateur","kind":"operator",)"

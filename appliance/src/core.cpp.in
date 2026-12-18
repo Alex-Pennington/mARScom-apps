@@ -783,6 +783,7 @@ void Core::plain_chat(const std::string& text) {
         a.f.dst = c.from;
         a.f.prec = 'P';
         a.raw = acp201::build_cp_reply({acp201::CpReply::Kind::Ack, c.cp_id, ""});
+        if (gk_) a.machine_epoch = gk_->machine_epoch(a.world);
         acks_.push_back(a);
     }
 }
@@ -840,6 +841,7 @@ void Core::plain_unit(const std::string& raw, bool complete) {
             n.f.dst = src;
             n.f.prec = 'P';
             n.raw = acp201::build_cp_reply({acp201::CpReply::Kind::Nack, cp_id, ""});
+            if (gk_) n.machine_epoch = gk_->machine_epoch(n.world);
             acks_.push_back(n);
         }
         return;

@@ -327,7 +327,7 @@ static void three_empty_boxes(const fs::path& dir) {
     const std::string tag = str(r, "tag");
 
     // Over the air to B, as signed plain traffic.
-    r = call(*A.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"to", "STA-B"}});
+    r = call(*A.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"directory_only", "Y"}, {"to", "STA-B"}});
     CHECK(ok(r) && num(r, "parts") == 1 && count(r, "failed") == 0);
     // A holds no card for B yet: B's copy carries no frequencies, and says to send the card.
     CHECK(str(item(r, "sent", 0), "frequencies") == "none_held");
@@ -488,7 +488,7 @@ static void sealed_frequencies(const fs::path& dir) {
     // Labels only (greybeard-ale #18 stage 2): the core holds no frequency, so no
     // copy carries one, sealed or not, whatever card is held.
     std::string raw;
-    JsonValue r = call(*A.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"to", "STA-B STA-C STA-D"}}, &raw);
+    JsonValue r = call(*A.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"directory_only", "Y"}, {"to", "STA-B STA-C STA-D"}}, &raw);
     CHECK(ok(r) && count(r, "sent") == 3);
     for (int i = 0; i < 3; ++i) CHECK(str(item(r, "sent", i), "frequencies") == "none_held");
     auto sent = ids(r, "STA-B");
@@ -512,7 +512,7 @@ static void sealed_frequencies(const fs::path& dir) {
     CHECK(!B.core->card_keymaster("NCS-A") && B.keys->for_sending().empty());
 
     // C's own copy: none either, and nothing to do about it.
-    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"for", "STA-C"}});
+    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"directory_only", "Y"}, {"for", "STA-C"}});
     CHECK(ok(r) && str(r, "frequencies") == "none_held" && str(r, "next").empty());
     std::string c_copy = str(r, "text");
     CHECK(c_copy.find("PNA SEALED PLAN") == std::string::npos);
@@ -532,7 +532,7 @@ static void sealed_frequencies(const fs::path& dir) {
     mine.world = "mars";
     mine.use = "MINE";
     CHECK(E.ops->channels().put(mine, nullptr));
-    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"for", "STA-E"}});
+    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"directory_only", "Y"}, {"for", "STA-E"}});
     CHECK(ok(r) && str(r, "frequencies") == "none_held" && num(r, "frequencies_sealed") == 0);
     std::string e_copy = str(r, "text");
     r = call(*E.core, {{"cmd", "bundle_load"}, {"service", "mars"}, {"text", e_copy}, {"accept", "Y"}});
@@ -540,6 +540,57 @@ static void sealed_frequencies(const fs::path& dir) {
     // A bundle is not a key tape.
     r = call(*E.core, {{"cmd", "key_open"}, {"text", e_copy}});
     CHECK(!ok(r));
+    // Named MARS member copies must fail closed, even with a checked card.
+    CHECK(!ok(call(*A.core, {{"cmd","bundle_make"},{"service","mars"},{"for","STA-B"}})));
+    fs::path source = A.core->db_path() + ".plans";
+    fs::create_directory(source);
+    fs::permissions(source, fs::perms::owner_all);
+    auto provision = [&](std::string member, std::string text) {
+        auto file = source / ("mars." + member + ".source");
+        std::ofstream(file) << text;
+        fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write);
+    };
+    provision("STA-C", "P1 5100000\n");
+    CHECK(!ok(call(*A.core, {{"cmd","bundle_make"},{"service","mars"},{"for","STA-C"}})));
+    provision("STA-B", "P1 5000000\nP1 6000000\n");
+    CHECK(!ok(call(*A.core, {{"cmd","bundle_make"},{"service","mars"},{"for","STA-B"}})));
+    provision("STA-B", "P1 5000000\n");
+    auto stick = dir / "sealed.pnb";
+    r = call(*A.core, {{"cmd","bundle_make"},{"service","mars"},{"for","STA-B"},{"out",stick.string()}}, &raw);
+    CHECK(ok(r) && str(r,"frequencies") == "sealed" && num(r,"frequencies_sealed") == 1);
+    auto paper = str(r,"text");
+    CHECK(!leaks(raw,"5000000") && paper == read_file(stick));
+    CHECK(paper.find("PNA SEALED PLAN") != std::string::npos);
+    auto output = fs::path(B.core->db_path() + ".plans") / "mars.STA-B.plan";
+    CHECK(!ok(call(*B.core, {{"cmd","bundle_load"},{"service","ham"},{"text",paper}})));
+    auto typo = paper;
+    auto pos = typo.find("PNA SEALED PLAN");
+    if (pos != std::string::npos) typo[pos] = 'Z';
+    CHECK(!ok(call(*B.core, {{"cmd","bundle_load"},{"service","mars"},{"text",typo}})));
+    CHECK(!fs::exists(output));
+    r = call(*C.core, {{"cmd","bundle_load"},{"service","mars"},{"accept","Y"},{"text",paper}});
+    CHECK(str(r,"frequencies") == "sealed_to_other" && !fs::exists(C.core->db_path()+".plans"));
+    r = call(*B.core, {{"cmd","bundle_load"},{"service","mars"},{"text",paper}}, &raw);
+    CHECK(ok(r) && num(r,"frequencies_added") == 1 && !leaks(raw,"5000000"));
+    CHECK(read_file(output) == "record 5000000:P1\n");
+    r = call(*B.core, {{"cmd","bundle_load"},{"service","mars"},{"file",stick.string()}});
+    CHECK(ok(r) && num(r,"frequencies_same") == 1);
+    r = call(*A.core, {{"cmd","bundle_send"},{"service","mars"},{"to","STA-B"}});
+    auto packets = ids(r, "STA-B");
+    CHECK(!packets.empty() && str(item(r,"sent",0),"frequencies") == "sealed");
+    for (auto& id : packets) {
+        CHECK(wait_for([&] { return B.core->get(id).has_value(); }));
+        if (auto m = B.core->get(id)) CHECK(!leaks(m->body, "5000000"));
+    }
+    if (!packets.empty()) {
+        r = call(*B.core, {{"cmd","bundle_load"},{"service","mars"},{"id",packets.front()}});
+        CHECK(ok(r) && str(r,"frequencies") == "opened");
+    }
+    CHECK(B.ops->channels().get("P1")->tuner_hz == 0);
+    provision("STA-B", "P1 6000000\n");
+    r = call(*A.core, {{"cmd","bundle_make"},{"service","mars"},{"for","STA-B"}});
+    CHECK(!ok(call(*B.core, {{"cmd","bundle_load"},{"service","mars"},{"text",str(r,"text")}})));
+    CHECK(read_file(output) == "record 5000000:P1\n");
     for (Box* b : {&A, &B, &C, &E}) b->core->stop();
 }
 
@@ -673,7 +724,7 @@ static void stale_box(const fs::path& dir) {
 
     // 5. B hands the net's startup data to the new keymaster: its old book
     //    and schedules, re-signed by B, over the air.
-    r = call(*B.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"to", "NEW-K"}, {"label", "Practice Region"}});
+    r = call(*B.core, {{"cmd", "bundle_send"}, {"service", "mars"}, {"directory_only", "Y"}, {"to", "NEW-K"}, {"label", "Practice Region"}});
     CHECK(ok(r) && str(r, "by") == "STA-B");
     auto sent = ids(r, "NEW-K");
     CHECK(wait_for([&] { return !sent.empty() && N.core->get(sent.back()).has_value(); }));

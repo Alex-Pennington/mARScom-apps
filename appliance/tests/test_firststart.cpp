@@ -364,7 +364,7 @@ static void hand_entered_into_bundle(const fs::path& dir) {
     CHECK(ok(api(*A.core, {{"cmd", "card_check"}, {"station", "STA-B"}, {"fingerprint", B.fp}})));
     CHECK(ok(api(*B.core, {{"cmd", "card_import"}, {"text", station::format_card(*A.core->identity())}})));
     CHECK(ok(api(*B.core, {{"cmd", "card_check"}, {"station", "NCS-A"}, {"fingerprint", A.fp}})));
-    r = api(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"for", "STA-B"}});
+    r = api(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"directory_only", "Y"}, {"for", "STA-B"}});
     CHECK(ok(r) && str(r, "frequencies") == "none_held" && num(r, "frequencies_sealed") == 0);
     std::string text = str(r, "text");
     CHECK(!leaks(text, "5000") && !leaks(text, "10000"));

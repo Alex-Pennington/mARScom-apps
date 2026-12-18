@@ -1860,6 +1860,9 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
     // A bundle is one service's: its book entries and channels only.
     const std::string bsvc = req["service"];
     if (bsvc.empty() && cmd != "bundle_list") return error_reply("service: name the service the bundle is of");
+    const Service* policy = core.services() ? core.services()->find(bsvc) : nullptr;
+    const bool protected_service = policy && policy->encryption;
+    const bool member_plan = protected_service && req["directory_only"] != "Y";
     // A bundle from what this box holds. For a member (`member`), the
     // frequencies go sealed to its card, and only to a card checked here by
     // voice: sealing to an unchecked card could hand them to whoever made it.
@@ -1874,11 +1877,18 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
         if (member.empty()) {
             text = bundle::format(b, me);
         } else {
-            // Labels only: the core holds no frequency to seal (docs/api.md, Startup bundles).
-            state = "none_held";
-            if (sealed_n) *sealed_n = 0;
             b.for_station = member;
-            text = bundle::format(b, me);
+            if (member_plan) {
+                auto card = core.card_for(member);
+                if (!card || card->station != member || !core.card_verified(member) ||
+                    !bundle::read_plan(b, core.db_path(), bsvc)) return std::string();
+                text = bundle::format(b, me, &*card);
+                state = "sealed";
+                if (sealed_n) *sealed_n = b.freqs.size();
+            } else {
+                state = "none_held";
+                text = bundle::format(b, me);
+            }
         }
         for (auto& f : b.freqs) f.second = 0;
         if (freqs) *freqs = state;
@@ -1903,6 +1913,7 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
         int sealed_n = 0;
         std::string text = make(&changed, member, &freqs, &sealed_n);
         bundle::Bundle b;
+        if (text.empty()) return error_reply("member copy requires a checked card and a valid private MARS plan");
         if (!bundle::parse(text, b, &err)) return error_reply("the bundle didn't check after it was made: " + err);
         if (!req["out"].empty()) {
             std::ofstream f(req["out"], std::ios::binary | std::ios::trunc);
@@ -1961,6 +1972,12 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
             bundle::Bundle mine;
             if (!bundle::parse(text, mine, &err)) {
                 failed.push_back(st + ": " + err);
+                continue;
+            }
+            if ((!mine.for_station.empty() && mine.for_station != st) ||
+                (member_plan && mine.sealed_freqs.empty()) ||
+                (!mine.sealed_freqs.empty() && !protected_service)) {
+                failed.push_back(st + ": wrong member or missing MARS seal");
                 continue;
             }
             auto parts = bundle::split(text, kBundlePart);  // in PART n OF m form (parts.h)
@@ -2071,7 +2088,7 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
     std::string source = "bundle from " + b.by + " " + b.signer_fp + " made " + keys::time_text(b.made) +
                          (trusted ? "" : " (signer not checked: loaded on the member's yes)");
     if (req["service"].empty()) return error_reply("service: name the service the bundle is of");
-    bundle::Applied a = bundle::apply(b, *ops, source, req["service"]);
+
     // The frequencies, when this copy was sealed to this station.
     std::string freq_state = "none";
     bundle::FreqApplied fa;
@@ -2079,12 +2096,19 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
         if (b.for_station != me.station) {
             freq_state = "sealed_to_other";
         } else {
-            // Labels only: sealed frequencies are the station controller's, left unread.
-            freq_state = "not_opened";
+            if (!trusted || !protected_service) return error_reply("sealed plan requires checked MARS issuer");
+            for (auto& ch : b.channels) {
+                auto held = ops->channels().get(ch.name);
+                if (held && held->world != bsvc) return error_reply("channel belongs to another service");
+            }
+            if (!bundle::install_plan(b, me, core.db_path(), bsvc, fa))
+                return error_reply("cannot install private plan: check seal, permissions and existing plan");
+            freq_state = "opened";
         }
     } else if (!b.for_station.empty()) {
         freq_state = b.for_station == me.station ? "none_for_you" : "none";
     }
+    bundle::Applied a = bundle::apply(b, *ops, source, req["service"]);
     for (auto& p : fa.problems) a.problems.push_back("frequency: " + p);
     {
         std::vector<std::string> still;
@@ -2157,8 +2181,6 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
     w.begin_array("problems");
     for (auto& p : a.problems) w.field("", p);
     w.end_array();
-    if (freq_state == "not_opened")
-        w.field("note", "frequencies and modes are the station controller's: this bundle's are left unread");
     if (fa.kept > 0)
         w.field("next", std::to_string(fa.kept) + " channel(s) here have a different frequency from the bundle and were "
                         "kept: " + b.by + "'s card isn't checked on this box. Check it by voice and load the bundle again "
