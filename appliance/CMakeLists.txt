@@ -289,6 +289,6 @@ install(TARGETS appliance-core appliance-cli pna-keymaster pna-cipher-check RUNT
 set(BINDIR ${CMAKE_INSTALL_FULL_BINDIR})
 set(DOCDIR ${CMAKE_INSTALL_FULL_DOCDIR})
 configure_file(packaging/appliance-core.service.in ${CMAKE_CURRENT_BINARY_DIR}/appliance-core.service @ONLY)
-install(FILES packaging/appliance.conf.example ${CMAKE_CURRENT_BINARY_DIR}/appliance-core.service
+install(FILES packaging/cpu-plan.py packaging/appliance.conf.example ${CMAKE_CURRENT_BINARY_DIR}/appliance-core.service
         DESTINATION ${CMAKE_INSTALL_DATADIR}/appliance-core)
 install(FILES README.md api/core-api.json docs/api.md docs/gale-web-screens.md docs/quick-start.md docs/crypto.md docs/formats.md docs/stanag-5066-client.md docs/appendix-a-driver.md docs/cipher-slot.md docs/cipher-adapter-guide.md DESTINATION ${CMAKE_INSTALL_DOCDIR})

@@ -458,3 +458,16 @@ VZCZC, and the test expects that.
 `test_templates` checks the reader's procedure against `TEMPLATES.csv` in each
 fixture directory, and the batch 2 fixtures (`mars-samples-b2`) where they are
 present. It skips what isn't there, so the build passes without them.
+
+## Linux CPU placement for a busy host
+
+When two pairs of logical CPUs are available, keep the appliance and its status client together and run competing builds or file jobs on the other pair. Check the allowed CPUs with `taskset -pc $$`, physical topology with `lscpu -e` and available quota with `cat /sys/fs/cgroup/cpu.max`. The following example assumes CPUs 0–3 are available. Substitute appropriate IDs for your host. Use separate shells for concurrent jobs.
+
+```sh
+plan="$HOME/.local/share/appliance-core/cpu-plan.py"
+python3 "$plan" --foreground 0,1 --background 2,3 foreground -- appliance-core --config "$HOME/.config/phoenix-nest-mars/appliance.conf"
+python3 "$plan" --foreground 0,1 --background 2,3 foreground -- appliance-cli status --count 10
+python3 "$plan" --foreground 0,1 --background 2,3 background -- cmake --build build -j2
+```
+
+Use the foreground launch only when starting the service once. For a running service, check its existing affinity and coordinate changes during maintenance. The helper affects the launched process and descendants. Other programs, a shared storage device, sibling hardware threads and CPU quota can still interfere. It requires Python 3 on Linux. It never changes priorities, host configuration or the default systemd service. Overlapping, missing or unavailable CPUs fail before starting the job.
