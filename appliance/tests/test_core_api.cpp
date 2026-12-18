@@ -299,7 +299,7 @@ bool unknown(const std::string& reply) {
            (e->s.rfind("unknown cmd", 0) == 0 || e->s.rfind("unknown guide call", 0) == 0);
 }
 
-std::string acp127(const std::string& to, const std::string& de, const std::string& serial, const std::string& text) {
+std::string acp127_fixture(const std::string& to, const std::string& de, const std::string& serial, const std::string& text) {
     return "VZCZC\r\nRR " + to + " DE " + de + " #" + serial + " 3331200\r\nR 291200Z NOV 2099\r\nFM " + de +
            "\r\nTO " + to + "\r\nBT\r\nUNCLAS\r\n" + text + "\r\nBT\r\nNNNN\r\n";
 }
@@ -483,7 +483,7 @@ void reads_change_nothing(const Contract& c, const fs::path& dir) {
     };
 
     // An unread message in, acked, so S is done with it.
-    const std::string in = s.submit("TEST-APR", 'R', acp127("TEST-APR", "TEST-APS", "0021", "READ ME"), &err,
+    const std::string in = s.submit("TEST-APR", 'R', acp127_fixture("TEST-APR", "TEST-APS", "0021", "READ ME"), &err,
                                     SendOpts::in("amateur"));
     CHECK(!in.empty());
     CHECK(wait_for([&] { auto m = r.get(in); return m && m->state == "received"; }));
@@ -731,7 +731,7 @@ int main() {
         return reply;
     };
     std::string e;
-    const std::string out = b.submit("TEST-APA", 'R', acp127("TEST-APA", "TEST-APB", "0011", "CONTRACT CHECK"), &e,
+    const std::string out = b.submit("TEST-APA", 'R', acp127_fixture("TEST-APA", "TEST-APB", "0011", "CONTRACT CHECK"), &e,
                                      SendOpts::in("amateur"));
     CHECK(!out.empty());
     CHECK(wait_for([&] { auto m = a.get(out); return m && m->state == "received"; }));
