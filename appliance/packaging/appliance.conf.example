@@ -1,0 +1,118 @@
+# Phoenix Nest MARS appliance: settings for appliance-core.
+#
+# One setting a line, key = value. Lines starting with # are notes. After an
+# edit, check the file, then restart the service:
+#
+#   appliance-core --config ~/.config/phoenix-nest-mars/appliance.conf --check
+#   systemctl --user restart appliance-core
+#
+# Keep channel plans and frequencies out of this file. The appliance never
+# needs them: greybeard-ale holds the radio side.
+
+# ---- This station ----
+
+# Your station's call: capital letters, digits and -. Required.
+station =
+
+# Where the messages, the station book, nets and logs are kept.
+db-dir = ~/.local/share/phoenix-nest-mars
+
+# The local API that gale-term's Messages panel and appliance-cli talk to.
+# It answers on this computer only (127.0.0.1).
+api-port = 4100
+
+# The operator screen (gale-web) in the kiosk: its files and a WebSocket on
+# the same calls, on this computer only. Off unless set; 4101 on the appliance.
+# web-port = 4101
+# web-root = /opt/gale/web
+
+# ---- The modem: greybeard-ale, on this computer ----
+
+# gale-tx, which turns a message into a burst WAV. Give the full path: the
+# service may not see your shell's PATH. The installer fills this in when it
+# finds gale-tx.
+tx-cmd = gale-tx
+
+# The 110A mode the bursts are sent in. 600S is the default; on fading paths
+# the slower modes hold up best.
+tx-mode = 600S
+
+# greybeard-ale's capture directory: the core reads decoded bursts from it.
+captures =
+
+# The engine's local fallback while the data store fails (on the terminal,
+# local/fallback/captures). Watched too; blank: none.
+captures-fallback =
+
+# Where burst WAVs go for greybeard-ale's transmit stage. Blank: in db-dir.
+outbox =
+
+# ---- Or: through the STANAG 5066 node ----
+
+# burst sends through gale-tx as above. s5066 hands traffic to the 5066 node
+# on this computer instead (docs/stanag-5066-client.md), and appa (below)
+# drives the modem directly. With either, tx-cmd, tx-mode and captures are
+# not used.
+link = burst
+
+# The peers file: one "CALL ADDRESS" per line, e.g. STA-B 0.0.0.2. Needed
+# with link = s5066. Read again whenever it changes.
+s5066-peers =
+
+# The node's SIS port, the SAP every appliance in the net binds, the time to
+# live per send in seconds, and node or client delivery confirmation.
+s5066-port = 5066
+s5066-sap = 3
+s5066-ttl = 600
+s5066-confirm = node
+
+# ---- Or: straight to the modem over 110D Appendix A ----
+
+# link = appa makes this box the modem's DTE on its Appendix A TCP data
+# socket (docs/appendix-a-driver.md), for a box with no 5066 node. The
+# waveform is set on the modem, not here.
+appa-port = 3000
+
+# ---- Links (optional) ----
+
+# ale-scan's control socket. With it, the status feed shows the scanner, the
+# clock source and which stations are linked.
+link-socket =
+
+# Hold each message until greybeard-ale reports a link to its station.
+link-gate = no
+
+# ---- Delivery ----
+
+# Answer each received message with an ACK.
+no-acks = no
+
+# How many times the modem may fail on one message before it is marked failed.
+max-attempts = 3
+
+# ---- Help while composing (optional) ----
+
+# A local program that explains fields and suggests wording. Blank: the
+# built-in guidance, which needs nothing else.
+advisor =
+
+# ---- Practice with no radio ----
+#
+# To try everything with no radio, comment out station above and set this
+# instead: two stations wired back to back, on api-port and the port after.
+# loopback-pair = NCS-A,STA-B
+
+# The radio side, for gale-web (docs/api.md "The radio side"). Each defaults
+# to GALE-DIR/<usual name>; GALE-DIR defaults to the core's working folder.
+# On Gangleri they point into the data store:
+# gale-dir = /var/lib/gale/local
+# words = /srv/greybeard-store/greybeard-ale/gangleri/words/words
+# scan-log = /srv/greybeard-store/greybeard-ale/gangleri/scan-log/ale-scan.log
+# wwv-dir = /srv/greybeard-store/greybeard-ale/gangleri/wwv
+# store-root = /srv/greybeard-store
+# lqa-db, favourites, own-address, scan-plan, radio-file, gps-status,
+# health-file and engine-status take a file path the same way.
+# Each radio's recordings folder, as its receive recorder publishes it (any
+# number, with commas). Every such folder directly under terminal-dir is read
+# without this; name one here when it is elsewhere:
+# radio-recordings = /srv/STORE/greybeard-ale/TERMINAL/RECORDER

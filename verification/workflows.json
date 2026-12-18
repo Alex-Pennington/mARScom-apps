@@ -1,0 +1,35 @@
+{
+  "acked_files": {
+    "1": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+    "64": "4fd817dcaa16924ddf8b172da321a4189440c800686d043b25121267078c9d45",
+    "512": "d7abbd3c7fdcbb571142e318a34ee5b67f1ed2ccd438d07a49cba76507edb264",
+    "1024": "85c1a4ba1d2345309bd0038e835f0536a88851fbd14c7ed266b958bd5180898f"
+  },
+  "duplicates": 0,
+  "forms": [
+    "BACKUP",
+    "BOOK",
+    "BUNDLE_LOAD",
+    "BUNDLE_MAKE",
+    "BUNDLE_SEND",
+    "CARD_CHECK",
+    "CARD_LOAD",
+    "CARD_SAVE",
+    "CARD_SEND",
+    "CHANNEL",
+    "FORM_EDIT",
+    "FORM_RESET",
+    "HANDOUT_LOAD",
+    "KEYMASTER",
+    "KEY_OPEN",
+    "NET_TAPE",
+    "PARTS_ASK",
+    "PARTS_QUEUE",
+    "PARTS_REPEAT",
+    "RESTORE",
+    "SCHEDULE"
+  ],
+  "invalid_refused": 2,
+  "machine_mode": false,
+  "received": 4
+}

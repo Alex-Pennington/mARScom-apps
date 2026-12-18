@@ -1,7 +1,40 @@
-# mARScom applications
+# mARScom Apps
 
-This Phase 2 release owns the [47 operator guide pages](guide). It is a content package for the appliance. The executable still builds from the Phoenix source snapshot.
+The application and API host for [mARScom](https://github.com/Alex-Pennington/mARScom). The host serves JSON lines and WebSockets on loopback, runs message workflows and owns the station's persistent application data.
 
-Edit pages here. Keep the three shared topics MAIN, RESENDS and BBS-SETUP consistent with the rolling counts the station reports. The counts impose no hourly cap. Preserve the 15 topics previously available only to the browser. Coordinate the page hashes in [contracts](https://github.com/Alex-Pennington/mARScom-contracts/blob/main/v1/guide.sha256) and the browser copy in [web](https://github.com/Alex-Pennington/mARScom-web). Run the [release checks](https://github.com/Alex-Pennington/mARScom/blob/main/PHASE2.md) before advancing the index.
+## Build the appliance
 
-Derived from Phoenix src/appliance-core/guide and Greybeard apps/gale-web/src/core/core-guide at the source pins in the index. See [GPLv3](LICENSE).
+Check out [Network 730857e](https://github.com/Alex-Pennington/mARScom-network/tree/730857ecd998bf0bbda4864ed631f9a1e559637b) and [Contracts 498c525](https://github.com/Alex-Pennington/mARScom-contracts/tree/498c5256d43d988aa976c94b81f7e1b0a1f2ba42) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
+
+```sh
+python3 -B assemble.py ../mARScom-network ../mARScom-contracts ../apps-source
+cmake -S ../apps-source -B ../apps-build -DCMAKE_BUILD_TYPE=Release
+cmake --build ../apps-build -j4
+ctest --test-dir ../apps-build -j2 --output-on-failure
+```
+
+This creates a complete appliance source tree from the three children. Edit source here and regenerate in a fresh directory. The 47 [operator pages](guide) and the [form library](appliance/forms) are embedded during the build. The applications include appliance-core, appliance-cli, pna-keymaster and pna-cipher-check.
+
+## Ownership and checks
+
+| Area | Application source | Representative checks |
+|---|---|---|
+| Session state, activity and duty | [Inbox](appliance/src/api_inbox.cpp), [Ops](appliance/src/ops.cpp.in), training | test_inbox, test_ops, test_training |
+| ACP 126, 127 and 201, compose and receive | [Formats](appliance/docs/formats.md), acp126, acp127, acp201, compose, received | test_acp127, test_compose, test_received, test_templates |
+| File transfers | [File blocks](appliance/src/filemsg.cpp), ACP 127 send_file and get_file | test_acp127_ops, [paired API probe](verification/workflows.py) |
+| BBS and forms | [BBS engine](appliance/src/bbs.cpp.in), api_bbs, forms, api_forms | test_bbs, test_bbs_migrate, test_forms |
+| Voice | [Codec2 payloads](voice/tools/gale_voice.py), MELPe adapter, voice_leg, FLAC and recordings | test_gale_voice.py, voice_chain_test.py, test_flac, test_capture_audio |
+| Storage | [Store](appliance/src/store.cpp), SQLite statements, records, settings and store modes | test_core, test_records, test_firststart, test_badday |
+| Host | [API](appliance/src/api_server.cpp), line_server, web_server, CLI, [API guide](appliance/docs/api.md) | test_core_api, test_web, test_roundtrip, layer_dependencies |
+
+[Assembly](assemble.py) inserts Network's 14 policy sections into four application templates at named markers. Network retains the route, retry, forwarding and receipt decisions. Apps supplies the SQLite implementation to the assembled host. Its headers must match Network's compatibility copy. Only one Store implementation is compiled into the host. Network still carries the Phase 5 copy for standalone tests. The shared interface is the existing Store API, so changes to it require coordinated review.
+
+Contracts supplies the command schema and layer checks. Coordinate page changes with the contract digests and the [Web client](https://github.com/Alex-Pennington/mARScom-web). The voice paths are an overlay for the integrated tools tree. Station retains transmit authorization. Modem provides waveform processing. Codec executables and external MELPe libraries are separate dependencies.
+
+## Release evidence
+
+The [index verifier](https://github.com/Alex-Pennington/mARScom/blob/main/verify-phase6.sh) checks a disposable assembly against Phase 5. Run it from the index with a fresh destination. Set PHASE6_BUILD=1 to build and exercise the API or PHASE6_FULL=1 to include the simulator and Codec2 replays. The [native results](verification/native.csv), [file and form probe](verification/workflows.json), [voice tests](verification/voice.log), [speech replay](verification/codec2.log) and [Phase 1 comparison](verification/results/comparison.csv) are retained here. The release host uses the original fixture Git metadata for executable comparison. A standalone export may report an unknown build ID.
+
+## Source and license
+
+Derived from [Phoenix f1e2d40](https://github.com/Alex-Pennington/phoenix_nest_mars/tree/f1e2d4024907cf46389875acc77d6846b5e70cc2/src/appliance-core) and [Greybeard 9e790b6](https://github.com/Alex-Pennington/greybeard-ale-public/tree/9e790b613d5d88330b50681082e6b70f83ca57d8) through the Phase 5 assembly. The test_capture_audio source adds the standard algorithm header for std::sort. Scrubbed training fixtures preserve their line lengths, original byte patterns and provenance notes. The 47 pages retain the Phase 2 reconciliation. See [GPLv3](LICENSE) and source notices.

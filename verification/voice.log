@@ -1,0 +1,71 @@
+test_codec2_root (__main__.Cli.test_codec2_root) ... ok
+test_encode_decode (__main__.Cli.test_encode_decode) ... ok
+test_missing_coder (__main__.Cli.test_missing_coder) ... ok
+test_refusals_leave_nothing (__main__.Cli.test_refusals_leave_nothing) ... ok
+test_resample_and_mix (__main__.Cli.test_resample_and_mix) ... ok
+test_send (__main__.Cli.test_send) ... ok
+test_header (__main__.Payload.test_header) ... ok
+test_modes (__main__.Payload.test_modes) ... ok
+test_not_codec2 (__main__.Payload.test_not_codec2) ... ok
+test_no_clip_name_is_said (__main__.VoiceLegClips.test_no_clip_name_is_said)
+The clip is Alex's voice identifying himself: its name is a station value, never printed. ... ok
+test_none_refuses_with_exit_2_and_names_the_folder (__main__.VoiceLegClips.test_none_refuses_with_exit_2_and_names_the_folder) ... ok
+test_one (__main__.VoiceLegClips.test_one) ... ok
+test_only_wav_files_count (__main__.VoiceLegClips.test_only_wav_files_count) ... ok
+test_several_newest_first (__main__.VoiceLegClips.test_several_newest_first) ... ok
+test_a_clip_over_one_burst_after_the_trim_is_a_driver_error (__main__.VoiceLegEncode.test_a_clip_over_one_burst_after_the_trim_is_a_driver_error) ... ok
+test_a_long_source_is_trimmed_and_fits_each_burst_real (__main__.VoiceLegEncode.test_a_long_source_is_trimmed_and_fits_each_burst_real)
+A 30 s source, trimmed per profile, encodes within one burst for every profile; the direct decode is of ... skipped 'needs GALE_MELPE_STREAM'
+test_codec2_700c_real (__main__.VoiceLegEncode.test_codec2_700c_real)
+16 kHz in, resampled to 8 kHz; 700C's 4 bytes per 40 ms; the direct decode is 320 samples a frame. ... ok
+test_each_profile_limit (__main__.VoiceLegEncode.test_each_profile_limit) ... ok
+test_melpe_each_rate_real (__main__.VoiceLegEncode.test_melpe_each_rate_real) ... skipped 'needs GALE_MELPE_STREAM'
+test_padding_makes_a_clip_new_to_both_stations (__main__.VoiceLegEncode.test_padding_makes_a_clip_new_to_both_stations) ... ok
+test_short_or_unreadable_refuses_and_names_no_clip (__main__.VoiceLegEncode.test_short_or_unreadable_refuses_and_names_no_clip) ... ok
+test_trim_cuts_at_the_quietest_20_ms_before_the_limit_less_margin (__main__.VoiceLegEncode.test_trim_cuts_at_the_quietest_20_ms_before_the_limit_less_margin)
+A long source is cut, as PCM, at the middle of the quietest 20 ms window in the second before the ... ok
+test_a_clip_with_a_two_byte_error_passes_by_its_send_and_reports_both_bytes (__main__.VoiceLegVerdict.test_a_clip_with_a_two_byte_error_passes_by_its_send_and_reports_both_bytes)
+#164: on the air two adjacent bytes of the first block changed. The old leg looked the clip up by the ... ok
+test_codec2_miss_before_melpe_delivery (__main__.VoiceLegVerdict.test_codec2_miss_before_melpe_delivery) ... ok
+test_far_speech_reads_every_chunk_and_waits_out_a_busy_decoder (__main__.VoiceLegVerdict.test_far_speech_reads_every_chunk_and_waits_out_a_busy_decoder) ... ok
+test_harris_labels_preserve_live_melpe_classification (__main__.VoiceLegVerdict.test_harris_labels_preserve_live_melpe_classification) ... ok
+test_known_leg_pass_says_it_can_be_closed (__main__.VoiceLegVerdict.test_known_leg_pass_says_it_can_be_closed) ... ok
+test_melpe_library_none_only_without_library_and_source (__main__.VoiceLegVerdict.test_melpe_library_none_only_without_library_and_source) ... ok
+test_melpe_not_installed_is_read_from_the_library_only (__main__.VoiceLegVerdict.test_melpe_not_installed_is_read_from_the_library_only) ... ok
+test_no_decode_step_name_matches_the_walk (__main__.VoiceLegVerdict.test_no_decode_step_name_matches_the_walk) ... pair/G/tests/test_gale_voice.py:1075: ResourceWarning: unclosed file <_io.TextIOWrapper name='pair/G/tests/../apps/gale-web/e2e-roundtrip/voice.ts' mode='r' encoding='utf-8'>
+  "voice.ts"), encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_on_the_air_the_same_bytes_still_need_the_direct_decode_and_no_speech_fails (__main__.VoiceLegVerdict.test_on_the_air_the_same_bytes_still_need_the_direct_decode_and_no_speech_fails) ... ok
+test_other_failure_on_known_leg_still_fails (__main__.VoiceLegVerdict.test_other_failure_on_known_leg_still_fails) ... ok
+test_pass_for_each_profile (__main__.VoiceLegVerdict.test_pass_for_each_profile) ... ok
+test_profiles_and_plan (__main__.VoiceLegVerdict.test_profiles_and_plan) ... ok
+test_report_lines_and_exit (__main__.VoiceLegVerdict.test_report_lines_and_exit) ... ok
+test_spec_exit_one_is_explained_by_both_known_directions (__main__.VoiceLegVerdict.test_spec_exit_one_is_explained_by_both_known_directions) ... ok
+test_spec_exit_one_requires_evidence_for_known_no_decode (__main__.VoiceLegVerdict.test_spec_exit_one_requires_evidence_for_known_no_decode) ... ok
+test_speech_that_differs_fails_and_says_where (__main__.VoiceLegVerdict.test_speech_that_differs_fails_and_says_where) ... ok
+test_step_line (__main__.VoiceLegVerdict.test_step_line) ... ok
+test_undecode_text_gives_back_every_byte (__main__.VoiceLegVerdict.test_undecode_text_gives_back_every_byte) ... ok
+test_voice_evidence_is_required_for_every_profile (__main__.VoiceLegVerdict.test_voice_evidence_is_required_for_every_profile) ... ok
+test_walk_skips_melpe_when_a_station_has_no_library (__main__.VoiceLegVerdict.test_walk_skips_melpe_when_a_station_has_no_library) ... ok
+test_wrong_burst_fails (__main__.VoiceLegVerdict.test_wrong_burst_fails) ... ok
+test_voice_comes_back (__main__.VoiceLoopback.test_voice_comes_back) ... ok
+test_cli_passes_the_service_and_the_real_gale_tx_refuses_tx_world (__main__.VoiceService.test_cli_passes_the_service_and_the_real_gale_tx_refuses_tx_world) ... ok
+test_voice_view_tags_and_refuses (__main__.VoiceService.test_voice_view_tags_and_refuses) ... ok
+test_curses (__main__.VoiceView.test_curses) ... ok
+test_heard_in_messages_and_voice (__main__.VoiceView.test_heard_in_messages_and_voice) ... ok
+test_keys_and_view (__main__.VoiceView.test_keys_and_view) ... ok
+test_legacy_m110a_json_voice (__main__.VoiceView.test_legacy_m110a_json_voice) ... ok
+test_main_key_line_and_help (__main__.VoiceView.test_main_key_line_and_help) ... ok
+test_play_decodes_once (__main__.VoiceView.test_play_decodes_once) ... ok
+test_play_without_codec2 (__main__.VoiceView.test_play_without_codec2) ... ok
+test_quit_stops_a_running_send (__main__.VoiceView.test_quit_stops_a_running_send) ... ok
+test_send_from_a_wav (__main__.VoiceView.test_send_from_a_wav) ... ok
+test_send_refusals (__main__.VoiceView.test_send_refusals) ... ok
+test_voice_dir_is_never_the_captures_dir (__main__.VoiceView.test_voice_dir_is_never_the_captures_dir) ... ok
+test_without_the_module (__main__.VoiceView.test_without_the_module) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 18.084s
+
+OK (skipped=2)

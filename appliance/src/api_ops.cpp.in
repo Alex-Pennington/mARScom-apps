@@ -1,0 +1,387 @@
+#include "api_ops.h"
+
+#include "acp126.h"
+#include "core.h"
+#include "frame.h"
+#include "gale_key.h"
+#include "json.h"
+#include "ops.h"
+#include "channels.h"
+#include "compose.h"
+#include "mars_import.h"
+#include "services.h"
+#include "table.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <ctime>
+#include <set>
+
+namespace pna {
+
+namespace {
+
+std::string err_reply(const std::string& why) {
+    JsonWriter w;
+    w.begin_object().field("ok", false).field("error", why).end_object();
+    return w.str();
+}
+
+std::string ok_reply() {
+    JsonWriter w;
+    w.begin_object().field("ok", true).end_object();
+    return w.str();
+}
+
+bool truthy(const std::string& s) { return s == "true" || s == "1" || s == "Y" || s == "y" || s == "yes"; }
+
+std::vector<std::string> list_of(const std::string& s, char sep) {
+    std::vector<std::string> out;
+    std::string cur;
+    for (char c : s + sep) {
+        if (c == sep) {
+            if (!book_key(cur).empty()) out.push_back(book_key(cur));
+            cur.clear();
+        } else {
+            cur += c;
+        }
+    }
+    return out;
+}
+
+void strings(JsonWriter& w, const std::string& key, const std::vector<std::string>& v) {
+    w.begin_array(key);
+    for (auto& s : v) w.field("", s);
+    w.end_array();
+}
+
+void write_entry(JsonWriter& w, const BookEntry& e) {
+    w.begin_object().field("name", e.name).field("kind", e.kind).field("call", e.call).field("ri", e.ri)
+        .field("ale", e.ale);
+    strings(w, "members", e.members);
+    // The entry's service (docs/api.md, Services); `world` carries the same
+    // value for one release.
+    w.field("note", e.note).field("source", e.source).field("service", e.world).field("world", e.world).end_object();
+}
+
+// A net's or schedule's service: its channel's, null with none (docs/api.md, Nets).
+thread_local Ops* g_svc_ops = nullptr;  // the ops of the call being answered
+void svc_of_channel(JsonWriter& w, const std::string& channel) {
+    auto c = g_svc_ops && !channel.empty() ? g_svc_ops->channels().get(channel) : std::nullopt;
+    if (c && !c->world.empty()) w.field("service", c->world).field("world", c->world);
+    else w.field_null("service").field_null("world");
+}
+
+void write_net(JsonWriter& w, const Net& n, bool with_checkins) {
+    w.begin_object()
+        .field("id", n.id)
+        .field("name", n.name)
+        .field("ncs", n.ncs)
+        .field("exercise", n.exercise)
+        .field("open", n.closed_at == 0)
+        .field("opened_at", static_cast<long long>(n.opened_at))
+        .field("closed_at", static_cast<long long>(n.closed_at))
+        .field("checked_in", static_cast<int>(n.checkins.size()))
+        .field("channel", n.channel)
+        .field("sitting_end", static_cast<long long>(n.sitting_end));
+    svc_of_channel(w, n.channel);
+    strings(w, "roster", n.roster);
+    strings(w, "missing", n.missing());
+    if (with_checkins) {
+        w.field("note", n.note).begin_array("checkins");
+        for (auto& c : n.checkins)
+            w.begin_object()
+                .field("station", c.station)
+                .field("at", static_cast<long long>(c.at))
+                .field("out_at", static_cast<long long>(c.out_at))
+                .field("via", c.via)
+                .field("traffic", c.traffic)
+                .field("remark", c.remark)
+                .field("in_roster", c.in_roster)
+                .end_object();
+        w.end_array();
+    }
+    w.end_object();
+}
+
+bool to_int(const std::string& s, long long* v) {
+    try {
+        size_t n = 0;
+        *v = std::stoll(s, &n);
+        return n == s.size();
+    } catch (...) {
+        return false;
+    }
+}
+
+std::string hhmm(int m) {
+    char b[24];
+    std::snprintf(b, sizeof b, "%02d%02d", m / 60, m % 60);
+    return b;
+}
+
+void write_sched(JsonWriter& w, const NetSchedule& s, const std::optional<NetSitting>& st) {
+    w.begin_object()
+        .field("name", s.name)
+        .field("days", s.days)
+        .field("time", hhmm(s.start))
+        .field("minutes", s.minutes);
+    strings(w, "roster", s.roster);
+    w.field("exercise", s.exercise).field("ncs", s.ncs).field("note", s.note).field("auto_open", s.auto_open);
+    w.field("channel", s.channel).field("plan", s.plan);
+    svc_of_channel(w, s.channel);
+    if (s.rx_index >= 0) w.field("index", s.rx_index);
+    else w.field_null("index");
+    w.field("mode", s.rx_mode);
+    if (st)
+        w.field("state", st->state)
+            .field("start", static_cast<long long>(st->start))
+            .field("end", static_cast<long long>(st->end))
+            .field("net", st->net);
+    else
+        w.field("state", "none");
+    w.end_object();
+}
+
+// The call-up text: our own plain wording, in capitals, a line each.
+std::string callup_text(const Net& n, const std::vector<std::string>& called, bool listed_missing,
+                        const std::string& extra) {
+    std::vector<std::string> L;
+    if (n.exercise) L.push_back("EXERCISE EXERCISE EXERCISE");
+    L.push_back("NET " + n.name + " IS OPEN. NET CONTROL IS " + n.ncs + ".");
+    if (listed_missing && !called.empty()) {
+        std::string line = "NOT YET CHECKED IN:";
+        for (auto& c : called) line += " " + c;
+        L.push_back(line);
+    }
+    L.push_back("CHECK IN WITH NET CONTROL.");
+    if (!book_key(extra).empty()) L.push_back(book_key(extra));
+    if (n.exercise) L.push_back("EXERCISE EXERCISE EXERCISE");
+    std::string out;
+    for (size_t i = 0; i < L.size(); ++i) out += (i ? "\n" : "") + L[i];
+    return out;
+}
+
+}  // namespace
+
+std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::map<std::string, std::string>& req) {
+    static const char* kCmds[] = {"book_put", "book_remove", "book_get", "book_list", "book_import", "book_export",
+                                  "book_resolve", "net_open", "net_checkin", "net_checkout", "net_close", "net_status",
+                                  "net_list", "duty_on", "duty_off", "duty_status", "log_add",
+                                  "report_monthly", "sched_put", "sched_remove", "sched_list", "sched_next",
+                                  "sched_open", "net_callup", "mars_import", "channels_list", "channel_remove",
+                                  "channel_put", "channels_get_full", "channels_reload"};
+    bool ours = false;
+    for (auto c : kCmds)
+        if (cmd == c) ours = true;
+    if (!ours) return std::nullopt;
+    Ops* ops = core.ops();
+    g_svc_ops = ops;
+    if (!ops) return err_reply("this station has no book");
+    if (auto r = handle_channels(core, core.gale_key(), cmd, req)) return r;
+    std::string err;
+
+// @network book_commands
+// @network net_commands
+
+    if (cmd == "duty_on") return ops->duty_on(req["operator"], req["note"], &err) ? ok_reply() : err_reply(err);
+    if (cmd == "duty_off") return ops->duty_off(req["turnover"], &err) ? ok_reply() : err_reply(err);
+    if (cmd == "duty_status") {
+        auto d = ops->duty_current();
+        JsonWriter w;
+        w.begin_object().field("ok", true).field("on_duty", d.has_value()).field("operator", d ? d->op : "")
+            .field("since", static_cast<long long>(d ? d->on_at : 0));
+        // The last turnover note, for the operator coming on.
+        auto past = ops->duty_list(0, ops->now() + 1);
+        std::string turnover;
+        for (auto it = past.rbegin(); it != past.rend(); ++it)
+            if (it->off_at && !it->turnover.empty()) {
+                turnover = it->turnover;
+                break;
+            }
+        w.field("last_turnover", turnover).end_object();
+        return w.str();
+    }
+
+    if (cmd == "log_add") {
+        std::string kind = req["kind"].empty() ? "note" : req["kind"];
+        if (kind != "note" && kind != "comspot" && kind != "beadwindow")
+            return err_reply("kind must be note, comspot or beadwindow");
+        if (book_key(req["text"]).empty()) return err_reply("text: say what to log");
+        std::string net = ops->current_net();
+        auto n = net.empty() ? std::nullopt : ops->net_get(net);
+        long long id = ops->log_add(kind, req["text"], net, n && n->exercise);
+        JsonWriter w;
+        w.begin_object().field("ok", true).field("id", id).end_object();
+        return w.str();
+    }
+    if (cmd == "report_monthly") {
+        std::string month = req["month"];
+        if (month.empty()) {
+            std::time_t t = static_cast<std::time_t>(ops->now());
+            std::tm u{};
+            gmtime_r(&t, &u);
+            char b[32];
+            std::snprintf(b, sizeof b, "%04d-%02d", u.tm_year + 1900, u.tm_mon + 1);
+            month = b;
+        }
+        MonthlyReport r;
+        if (!ops->monthly(month, &r, &err)) return err_reply(err);
+        JsonWriter w;
+        w.begin_object()
+            .field("ok", true)
+            .field("month", r.month)
+            .field("duty_tenths", static_cast<long long>(r.duty_hours * 10 + 0.5))  // hours x 10
+            .field("nets", r.nets)
+            .field("nets_exercise", r.nets_exercise)
+            .field("nets_as_ncs", r.nets_as_ncs)
+            .field("checkins", r.checkins)
+            .field("sent", r.sent)
+            .field("sent_acked", r.sent_acked)
+            .field("sent_failed", r.sent_failed)
+            .field("received", r.received)
+            .field("exercise_messages", r.exercise_msgs)
+            .field("comspots", r.comspots)
+            .field("beadwindows", r.beadwindows)
+            .field("text", r.text)
+            .end_object();
+        return w.str();
+    }
+
+    if (cmd == "sched_put") {
+        NetSchedule sc;
+        sc.name = req["name"];
+        sc.days = req["days"];
+        sc.channel = req["channel"];
+        if (!parse_hhmm(req["time"], &sc.start)) return err_reply("time: write the start as HHMM in UTC, like 1900");
+        long long minutes = 60;
+        if (!req["minutes"].empty() && !to_int(req["minutes"], &minutes)) return err_reply("minutes must be a number");
+        sc.minutes = static_cast<int>(minutes);
+        sc.roster = list_of(req["roster"], ',');
+        sc.exercise = truthy(req["exercise"]);
+        sc.ncs = req["ncs"];
+        sc.note = req["note"];
+        sc.auto_open = truthy(req["auto_open"]);
+        // gale-rx's fields (ask 28). Each left out keeps what the schedule
+        // had; sent empty, it is cleared.
+        auto had = ops->sched_get(sc.name);
+        sc.plan = req.count("plan") ? req["plan"] : had ? had->plan : "";
+        sc.rx_mode = req.count("mode") ? req["mode"] : had ? had->rx_mode : "";
+        sc.rx_index = had ? had->rx_index : -1;
+        if (req.count("index")) {
+            long long ix = -1;
+            if (!req["index"].empty() && !to_int(req["index"], &ix)) return err_reply("index: a number, the plan's channel from 0");
+            sc.rx_index = static_cast<int>(ix < -1 || ix > 999 ? -2 : ix);
+        }
+        if (!ops->sched_put(sc, &err)) return err_reply(err);
+        auto saved = ops->sched_get(sc.name);
+        JsonWriter w;
+        w.begin_object().field("ok", true).begin_array("schedules");
+        if (saved) write_sched(w, *saved, ops->sched_sitting(saved->name));
+        w.end_array().field("rx_file", ops->write_rx_schedule(true)).end_object();
+        return w.str();
+    }
+    if (cmd == "sched_remove") {
+        if (!ops->sched_remove(req["name"])) return err_reply("no schedule by that name");
+        JsonWriter w;
+        w.begin_object().field("ok", true).field("rx_file", ops->write_rx_schedule(true)).end_object();
+        return w.str();
+    }
+    if (cmd == "sched_list") {
+        JsonWriter w;
+        w.begin_object().field("ok", true).begin_array("schedules");
+        for (auto& sc : ops->sched_list()) write_sched(w, sc, ops->sched_sitting(sc.name));
+        w.end_array().end_object();
+        return w.str();
+    }
+    if (cmd == "sched_next") {
+        long long limit = 5;
+        if (!req["limit"].empty() && !to_int(req["limit"], &limit)) return err_reply("limit must be a number");
+        JsonWriter w;
+        w.begin_object().field("ok", true).begin_array("sittings");
+        for (auto& st : ops->sched_upcoming(static_cast<int>(limit < 1 || limit > 100 ? 5 : limit)))
+            write_sched(w, st.sched, st);
+        w.end_array().end_object();
+        return w.str();
+    }
+    if (cmd == "sched_open") {
+        std::string id = ops->sched_open(req["name"], &err);
+        if (id.empty()) return err_reply(err);
+        auto n = ops->net_get(id);
+        JsonWriter out;
+        out.begin_object().field("ok", true).field("id", id).begin_array("net");
+        if (n) write_net(out, *n, false);
+        out.end_array().end_object();
+        return out.str();
+    }
+
+    // net_callup: one ACP 126 SIMPLE call-up from this station to every
+    // station listening (the broadcast address ALL; nobody acks it). It calls
+    // the roster stations not yet checked in ("who":"missing", the default),
+    // or the whole roster ("who":"all").
+    if (cmd == "net_callup") {
+        std::string id = req["net"].empty() ? ops->current_net() : book_key(req["net"]);
+        auto n = id.empty() ? std::nullopt : ops->net_get(id);
+        if (!n) return err_reply(req["net"].empty() ? "no net is open, or more than one is: say which" : "no such net");
+        if (n->closed_at) return err_reply(n->id + " is closed");
+        std::string who = req["who"].empty() ? "missing" : req["who"];
+        if (who != "missing" && who != "all") return err_reply("who must be missing or all");
+        std::vector<std::string> called = who == "all" ? n->roster : n->missing();
+        if (who == "missing" && called.empty())
+            return err_reply(n->roster.empty() ? n->id + " has no roster: send who all to call the whole net"
+                                               : "every station on the roster has checked in");
+        std::string prec = req["prec"].empty() ? "R" : req["prec"];
+        if (prec.size() != 1 || !valid_prec(prec[0])) return err_reply("precedence must be Z, O, P or R");
+
+        acp126::Message m;
+        m.prec = prec[0];
+        m.channel = book_key(req["channel"]);
+        // A broadcast needs its service named. The heading letters default from
+        // that service's table and never name a radio channel.
+        const std::string& svc = req["service"];
+        if (m.channel.empty())
+            if (const auto* services = core.services())
+                if (const auto* service = services->find(svc)) m.channel = service->channel_designator;
+        // The call-up's DE is the service's own address (docs/api.md, Services,
+        // "Each service's address on a send"). With no service named, the station's
+        // call; the route function then decides the send.
+        m.station = core.station();
+        if (!svc.empty()) {
+            std::string why;
+            m.station = core.service_address(svc, &why);
+            if (m.station.empty()) return err_reply("refused: " + why);
+        }
+        m.unclas_line = truthy(req["unclas"]);
+        // Call the stations by name when they fit on the call line, else the NET.
+        std::string line;
+        for (auto& c : called) line += (line.empty() ? "" : " ") + c;
+        if (!called.empty() && line.size() + 4 + m.station.size() + 7 <= 69) m.calls = called;
+        else m.calls = {"NET"};
+        m.text = callup_text(*n, called, who == "missing", req["text"]);
+        if (acp126::build(m, &err).empty()) return err_reply(err);
+        if (!m.channel.empty())
+            m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
+        m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
+        std::string text = acp126::build(m, &err);
+        if (text.empty()) return err_reply(err);
+        const std::string format =
+            m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
+        auto send = SendOpts::in(svc, n->channel, format);
+        send.require_controller_channel = true;
+        std::string msg = core.submit(kBroadcast, m.prec, text, &err, send);
+        if (msg.empty()) return err_reply(err);
+        ops->log_add("net",
+                     "call-up sent on " + n->id + " to " +
+                         (who == "all" ? "the whole roster" : std::to_string(called.size()) + " not checked in"),
+                     n->id, n->exercise);
+        JsonWriter w;
+        w.begin_object().field("ok", true).field("id", msg).field("net", n->id).field("to_station", kBroadcast);
+        strings(w, "called", called);
+        w.field("message", text).end_object();
+        return w.str();
+    }
+    return err_reply("unknown command");
+}
+
+}  // namespace pna

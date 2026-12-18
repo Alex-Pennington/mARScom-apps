@@ -1,0 +1,983 @@
+#include "core.h"
+
+#include "s5066_client.h"
+
+#include "acp201.h"
+#include "codress.h"
+#include "compose.h"
+#include "crypto.h"
+#include "received.h"
+#include "filemsg.h"
+#include "parts.h"
+#include "sha256.h"
+#include "ops.h"
+#include "channels.h"
+#include "settings.h"
+#include "station_view.h"
+#include "route.h"
+
+#include <algorithm>
+#include <iostream>
+#include <cctype>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <regex>
+#include <set>
+#include <sstream>
+
+#include <chrono>
+
+namespace pna {
+
+Core::Core(CoreConfig cfg, std::unique_ptr<ModemDriver> modem)
+    : cfg_(std::move(cfg)), modem_(std::move(modem)), store_(cfg_.db_path, cfg_.durable_commits) {
+    emcon_ = store_.flag("emcon");
+    rx_service_ = loose_service_ = cfg_.rx_service;
+}
+
+bool valid_link_format(const std::string& f) { return f == "pna1" || f == "plain"; }
+
+Core::~Core() { stop(); }
+
+namespace {
+
+// The dial a capture's file name carries, "_<dial>kHz" (the engine's tag), in
+// Hz; 0 when the name carries none.
+int64_t dial_tag_hz(const std::string& name) {
+    for (size_t at = name.find('_'); at != std::string::npos; at = name.find('_', at + 1)) {
+        size_t i = at + 1;
+        size_t digits = 0, dots = 0;
+        while (i < name.size() && (std::isdigit(static_cast<unsigned char>(name[i])) || name[i] == '.')) {
+            if (name[i] == '.') ++dots;
+            else ++digits;
+            ++i;
+        }
+        if (digits == 0 || dots > 1 || i + 3 > name.size()) continue;
+        if (std::tolower(static_cast<unsigned char>(name[i])) != 'k' ||
+            std::tolower(static_cast<unsigned char>(name[i + 1])) != 'h' ||
+            std::tolower(static_cast<unsigned char>(name[i + 2])) != 'z')
+            continue;
+        const double khz = std::atof(name.substr(at + 1, i - at - 1).c_str());
+        if (khz > 0) return static_cast<int64_t>(khz * 1000 + 0.5);
+    }
+    return 0;
+}
+
+}  // namespace
+
+// A log line never quotes a capture's file name with its dial tag: each such
+// name (a capture, its listing or a payload beside it) becomes "a capture on
+// DESIGNATOR", or "a capture" when no channel has that dial.
+std::string Core::without_dial_tags(const std::string& text) {
+    auto stop = [](char c) {
+        return std::isspace(static_cast<unsigned char>(c)) || c == '(' || c == ')' || c == ',' || c == ';' ||
+               c == ':' || c == '"' || c == '\'' || c == '[' || c == ']';
+    };
+    std::string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        if (stop(text[i])) {
+            out += text[i++];
+            continue;
+        }
+        size_t j = i;
+        while (j < text.size() && !stop(text[j])) ++j;
+        const std::string tok = text.substr(i, j - i);
+        if (dial_tag_hz(tok)) {
+            out += "a capture";  // the core keeps no dial to name it by (labels only)
+        } else {
+            out += tok;
+        }
+        i = j;
+    }
+    return out;
+}
+
+void Core::log(const std::string& msg_id, const std::string& raw) {
+    // caller holds mu_ (the store is not shared across threads otherwise)
+    const std::string text = without_dial_tags(raw);
+    // A log line the store can't take (locked past its wait) is lost, said
+    // on stderr: the work that logged it goes on.
+    try {
+        store_.log_event(msg_id, text);
+    } catch (const std::exception& e) {
+        std::cerr << "appliance-core: log line not stored (" << e.what() << "): " << text << "\n";
+    }
+    if (log_fn_) log_fn_(msg_id.empty() ? text : msg_id + ": " + text);
+}
+
+// A thread of the core's own (the loop, a modem callback) runs f: what it
+// throws is said and the thread goes on. Nothing thrown may end the process.
+template <class F>
+static void guarded(const char* where, F&& f) {
+    try {
+        f();
+    } catch (const std::exception& e) {
+        std::cerr << "appliance-core: " << where << " failed, carrying on: " << e.what() << "\n";
+    } catch (...) {
+        std::cerr << "appliance-core: " << where << " failed, carrying on\n";
+    }
+}
+
+// @network admission
+
+std::optional<std::string> Core::reception_block(const std::string& msg_id) {
+    auto r = reception(msg_id);
+    if (!r) return std::nullopt;
+    return r->block;
+}
+
+int64_t Core::log_now() { return ops_ ? ops_->now() : AleHost::log_now(); }
+
+std::vector<StationLogEntry> Core::station_log(int64_t from, int64_t to, int limit) {
+    std::vector<StationLogEntry> out;
+    if (!ops_) return out;
+    for (auto& e : ops_->log_list(from, to, limit)) {
+        StationLogEntry x;
+        x.id = e.id;
+        x.at = e.at;
+        x.kind = e.kind;
+        x.text = e.text;
+        x.net = e.net;
+        x.exercise = e.exercise;
+        out.push_back(x);
+    }
+    return out;
+}
+
+// @network route_refusal
+
+RadioReport Core::radio_channel() {
+    std::shared_ptr<GaleKey> gk = gk_;
+    return gk ? gk->radio() : RadioReport();
+}
+
+std::string Core::radio_label_locked() {
+    if (!gk_) return "";
+    RadioReport r = gk_->radio();
+    return r.known ? r.label : std::string();
+}
+
+std::string Core::heard_service(const ModemDecode& d) {
+    // By label, never by dial (docs/api.md, Services, "Received traffic"): the
+    // capture's own service, else its label's channel in the plan.
+    std::shared_ptr<const Services> s = std::atomic_load(&services_);
+    std::string svc = d.service;
+    for (auto& c : svc) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (!svc.empty() && s && s->valid(svc)) return svc;
+    if (!d.label.empty() && ops_)
+        if (auto c = ops_->channels().by_label(d.label)) return c->world;
+    return "";
+}
+
+std::string Core::submit_codress(const std::string& to, char prec, const std::string& codress,
+                                 const std::string& clear, const std::string& key, std::string* error,
+                                 const SendOpts& o) {
+    SendOpts oc = o;
+    oc.enciphered = true;
+    if (oc.format.empty()) oc.format = "ACP127_CODRESS";
+    std::string id = submit(to, prec, codress, error, oc);
+    if (id.empty()) return id;
+    std::lock_guard<std::mutex> g(mu_);
+    store_.set_clear(id, clear, key);
+    log(id, "enciphered with key " + key);
+    return id;
+}
+
+bool Core::replace_identity(const station::Identity& id, std::string* error) {
+    if (!station::save_identity(id_path_, id, error)) return false;
+    std::lock_guard<std::mutex> g(mu_);
+    if (id_) id_->wipe();
+    id_ = std::make_shared<station::Identity>(id);
+    log("", "station keys restored from backup: fingerprint " + station::fingerprint(station::card_of(id)));
+    return true;
+}
+
+std::optional<station::Card> Core::card_for(const std::string& call) {
+    std::lock_guard<std::mutex> g(mu_);
+    if (id_ && call == id_->station) return station::card_of(*id_);
+    auto row = store_.card(call);
+    if (!row) return std::nullopt;
+    station::Card c;
+    if (!station::parse_card(row->card, c, nullptr) || c.station != call) return std::nullopt;
+    return c;
+}
+
+bool Core::add_card(const std::string& text, const std::string& source, bool replace, station::Card& card,
+                    std::string& what, std::string* error) {
+    if (!station::parse_card(text, card, error)) return false;
+    std::lock_guard<std::mutex> g(mu_);
+    if (id_ && card.station == id_->station) {
+        if (error) *error = "that is this station's own card";
+        return false;
+    }
+    std::string fp = station::fingerprint(card);
+    auto old = store_.card(card.station);
+    if (old && old->fingerprint == fp) {
+        what = "same";
+        return true;
+    }
+    if (old && !replace) {
+        if (error)
+            *error = "this station already holds a different card for " + card.station + " (fingerprint " +
+                     old->fingerprint + "); the new one is " + fp +
+                     ". If that station was rebuilt, check the new fingerprint with it by voice and import with replace";
+        log("", "a different station card for " + card.station + " was refused (" + fp + ")");
+        return false;
+    }
+    Store::CardRow r;
+    r.station = card.station;
+    r.card = station::card_text(text);
+    r.fingerprint = fp;
+    r.source = source;
+    r.added = now_utc();
+    store_.put_card(r);
+    what = old ? "replaced" : "added";
+    log("", "station card for " + card.station + " " + what + ", fingerprint " + fp + " (not yet checked by voice)");
+    return true;
+}
+
+std::vector<Store::CardRow> Core::cards() {
+    std::lock_guard<std::mutex> g(mu_);
+    return store_.cards();
+}
+
+bool Core::verify_card(const std::string& call, const std::string& fingerprint, std::string* error) {
+    std::lock_guard<std::mutex> g(mu_);
+    auto row = store_.card(call);
+    if (!row) {
+        if (error) *error = "no card for " + call;
+        return false;
+    }
+    std::string a, b;
+    for (char c : fingerprint)
+        if (c != ' ' && c != '-') a += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    for (char c : row->fingerprint)
+        if (c != ' ') b += c;
+    if (a != b) {
+        if (error) *error = "that is not " + call + "'s fingerprint on the card held here (" + row->fingerprint + ")";
+        return false;
+    }
+    store_.set_card_verified(call, true);
+    log("", "station card for " + call + " checked by voice");
+    return true;
+}
+
+bool Core::card_verified(const std::string& call) {
+    std::lock_guard<std::mutex> g(mu_);
+    auto row = store_.card(call);
+    return row && row->verified;
+}
+
+bool Core::set_card_keymaster(const std::string& call, bool keymaster, std::string* error) {
+    std::lock_guard<std::mutex> g(mu_);
+    auto row = store_.card(call);
+    if (!row) {
+        if (error) *error = "no card for " + call;
+        return false;
+    }
+    if (keymaster && !row->verified) {
+        if (error) *error = "check " + call + "'s fingerprint by voice first (card_check), then name it a keymaster";
+        return false;
+    }
+    store_.set_card_keymaster(call, keymaster);
+    log("", call + (keymaster ? " named a keymaster: its sealed key tapes will open here"
+                              : " is no longer a keymaster here"));
+    return true;
+}
+
+bool Core::card_keymaster(const std::string& call) {
+    std::lock_guard<std::mutex> g(mu_);
+    auto row = store_.card(call);
+    return row && row->keymaster;
+}
+
+bool Core::add_trusted_card(const std::string& text, const std::string& source, bool keymaster, bool replace,
+                            station::Card& card, std::string& what, std::string* error) {
+    if (!station::parse_card(text, card, error)) return false;
+    std::lock_guard<std::mutex> g(mu_);
+    if (id_ && card.station == id_->station) {
+        what = "own";
+        return true;
+    }
+    std::string fp = station::fingerprint(card);
+    auto old = store_.card(card.station);
+    if (old && old->fingerprint != fp && !replace) {
+        if (error)
+            *error = "this station already holds a different card for " + card.station + " (" + old->fingerprint +
+                     "); the one here is " + fp + ". Check it with " + card.station + " by voice before replacing";
+        log("", "a different station card for " + card.station + " was refused (" + fp + ", from " + source + ")");
+        return false;
+    }
+    Store::CardRow r;
+    r.station = card.station;
+    r.card = station::card_text(text);
+    r.fingerprint = fp;
+    r.source = source;
+    r.added = old && old->fingerprint == fp ? old->added : now_utc();
+    r.verified = true;
+    r.keymaster = keymaster || (old && old->fingerprint == fp && old->keymaster);
+    store_.put_card(r);
+    what = !old ? "added" : old->fingerprint == fp ? "same" : "replaced";
+    log("", "station card for " + card.station + " " + what + " from " + source + ", fingerprint " + fp +
+                (r.keymaster ? ", keymaster" : ""));
+    return true;
+}
+
+bool Core::accept_keymaster(const std::string& call, const std::string& fingerprint, const std::string& how,
+                            std::string* error) {
+    if (!verify_card(call, fingerprint, error)) return false;
+    std::lock_guard<std::mutex> g(mu_);
+    store_.set_card_keymaster(call, true);
+    store_.clear_keymaster_refused(call);
+    log("", "the member accepted " + call + " as a keymaster" + (how.empty() ? "" : " after a check " + how) +
+                ": its sealed key tapes will open here");
+    return true;
+}
+
+bool Core::refuse_keymaster(const std::string& call, std::string* error) {
+    std::lock_guard<std::mutex> g(mu_);
+    auto row = store_.card(call);
+    if (!row) {
+        if (error) *error = "no card for " + call;
+        return false;
+    }
+    store_.set_card_keymaster(call, false);
+    store_.set_keymaster_refused(call, row->fingerprint, now_utc());
+    log("", "the member refused " + call + " (" + row->fingerprint + ") as a keymaster: its key tapes won't be taken");
+    return true;
+}
+
+std::string Core::keymaster_choice(const std::string& call, const std::string& fingerprint) {
+    std::lock_guard<std::mutex> g(mu_);
+    if (id_ && call == id_->station) return "accepted";
+    auto row = store_.card(call);
+    if (row && row->fingerprint == fingerprint && row->keymaster) return "accepted";
+    auto r = store_.keymaster_refused(call);
+    if (r && *r == fingerprint) return "refused";
+    return "undecided";
+}
+
+void Core::put_pending_handout(const Store::PendingHandout& p) {
+    std::lock_guard<std::mutex> g(mu_);
+    store_.put_pending_handout(p);
+}
+
+void Core::remove_pending_handout(const std::string& key) {
+    std::lock_guard<std::mutex> g(mu_);
+    store_.remove_pending_handout(key);
+}
+
+std::vector<Store::PendingHandout> Core::pending_handouts() {
+    std::lock_guard<std::mutex> g(mu_);
+    return store_.pending_handouts();
+}
+
+void Core::note(const std::string& text) {
+    std::lock_guard<std::mutex> g(mu_);
+    log("", text);
+}
+
+void Core::note_on(const std::string& msg_id, const std::string& text) {
+    std::lock_guard<std::mutex> g(mu_);
+    log(msg_id, text);
+}
+
+int Core::purge(const std::vector<std::string>& ids, const std::string& why) {
+    std::lock_guard<std::mutex> g(mu_);
+    int n = 0;
+    for (auto& id : ids) {
+        if (!store_.exists(id)) continue;
+        store_.remove(id);
+        told_waiting_.erase(id);
+        ++n;
+    }
+    log("", "purged " + std::to_string(n) + " message(s): " + why);
+    return n;
+}
+
+std::optional<std::pair<std::string, std::string>> Core::clear(const std::string& id) {
+    std::lock_guard<std::mutex> g(mu_);
+    return store_.clear(id);
+}
+
+void Core::tie_cipher() {
+    auto s = cipher();
+    if (!keys_) return;
+    std::weak_ptr<cipher::Slot> w = s;
+    keys_->set_cipher(
+        s->info().name.empty() ? "none" : s->info().name,
+        [w](const std::string& ind, const std::string& key, std::string* e) {
+            auto sl = w.lock();
+            std::string ready;
+            if (!sl) return false;
+            bool ok = sl->load_key(ind, key, ready, e);
+            crypto::wipe(ready);
+            return ok;
+        },
+        [w](const std::string& ind, const std::string& key) {
+            auto sl = w.lock();
+            std::string c;
+            if (!sl || !sl->key_check(ind, key, c, nullptr)) return std::string("----");
+            return c;
+        });
+}
+
+void Core::read_codress(const std::string& id, const std::string& body) {
+    std::string ind = codress::indicator_of(body);
+    if (ind.empty()) return;
+    auto slot = cipher();
+    if (!slot->usable()) {
+        log(id, "codress in key " + ind + " not read: " + slot->why_unusable());
+        return;
+    }
+    std::string key;
+    if (!keys_ || !keys_->receive_key(ind, key)) {
+        log(id, "codress in key " + ind + ": this station holds no such key, so it can't be read here");
+        return;
+    }
+    // ---- CIPHER HAND-OFF (receive) -----------------------------------------
+    // The text as heard goes to the cipher here, at the same point where MSC's
+    // CP hands received traffic to its cipher library, and comes back as the
+    // clear message. Do not move this line. The enciphered-traffic header, its
+    // checksum and compression are the library's side and are not read here.
+    // docs/cp-link.md, "The cipher hand-off".
+    // --------------------------------------------------------------------------
+    std::string plain, err;
+    bool ok = codress::decipher(*slot, body, key, plain, &err);
+    crypto::wipe(key);
+    if (!ok) {
+        log(id, "codress in key " + ind + " could not be read: " + err);
+        return;
+    }
+    store_.set_clear(id, plain, ind);
+    log(id, "deciphered with key " + ind);
+}
+
+int64_t Core::next_counter(const std::string& key, int64_t wrap) {
+    std::lock_guard<std::mutex> g(mu_);
+    return store_.next_counter(key, wrap);
+}
+
+CoreStatus Core::status() {
+    std::lock_guard<std::mutex> g(mu_);
+    CoreStatus s;
+    s.station = cfg_.station;
+    s.modem = modem_->describe();
+    s.modem_ready = modem_->ready();
+    s.modem_busy = modem_->busy();
+    s.sending = on_air_ ? on_air_->id + (on_air_->type == FrameType::Ack ? " (ack)" : "") : "";
+    s.counts = store_.counts();
+    s.frames_dropped = parser_.dropped();
+    s.acks_waiting = static_cast<int>(acks_.size());
+    s.link_gate = cfg_.link_gate;
+    s.emcon = emcon_;
+    if (link_) {
+        s.link = link_->state();
+        if (cfg_.link_gate)
+            for (auto& m : store_.queue(1000))
+                if (m.state == "queued" && !is_broadcast(m.dst) && !link_->link_up(m.dst)) ++s.held_for_link;
+    }
+    return s;
+}
+
+// @network dispatch
+
+// ---- the station controller's caller (gale_key.h) ----
+
+// @network controller
+
+// Every byte of a burst, as text that hides none: printable ASCII and line
+// ends as they are; a backslash as \\; a tab as \t, a carriage return as \r;
+// any other byte as \xNN. The bytes can be had back exactly from it.
+std::string decode_text(const std::string& bytes) {
+    static const char* hex = "0123456789ABCDEF";
+    std::string out;
+    out.reserve(bytes.size() + bytes.size() / 8);
+    for (unsigned char c : bytes) {
+        if (c == '\\') out += "\\\\";
+        else if (c == '\n') out += '\n';
+        else if (c == '\t') out += "\\t";
+        else if (c == '\r') out += "\\r";
+        else if (c >= 0x20 && c < 0x7f) out += static_cast<char>(c);
+        else {
+            out += "\\x";
+            out += hex[c >> 4];
+            out += hex[c & 15];
+        }
+    }
+    return out;
+}
+
+// A modem decode, into the inbox as it came: state "unverified", nothing
+// checked, nothing acked, no byte left out. The core still reads the same
+// bytes as usual (handle_rx), so a message found in them is its own row too.
+void Core::decode_in(const ModemDecode& d) {
+    if (d.bytes.empty()) return;
+    // A capture's radio, when its sidecar names none: the scanner's, from the
+    // controller's status (read before mu_).
+    const std::string scanner = d.live || !d.radio.empty() ? std::string() : scanner_radio();
+    std::lock_guard<std::mutex> g(mu_);
+    const std::string sha = d.sha256.empty() ? sha256_hex(d.bytes) : d.sha256;
+    const std::string id = "DEC-" + sha.substr(0, 12);
+    // Received traffic takes the service of the channel it was heard on: the
+    // plan's channel on the dial its capture's name carries. The messages the
+    // same bytes hold (handle_rx, next) take it too.
+    // A decode names its channel by its capture's dial: no plan channel on
+    // that dial is no service. --rx-service is for links that name no channel.
+    const std::string svc = heard_service(d);
+    pending_service_[std::this_thread::get_id()] = svc;
+    pending_sha_[std::this_thread::get_id()] = sha;
+    // Late (kLateDecodeS): its burst's end on the air, from its capture's
+    // start plus the burst's offset (end_s, else start_s), long before now.
+    // A live decode and one with no stamp count as the air heard now.
+    const double air = d.end_unix > 0 ? d.end_unix : d.start_unix;
+    const double now_s = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if (!d.live && air > 0 && now_s - air > kLateDecodeS) {
+        pending_late_[std::this_thread::get_id()] = true;
+        log(id, "heard " + std::to_string(static_cast<long>(now_s - air)) +
+                    " s after it left the air: not the air heard now, so it holds no send");
+    } else {
+        pending_late_.erase(std::this_thread::get_id());
+    }
+    rx_service_ = svc;  // the decode's own row
+    rx_sha_ = sha;
+    // How it was heard (docs/api.md, In box, "reception"). A capture's listing
+    // says now; a live burst's report comes from the controller's status.
+    Reception r;
+    if (d.live) {
+        r = reception_none(svc, kHeardWaiting);
+    } else {
+        r.report = "capture";
+        r.service = svc;
+        r.channel = label_only(d.label);
+        r.radio = label_only(d.radio.empty() ? scanner : d.radio);
+        r.waveform = label_only(d.waveform);
+        r.mode = label_only(d.mode);
+        r.interleave = d.interleave;
+        r.has_rate = d.has_rate;
+        r.rate_bps = d.rate_bps;
+        complete_reception_mode(r);
+        r.has_quality = d.has_quality;
+        r.quality_db = d.quality_db;
+        r.start_utc = iso_utc_ms(d.start_unix);
+        r.end_utc = iso_utc_ms(d.end_unix);
+    }
+    if (store_.exists(id)) {
+        log(id, "the same modem decode came again (" + d.source + "), not stored twice");
+        if (!d.live) put_reception(sha, r, "from the capture's listing (" + d.source + ")");
+        return;
+    }
+    std::string label = r.waveform;
+    if (d.live) label = "waveform not known yet (see reception)";
+    else if (d.waveform_assumed || label.empty() || label == "110A (assumed)") label = "waveform not known";
+    if (!r.mode.empty()) label += " " + r.mode;
+    store_in(id, "", "", 'R', decode_text(d.bytes), "unverified",
+             "UNVERIFIED modem decode: " + label + ", " + std::to_string(d.bytes.size()) + " bytes from " + d.source +
+                 ", sha256 " + sha + "; not checked by the core, shown whole");
+    if (d.live) {
+        // Its block until the controller's status says: never logged as a report.
+        store_.put_reception(Store::ReceptionRow{id, sha, r.report, reception_json(r), now_utc()});
+    } else {
+        put_reception(sha, r, "from the capture's listing (" + d.source + ")");
+    }
+}
+
+std::string Core::scanner_radio() {
+    if (!gk_) return "";
+    std::vector<std::string> own;
+    for (auto& r : gk_->controller_status().radios)
+        if (r.no_cat && !r.transmit) own.push_back(r.radio);
+    return own.size() == 1 ? own[0] : std::string();
+}
+
+void Core::tie_reception(const std::string& id) {
+    if (rx_sha_.empty() || store_.reception(id)) return;
+    Store::ReceptionRow t{id, rx_sha_, "", "", now_utc()};
+    for (auto& r : store_.receptions_of(rx_sha_))
+        if (!r.block.empty()) {
+            t.report = r.report;
+            t.block = r.block;
+            if (r.msg_id.rfind("DEC-", 0) == 0) break;  // the burst's own row first
+        }
+    store_.put_reception(t);
+}
+
+void Core::put_reception(const std::string& sha256, const Reception& r, const std::string& how) {
+    const std::string dec = "DEC-" + sha256.substr(0, 12);
+    auto rows = store_.receptions_of(sha256);
+    if (std::none_of(rows.begin(), rows.end(), [&](const Store::ReceptionRow& x) { return x.msg_id == dec; }) &&
+        store_.exists(dec))
+        rows.push_back(Store::ReceptionRow{dec, sha256, "", "", 0});
+    bool had = false;  // the burst's row already has a report: this one goes in its events only
+    for (auto& x : rows)
+        if (x.msg_id == dec && (x.report == "controller" || x.report == "capture")) had = true;
+    const std::string block = reception_json(r);
+    for (auto& x : rows)
+        if (x.report.empty() || x.report == "none") {
+            x.report = r.report;
+            x.block = block;
+            x.at = now_utc();
+            store_.put_reception(x);
+        }
+    // A live indication carries no channel. Check it into a net only once the
+    // controller has matched this burst to its receive channel.
+    if (ops_ && r.report == "controller" && !r.channel.empty() && !r.service.empty()) {
+        for (const auto& row : rows) {
+            if (row.msg_id == dec) continue;
+            const auto m = store_.get(row.msg_id);
+            if (!m || m->direction != "in" || m->state == "garbled" || m->world != r.service) continue;
+            const std::string svc = call_service(m->src);
+            if (svc.empty() || svc == r.service) ops_->heard(m->src, r.channel, r.service);
+        }
+    }
+    std::string what = "report " + r.report;
+    if (!r.why.empty()) what += " (" + r.why + ")";
+    what += ": service " + (r.service.empty() ? std::string("not known") : r.service);
+    what += ", channel " + (label_only(r.channel).empty() ? std::string("none named") : label_only(r.channel));
+    if (!label_only(r.radio).empty()) what += ", radio " + label_only(r.radio);
+    what += ", " + (r.waveform.empty() ? std::string("waveform not known") : label_only(r.waveform));
+    if (!r.mode.empty()) what += " " + label_only(r.mode);
+    if (r.has_rate) what += ", " + std::to_string(static_cast<long long>(r.rate_bps + 0.5)) + " bps";
+    if (!r.interleave.empty()) what += ", interleave " + r.interleave;
+    if (r.report != "none") {
+        if (r.has_quality) {
+            char q[32];
+            std::snprintf(q, sizeof q, "%.1f", r.quality_db);
+            what += ", quality " + std::string(q) + " dB";
+        } else {
+            what += std::string(", ") + kNoQuality;
+        }
+    }
+    if (!r.start_utc.empty()) what += ", from " + r.start_utc + (r.end_utc.empty() ? "" : " to " + r.end_utc);
+    log(dec, (had ? "reception: a second report of the same bytes, " : "reception, ") + how + ": " + what);
+}
+
+// @network receive
+
+// ---- the operator's hand on the queue, EMCON and link formats ----
+
+// @network emcon
+
+namespace {
+bool refuse(std::string* error, const std::string& why) {
+    if (error) *error = why;
+    return false;
+}
+}  // namespace
+
+// @network delivery
+
+void Core::loose_in(const std::string& bytes) {
+    if (bytes.empty()) return;
+    loose_ += bytes;
+    last_loose_ = std::chrono::steady_clock::now();
+    if (loose_.size() > 2 * kMaxBody) loose_.erase(0, loose_.size() - 2 * kMaxBody);
+    cut_loose(false);
+}
+
+// Cuts bare text into messages, as an MSC CP station sends them: ACP 127
+// traffic from ZCZC to NNNN (several may come in one burst), CP chat from
+// "chat|" to its "K DD-HHMMZ", CP's "ack|ID" answers, and older MARS chat
+// lines. Anything else is noise between them.
+void Core::cut_loose(bool flush) {
+    static const std::regex cp_end(R"((K|AR) \d\d-\d{4}Z)");
+    for (;;) {
+        size_t best = std::string::npos;
+        int which = -1;
+        for (int i = 0; i < 5; ++i) {
+            size_t p = loose_.find(kStarts[i]);
+            if (p < best) best = p, which = i;
+        }
+        if (which == 4 && best > 0 && loose_[best - 1] == 'V') --best;
+        // Whole lines before the first start: older MARS chat lines are chat.
+        std::string head = loose_.substr(0, best == std::string::npos ? loose_.size() : best);
+        size_t used = 0;
+        for (size_t nl; (nl = head.find('\n', used)) != std::string::npos; used = nl + 1) {
+            std::string line = head.substr(used, nl - used);
+            acp201::Chat c;
+            if (acp201::parse(line, c, nullptr)) plain_chat(line);
+        }
+        if (best == std::string::npos) {
+            if (flush) {
+                acp201::Chat c;
+                if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used));
+                loose_.clear();
+            } else {
+                loose_.erase(0, used);
+            }
+            return;
+        }
+        loose_.erase(0, best);
+        size_t end = std::string::npos;
+        if (which == 0) {
+            std::smatch mm;
+            if (std::regex_search(loose_, mm, cp_end)) end = static_cast<size_t>(mm.position(0) + mm.length(0));
+        } else if (which <= 3) {
+            end = loose_.find_first_of("\r\n");
+        } else {
+            size_t n = loose_.find("NNNN");
+            if (n != std::string::npos) end = n + 4;
+        }
+        // Another start before this one's end: this one was cut off.
+        size_t next = std::string::npos;
+        for (auto* m : kStarts) {
+            size_t p = loose_.find(m, 6);
+            if (p != std::string::npos && std::string(m) == "ZCZC" && loose_[p - 1] == 'V') --p;
+            if (p < next && p > 0) next = p;
+        }
+        if (next != std::string::npos && (end == std::string::npos || next < end)) {
+            plain_unit(loose_.substr(0, next), false);
+            loose_.erase(0, next);
+            continue;
+        }
+        if (end == std::string::npos) {
+            if (!flush) return;
+            plain_unit(loose_, which >= 1 && which <= 3);
+            loose_.clear();
+            return;
+        }
+        plain_unit(loose_.substr(0, end), true);
+        loose_.erase(0, end);
+    }
+}
+
+
+// Caller holds mu_. A QSL receipt received for this station, framed or plain:
+// matched to the message of ours it answers (docs/api.md, "A receipt back").
+// The receipt is Transport; nothing here touches the frame ACK's state.
+// @network receipt
+
+void Core::plain_chat(const std::string& text) {
+    acp201::Chat c;
+    if (!acp201::parse(text, c, nullptr)) return;
+    std::string dst = first_word(c.to);
+    // Ours: to this station's call, or (a receipt to the originator) to an
+    // address of ours in a service, -CM taken off.
+    const bool mine = for_us(dst) || is_own_address(up_call(dst)) || is_broadcast(dst) || dst.compare(0, 4, "ALL-") == 0;
+    std::string id = c.cp_id.empty() ? crc_id("CHAT-", text) : "CHAT-" + c.cp_id;
+    if (store_.exists(id)) {
+        log(id, "heard the chat from " + c.from + " again");
+    } else {
+        store_in(id, c.from, dst, 'R', text, mine ? "received" : "overheard",
+                 std::string(mine ? "received chat from " : "overheard chat from ") + c.from +
+                     (mine ? "" : " for " + dst) + (c.cp_id.empty() ? "" : " (CP chat form)"));
+    }
+    if (mine && store_.get(id) && store_.get(id)->state == "received") receipt_in(id, text);
+    heard(c.from);
+    // CP answers chat to its own address, never to ALL, and answers a repeat
+    // again. Any address of ours: the station's call, or a service's own; the
+    // answer is from the address it was sent to, as a frame's ACK is.
+    if (!c.cp_id.empty() && is_own_address(dst) && cfg_.send_acks) {
+        Answer a;
+        a.f.type = FrameType::Ack;
+        a.f.id = id;
+        a.world = rx_service_;
+        a.f.src = dst;
+        a.f.dst = c.from;
+        a.f.prec = 'P';
+        a.raw = acp201::build_cp_reply({acp201::CpReply::Kind::Ack, c.cp_id, ""});
+        acks_.push_back(a);
+    }
+}
+
+void Core::plain_unit(const std::string& raw, bool complete) {
+    std::string u = printable(raw);
+    size_t a = u.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return;
+    u.erase(0, a);
+
+    if (u.compare(0, 4, "ack|") == 0 || u.compare(0, 5, "nack|") == 0 || u.compare(0, 5, "canx|") == 0) {
+        acp201::CpReply r;
+        if (!acp201::parse_cp_reply(u.substr(0, u.find_first_of("\r\n")), r)) return;
+        auto m = store_.out_with_prefix("chat|" + r.id + "|");
+        const char* what = r.kind == acp201::CpReply::Kind::Ack ? "ack" : r.kind == acp201::CpReply::Kind::Nack ? "nack" : "canx";
+        if (!m) {
+            log("", std::string("heard ") + what + " for chat " + r.id + ", which we did not send");
+            return;
+        }
+        heard(m->dst);
+        if (r.kind == acp201::CpReply::Kind::Ack) {
+            if (m->state != "acked" && m->state != "delivered") {
+                store_.set_state(m->id, "acked");
+                log(m->id, "acked by " + m->dst + (r.from.empty() ? "" : " via " + r.from));
+            }
+        } else if (r.kind == acp201::CpReply::Kind::Nack) {
+            if (m->state == "sent") no_ack(*m, m->dst + " answered nack: its copy came garbled");
+            else log(m->id, m->dst + " answered nack");
+        } else {
+            log(m->id, m->dst + " sent canx for this chat");
+        }
+        return;
+    }
+
+    if (u.compare(0, 5, "chat|") == 0) {
+        acp201::Chat c;
+        if (complete && acp201::parse(u, c, nullptr)) {
+            plain_chat(u);
+            return;
+        }
+        // A chat cut short: keep it, and answer nack if it was for us.
+        size_t bar = u.find('|', 5);
+        std::string cp_id = bar == std::string::npos ? "" : u.substr(5, bar - 5);
+        size_t de = u.find(" DE ");
+        std::string dst = bar != std::string::npos && de != std::string::npos && de > bar ? first_word(u.substr(bar + 1, de - bar - 1)) : "";
+        std::string src = de != std::string::npos ? first_word(u.substr(de + 4)) : "";
+        store_in(crc_id("CHAT-G", u), src, dst, 'R', u, "garbled",
+                 "garbled chat" + (src.empty() ? std::string() : " from " + src) + ": ask for a repeat");
+        if (!cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
+            Answer n;
+            n.f.type = FrameType::Ack;
+            n.f.id = "CHAT-" + cp_id;
+            n.world = rx_service_;
+            n.f.src = dst;  // the address it was sent to
+            n.f.dst = src;
+            n.f.prec = 'P';
+            n.raw = acp201::build_cp_reply({acp201::CpReply::Kind::Nack, cp_id, ""});
+            acks_.push_back(n);
+        }
+        return;
+    }
+
+    // ACP 127 traffic, ZCZC to NNNN.
+    received::Message rm;
+    std::string err;
+    const bool ok = complete && received::parse(u, rm, &err);
+    std::string src = rm.originator;
+    std::string id = crc_id("PLAIN-", u);
+    if (store_.exists(id)) {
+        log(id, "heard the plain traffic from " + (src.empty() ? std::string("UNKNOWN") : src) + " again");
+        return;
+    }
+    if (!ok) {
+        store_in(id, src, "", 'R', u, "garbled",
+                 "garbled plain traffic" + (src.empty() ? std::string() : " from " + src) + " (" +
+                     (complete ? err : "it stopped before NNNN") + "): ask for a repeat");
+        return;
+    }
+    // Ours when any address on it names this station: its call, or an
+    // address of ours in a service (as a frame is, docs/api.md, Services,
+    // "Each service's address on a send"). dst is the address of ours it
+    // names first.
+    std::string ours;
+    auto names_us = [&](const std::string& s) {
+        std::istringstream in(s);
+        for (std::string w; in >> w;) {
+            while (!w.empty() && (w.back() == '/' || w.back() == ',' || w.back() == '.')) w.pop_back();
+            if (for_us(w)) {
+                if (ours.empty()) ours = cfg_.station;
+                return true;
+            }
+            const std::string a = up_call(w);
+            if (!a.empty() && is_own_address(a)) {
+                if (ours.empty()) ours = a;
+                return true;
+            }
+        }
+        return false;
+    };
+    bool mine = false;
+    std::string dst;
+    for (auto& r : rm.routing) mine = names_us(r) || mine;
+    for (auto* list : {&rm.to, &rm.info, &rm.xmt})
+        for (auto& ad : *list) {
+            if (dst.empty()) dst = first_word(ad.plain.empty() ? ad.ri : ad.plain);
+            mine = names_us(ad.ri) || mine;
+            mine = names_us(ad.plain) || mine;
+        }
+    if (mine) dst = ours;
+    char prec = rm.prec ? rm.prec : 'R';
+    store_in(id, src, dst, prec, u, mine ? "received" : "overheard",
+             std::string(mine ? "received " : "overheard ") + prec_name(prec) + " plain traffic from " +
+                 (src.empty() ? std::string("UNKNOWN") : src));
+    if (mine) read_codress(id, u);
+    if (!src.empty()) heard(src);
+}
+
+// ---- ACP 127 handling: orderwire, handling times, expiry, raw receive log, files ----
+
+bool Core::orderwire(const std::string& to, const std::string& text, std::string* error,
+                     const std::string& service) {
+    std::string dst = to.empty() ? std::string(kBroadcast) : to;
+    if (!is_broadcast(dst) && !valid_station(dst)) return refuse(error, "station must be 1-16 characters of A-Z, 0-9 or '-'");
+    if (text.empty()) return refuse(error, "orderwire is empty");
+    if (text.size() > 512) return refuse(error, "orderwire is longer than 512 characters; send a message instead");
+    for (char c : text)
+        if (c == '\r' || c == '\n' || static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7E)
+            return refuse(error, "orderwire is one line of printable text");
+    std::lock_guard<std::mutex> g(mu_);
+    // From this station's address in the orderwire's service, never the
+    // station-wide call (submit; docs/api.md, Services, "Each service's
+    // address on a send"). Its service: the one named, else the book's for
+    // the station it goes to, else the one this station receives in.
+    Route rt = route_for(service, dst);
+    if (!rt.ok && service.empty() && !rt.no_table && !rx_service_.empty()) rt = route_for(rx_service_, dst);
+    if (!rt.ok) return refuse(error, "orderwire " + rt.refusal);
+    std::string why_no_address;
+    const std::string me = service_address(rt.service, &why_no_address);
+    if (me.empty()) return refuse(error, "orderwire refused: " + why_no_address);
+    Answer a;
+    a.f.type = FrameType::Ack;
+    a.f.id = "OW-" + std::to_string(++orderwire_seq_);
+    a.f.src = me;
+    a.world = rt.service;
+    a.f.dst = dst;
+    a.f.prec = 'Z';
+    a.raw = text;
+    a.orderwire = true;
+    acks_.push_back(a);
+    log("", "orderwire to " + dst + " queued, from " + me + " in the " + rt.service + " service" +
+                (emcon_ ? " (EMCON is on: it waits)" : ""));
+    return true;
+}
+
+// Caller holds mu_.
+// @network expiry
+
+namespace {
+std::string utc_stamp(bool day_only) {
+    std::time_t t = std::time(nullptr);
+    std::tm u{};
+    gmtime_r(&t, &u);
+    char buf[32];
+    std::strftime(buf, sizeof buf, day_only ? "%Y-%m-%d" : "%Y-%m-%dT%H:%M:%SZ", &u);
+    return buf;
+}
+}  // namespace
+
+void Core::raw_rx(const std::string& bytes) {
+    if (cfg_.raw_rx_dir.empty() || bytes.empty()) return;
+    std::lock_guard<std::mutex> g(raw_mu_);
+    std::error_code ec;
+    std::filesystem::create_directories(cfg_.raw_rx_dir, ec);
+    std::ofstream f(cfg_.raw_rx_dir + "/" + utc_stamp(true) + ".log", std::ios::app | std::ios::binary);
+    if (!f) return;
+    f << "== " << utc_stamp(false) << " " << bytes.size() << " bytes\n" << bytes << "\n";
+}
+
+std::string Core::raw_rx_tail(size_t max) {
+    if (cfg_.raw_rx_dir.empty()) return "";
+    std::lock_guard<std::mutex> g(raw_mu_);
+    std::ifstream f(cfg_.raw_rx_dir + "/" + utc_stamp(true) + ".log", std::ios::binary);
+    if (!f) return "";
+    std::string all((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (all.size() > max) all.erase(0, all.size() - max);
+    for (auto& c : all)
+        if (c != '\n' && (static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7E)) c = '.';
+    return all;
+}
+
+// Caller holds mu_.
+void Core::note_file(const std::string& id, const std::string& body) {
+    bool present = false;
+    filemsg::File file;
+    std::string err;
+    if (filemsg::find(body, &present, file, &err))
+        log(id, "a file came in: " + file.name + ", " + std::to_string(file.data.size()) + " bytes, CRC good");
+    else if (present)
+        log(id, "a file came in but can't be read: " + err);
+}
+
+}  // namespace pna

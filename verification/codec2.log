@@ -1,0 +1,28 @@
+speech: tests/make_speech_wav.py --secs 20 --seed 7, synthetic (GPL-3.0-or-later)
+sent: Codec2 1200 500 frames, 20.0 s, 3007 bytes (1200 bps of frames)
+ok    encoded requested Codec2 mode 1200
+ok    direct decode of the sent bits: exit 0
+ok    sent bits equal c2enc run by hand
+ok    direct decode equals c2dec run by hand: 160000 samples
+ok    1200S outbox: payload is the sent bits, WAV 21.53 s
+ok    1200S clean: verdict success=1 eom=1 mode=1200S quality 35.9 dB
+ok    1200S clean: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    1200S clean: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+ok    1200S 10 dB: verdict success=1 eom=1 mode=1200S quality 11.0 dB
+ok    1200S 10 dB: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    1200S 10 dB: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+ok    1200L outbox: payload is the sent bits, WAV 29.33 s
+ok    1200L clean: verdict success=1 eom=1 mode=1200L quality 35.8 dB
+ok    1200L clean: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    1200L clean: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+ok    1200L 10 dB: verdict success=1 eom=1 mode=1200L quality 11.2 dB
+ok    1200L 10 dB: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    1200L 10 dB: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+ok    2400S outbox: payload is the sent bits, WAV 11.33 s
+ok    2400S clean: verdict success=1 eom=1 mode=2400S quality 27.5 dB
+ok    2400S clean: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    2400S clean: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+ok    2400S 10 dB: verdict success=1 eom=1 mode=2400S quality 11.2 dB
+ok    2400S 10 dB: bit errors 0 of 24056 (received 3007 bytes, sent 3007)
+ok    2400S 10 dB: received speech vs direct decode: 160000 vs 160000 samples, identical=True, max |diff| 0
+PASS
