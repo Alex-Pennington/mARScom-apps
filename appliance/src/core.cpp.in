@@ -98,6 +98,11 @@ std::string Core::without_dial_tags(const std::string& text) {
 void Core::log(const std::string& msg_id, const std::string& raw) {
     // caller holds mu_ (the store is not shared across threads otherwise)
     const std::string text = without_dial_tags(raw);
+    record_event(msg_id, text);
+    if (log_fn_) log_fn_(msg_id.empty() ? text : msg_id + ": " + text);
+}
+
+void Core::record_event(const std::string& msg_id, const std::string& text) {
     // A log line the store can't take (locked past its wait) is lost, said
     // on stderr: the work that logged it goes on.
     try {
@@ -105,7 +110,6 @@ void Core::log(const std::string& msg_id, const std::string& raw) {
     } catch (const std::exception& e) {
         std::cerr << "appliance-core: log line not stored (" << e.what() << "): " << text << "\n";
     }
-    if (log_fn_) log_fn_(msg_id.empty() ? text : msg_id + ": " + text);
 }
 
 // A thread of the core's own (the loop, a modem callback) runs f: what it
