@@ -117,9 +117,9 @@ static void old_bbs_tables(const fs::path& db) {
 static void migrate_under_a_writer(const fs::path& dir) {
     fs::create_directories(dir);
     const fs::path db = dir / "TSTA.db";
+    old_bbs_tables(db);  // Exercise opening a database that predates the inbox migration.
     Core core(on_mars_link(CoreConfig{"TSTA", db.string(), 3, 10, true}), std::make_unique<LoopbackModem>());
     core.set_services(test_services());
-    old_bbs_tables(db);
     CHECK(!has_column(db, "bbs_rule", "world") && !has_column(db, "bbs_routed", "ale_pos"));
 
     // Another connection, as the core's store is on a running station, holds

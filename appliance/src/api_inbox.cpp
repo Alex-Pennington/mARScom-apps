@@ -90,16 +90,7 @@ public:
             throw std::runtime_error("in box: cannot open the station's database: " + e);
         }
         sqlite3_busy_timeout(db_, 2000);
-        exec("CREATE TABLE IF NOT EXISTS inbox_flags (msg_id TEXT PRIMARY KEY, read_at INTEGER NOT NULL DEFAULT 0,"
-             " done TEXT NOT NULL DEFAULT '', done_at INTEGER NOT NULL DEFAULT 0, qsl_at INTEGER NOT NULL DEFAULT 0,"
-             " tag TEXT NOT NULL DEFAULT '', corrected BLOB, corrected_at INTEGER NOT NULL DEFAULT 0)");
-        exec("CREATE TABLE IF NOT EXISTS inbox_purge (at INTEGER NOT NULL, count INTEGER NOT NULL)");
-        // Each receipt qsl queued, with the received message it is for (Transport):
-        // "already sent" is read from here and the receipt's own state, so it
-        // holds across a restart (docs/api.md, qsl).
-        exec("CREATE TABLE IF NOT EXISTS inbox_receipts (out_id TEXT PRIMARY KEY, msg_id TEXT NOT NULL,"
-             " at INTEGER NOT NULL)");
-        exec("CREATE INDEX IF NOT EXISTS inbox_receipts_msg ON inbox_receipts(msg_id)");
+        // The station store initializes the inbox before any API worker starts.
     }
     ~Db() { sqlite3_close(db_); }
     Db(const Db&) = delete;
