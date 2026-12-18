@@ -984,6 +984,7 @@ int main(int argc, char** argv) {
             stations.resize(2);
             CoreConfig ca{a, db_dir + "/" + a + ".db", max_attempts, 10, acks};
             CoreConfig cb{b, db_dir + "/" + b + ".db", max_attempts, 10, acks};
+            ca.instant_loopback = cb.instant_loopback = loop_bps == 0;
             uint16_t wa = static_cast<uint16_t>(g_web_port), wb = g_web_port ? static_cast<uint16_t>(g_web_port + 1) : 0;
             if (!start_station(stations[0], ca, std::move(ma), api_port, wa)) return 1;
             if (!start_station(stations[1], cb, std::move(mb), api_port + 1, wb)) return 1;

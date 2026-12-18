@@ -2,9 +2,11 @@
 
 The application and API host for [mARScom](https://github.com/Alex-Pennington/mARScom). The host serves JSON lines and WebSockets on loopback, runs message workflows and owns the station's persistent application data.
 
+The [Phase 9 verifier](https://github.com/Alex-Pennington/mARScom/blob/main/verify-phase9.sh) exercises this host with Network. Both stations in a zero-airtime `--loopback-pair` wake dispatch when work arrives. A nonzero simulated bit rate keeps scheduled polling. No controller or physical modem mode opts in.
+
 ## Build the appliance
 
-Check out [Network 730857e](https://github.com/Alex-Pennington/mARScom-network/tree/730857ecd998bf0bbda4864ed631f9a1e559637b) and [Contracts 498c525](https://github.com/Alex-Pennington/mARScom-contracts/tree/498c5256d43d988aa976c94b81f7e1b0a1f2ba42) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
+Check out [Network 666586f](https://github.com/Alex-Pennington/mARScom-network/tree/666586fe42e57ff54a366a5343c86ec6de0ab712) and [Contracts 498c525](https://github.com/Alex-Pennington/mARScom-contracts/tree/498c5256d43d988aa976c94b81f7e1b0a1f2ba42) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
 
 ```sh
 python3 -B assemble.py ../mARScom-network ../mARScom-contracts ../apps-source
