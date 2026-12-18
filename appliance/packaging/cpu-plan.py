@@ -1,4 +1,4 @@
-"""Launch cooperating Linux jobs on disjoint logical CPUs without changing host settings."""
+"""Launch cooperating Linux jobs on selected logical CPUs without changing host settings."""
 import argparse
 import os
 
@@ -13,9 +13,11 @@ def parse(value):
     return ids
 
 
-def select(front, back, role, allowed):
+def select(front, back, role, allowed, batch=False):
     fg, bg = parse(front), parse(back)
-    if fg & bg:
+    if batch and role != 'background':
+        raise ValueError('batch scheduling is only for background jobs')
+    if fg & bg and not batch:
         raise ValueError('foreground and background overlap')
     if not (fg | bg) <= allowed:
         raise ValueError('CPU outside current affinity')
@@ -26,16 +28,24 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--foreground', required=True)
     p.add_argument('--background', required=True)
+    p.add_argument('--batch', action='store_true',
+                   help='allow CPU overlap for a lower-priority background job')
     p.add_argument('role', choices=['foreground','background'])
     p.add_argument('command', nargs=argparse.REMAINDER)
     args = p.parse_args()
     if not args.command:
         p.error('missing command')
     try:
-        mask = select(args.foreground,args.background,args.role,os.sched_getaffinity(0))
+        mask = select(args.foreground,args.background,args.role,os.sched_getaffinity(0),args.batch)
         os.sched_setaffinity(0,mask)
         if os.sched_getaffinity(0)!=mask:
             p.error('affinity changed during launch')
+        if args.batch:
+            if os.sched_getscheduler(0) not in (os.SCHED_OTHER, os.SCHED_BATCH):
+                p.error('expected a normal or batch process')
+            os.sched_setscheduler(0, os.SCHED_BATCH, os.sched_param(0))
+            if os.nice(0) < 10:
+                os.nice(10 - os.nice(0))
         os.execvp(args.command[0],args.command)
     except (ValueError,OSError) as exc:
         p.error(str(exc))

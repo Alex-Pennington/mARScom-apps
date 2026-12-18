@@ -470,4 +470,12 @@ python3 "$plan" --foreground 0,1 --background 2,3 foreground -- appliance-cli st
 python3 "$plan" --foreground 0,1 --background 2,3 background -- cmake --build build -j2
 ```
 
-Use the foreground launch only when starting the service once. For a running service, check its existing affinity and coordinate changes during maintenance. The helper affects the launched process and descendants. Other programs, a shared storage device, sibling hardware threads and CPU quota can still interfere. It requires Python 3 on Linux. It never changes priorities, host configuration or the default systemd service. Overlapping, missing or unavailable CPUs fail before starting the job.
+Use the foreground launch only when starting the service once. For a running service, check its existing affinity and coordinate changes during maintenance. The helper affects the launched process and descendants. Other programs, a shared storage device, sibling hardware threads and CPU quota can still interfere. It requires Python 3 on Linux. By default priorities are unchanged and CPU sets must be disjoint. No host settings or systemd services are modified.
+
+If a noncritical CPU-bound job must share CPUs with the appliance, Linux users can explicitly start that job with lower scheduling priority.
+
+```sh
+python3 "$plan" --foreground 0,1 --background 0,1 --batch background -- cmake --build build -j2
+```
+
+Only a background launch with `--batch` permits overlap. It sets SCHED_BATCH and a nice value of at least 10 on the child and its descendants. This can slow background work. Avoid it for station services, radio control and time-sensitive jobs. Launch the appliance normally in this example. Stop and relaunch the background job normally to undo the change.
