@@ -190,8 +190,9 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     m.channel_serial = 1;
     m.station_serial = "1";
     if (acp127::build(m, &err).empty()) return error_reply(err);
-    m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
-    m.station_serial = std::to_string(core.next_counter("acp127.station." + m.originator_ri, 9999));
+    const auto serials = core.next_acp127_serials(m.channel, m.originator_ri);
+    m.channel_serial = serials.first;
+    m.station_serial = std::to_string(serials.second);
     std::string text = acp127::build(m, &err);
     if (text.empty()) return error_reply(err);
     std::string id = core.submit(req["to_station"], m.prec, text, &err,

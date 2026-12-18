@@ -465,6 +465,16 @@ int64_t Core::next_counter(const std::string& key, int64_t wrap) {
     return store_.next_counter(key, wrap);
 }
 
+std::pair<int, int> Core::next_acp127_serials(const std::string& channel, const std::string& originator) {
+    std::lock_guard<std::mutex> g(mu_);
+    std::pair<int, int> serials;
+    store_.atomic([&] {
+        serials.first = static_cast<int>(store_.next_counter("acp127.channel." + channel, 999));
+        serials.second = static_cast<int>(store_.next_counter("acp127.station." + originator, 9999));
+    });
+    return serials;
+}
+
 CoreStatus Core::status() {
     std::lock_guard<std::mutex> g(mu_);
     CoreStatus s;
