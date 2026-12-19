@@ -22,6 +22,7 @@
 struct sqlite3;
 
 namespace pna {
+class Stmt;
 
 struct BookEntry {
     std::string name;     // the key: a call, a tactical name or a PLA, upper case
@@ -283,6 +284,7 @@ private:
     std::unique_ptr<ChannelPlan> channels_;
     std::recursive_mutex mu_;
     sqlite3* db_ = nullptr;
+    std::unique_ptr<Stmt> schedule_read_, duty_read_, net_read_;
 };
 
 }  // namespace pna

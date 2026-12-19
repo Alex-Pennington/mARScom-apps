@@ -48,6 +48,7 @@
 struct sqlite3;
 
 namespace pna {
+class Stmt;
 
 class Core;
 
@@ -216,6 +217,7 @@ private:
 
     Core& core_;
     sqlite3* db_ = nullptr;
+    std::unique_ptr<Stmt> settings_read_, auto_count_, auto_ids_;
     std::recursive_mutex mu_;
     std::function<int64_t()> clock_;
     struct Qsl {

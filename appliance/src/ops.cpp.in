@@ -268,7 +268,12 @@ Ops::Ops(std::string station, const std::string& db_path) : station_(book_key(st
     channels_->load(&cerr);
 }
 
-Ops::~Ops() { sqlite3_close(db_); }
+Ops::~Ops() {
+    schedule_read_.reset();
+    duty_read_.reset();
+    net_read_.reset();
+    sqlite3_close(db_);
+}
 
 void Ops::exec(const char* sql) {
     char* err = nullptr;
@@ -529,7 +534,8 @@ std::optional<NetSchedule> Ops::sched_get(const std::string& name) {
 
 std::vector<NetSchedule> Ops::sched_list() {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    Stmt q(db_, (std::string("SELECT ") + kSchedCols + " FROM schedules ORDER BY name").c_str());
+    ReadCursor cursor(schedule_read_, db_, (std::string("SELECT ") + kSchedCols + " FROM schedules ORDER BY name").c_str());
+    Stmt& q = cursor.get();
     std::vector<NetSchedule> out;
     while (q.step()) out.push_back(row_sched(q));
     return out;
@@ -838,7 +844,8 @@ bool Ops::duty_off(const std::string& turnover, std::string* error) {
 
 std::optional<Duty> Ops::duty_current() {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    Stmt s(db_, "SELECT id, op, on_at, off_at, turnover FROM duty WHERE off_at = 0 ORDER BY id DESC LIMIT 1");
+    ReadCursor cursor(duty_read_, db_, "SELECT id, op, on_at, off_at, turnover FROM duty WHERE off_at = 0 ORDER BY id DESC LIMIT 1");
+    Stmt& s = cursor.get();
     if (!s.step()) return std::nullopt;
     return Duty{s.i64(0), s.text(1), s.i64(2), s.i64(3), s.text(4)};
 }

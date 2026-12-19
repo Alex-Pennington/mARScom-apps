@@ -279,6 +279,9 @@ Engine::Engine(Core& core) : core_(core), clock_(system_now) {
 
 Engine::~Engine() {
     stop();
+    settings_read_.reset();
+    auto_count_.reset();
+    auto_ids_.reset();
     sqlite3_close(db_);
 }
 
@@ -318,7 +321,8 @@ Settings Engine::load() {
     Settings s;
     std::map<std::string, std::string> kv;
     {
-        Stmt q(db_, "SELECT k, v FROM bbs_meta");
+        ReadCursor cursor(settings_read_, db_, "SELECT k, v FROM bbs_meta");
+        Stmt& q = cursor.get();
         while (q.step()) kv[q.text(0)] = q.text(1);
     }
     auto b = [&](const char* k, bool& f) {
@@ -711,14 +715,16 @@ std::vector<std::string> Engine::qsl_of(const std::string& msg_id) {
 
 int Engine::auto_sent_last_hour() {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    Stmt s(db_, "SELECT COUNT(*) FROM bbs_auto WHERE at > ?");
+    ReadCursor cursor(auto_count_, db_, "SELECT COUNT(*) FROM bbs_auto WHERE at > ?");
+    Stmt& s = cursor.get();
     s.bind(1, clock_() - 3600);
     return s.step() ? static_cast<int>(s.i64(0)) : 0;
 }
 
 std::vector<std::string> Engine::auto_ids_last_hour() {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    Stmt s(db_, "SELECT msg_id FROM bbs_auto WHERE at > ?");
+    ReadCursor cursor(auto_ids_, db_, "SELECT msg_id FROM bbs_auto WHERE at > ?");
+    Stmt& s = cursor.get();
     s.bind(1, clock_() - 3600);
     std::vector<std::string> out;
     while (s.step()) out.push_back(s.text(0));
