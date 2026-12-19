@@ -37,6 +37,20 @@ class Placement(unittest.TestCase):
                 self.assertEqual(list(map(int,result.stdout.split())),[os.SCHED_BATCH,max(before[1],10)])
         self.assertEqual((os.sched_getscheduler(0),os.nice(0)),before)
 
+    def test_deferrable_only(self):
+        before = os.sched_getscheduler(0)
+        cpu = str(min(os.sched_getaffinity(0)))
+        for flags in (['--idle','background'], ['--idle','foreground'], ['--idle','--batch','background']):
+            r = subprocess.run([sys.executable,plan,'--foreground',cpu,'--background',cpu,*flags,
+                                '--',sys.executable,'-c','import os;print(os.sched_getscheduler(0))'],
+                               capture_output=True,text=True)
+            if flags==['--idle','background']:
+                self.assertEqual(r.returncode,0,r.stderr)
+                self.assertEqual(int(r.stdout),os.SCHED_IDLE)
+            else:
+                self.assertEqual(r.returncode,2)
+        self.assertEqual(os.sched_getscheduler(0),before)
+
     def test_refuse(self):
         for bad in ('0','-1','','2,2','1,','99999999'):
             result = self.launch('0',bad,'background')

@@ -44,3 +44,13 @@ Derived from [Phoenix f1e2d40](https://github.com/Alex-Pennington/phoenix_nest_m
 ### Local status sampling
 
 Use `appliance-cli --port 4100 status --count 10` to read ten successive live JSON replies on one connection. The CLI sends each request after reading the preceding response, stops on error and never retries. The range is 1–1000. A batch occupies one worker, so close unused clients promptly. For a single sample the existing `status` command is unchanged. Each line listener continues to allow eight active sockets and 16 queued sockets.
+
+### Deferrable work on shared Linux CPUs
+
+When separate CPUs are unavailable, launch **only nonessential, independent background writers** with the idle policy. Keep the API, radio controller, safety processes and any dependency they wait on at their normal scheduling policy. The setting applies to the launched child and its descendants. It cannot reprioritize unrelated tenants.
+
+```sh
+python3 appliance/packaging/cpu-plan.py --foreground 0,1 --background 0,1 --idle background -- /path/to/deferrable-job
+```
+
+Linux SCHED_IDLE can delay a job indefinitely under continuous normal-priority load. Never use it for deadline work, a lock holder the foreground depends on or required station services. Use separate cores or the existing batch policy for work requiring forward progress.

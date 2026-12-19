@@ -486,7 +486,7 @@ CoreStatus Core::status() {
     s.modem_busy = modem_->busy();
     s.sending = on_air_ ? on_air_->id + (on_air_->type == FrameType::Ack ? " (ack)" : "") : "";
     s.counts = store_.counts();
-    s.frames_dropped = parser_.dropped();
+    s.frames_dropped = parser_.dropped() + pair_drops_;
     s.acks_waiting = static_cast<int>(acks_.size());
     s.link_gate = cfg_.link_gate;
     s.emcon = emcon_;
