@@ -284,6 +284,7 @@ private:
     std::unique_ptr<ChannelPlan> channels_;
     std::recursive_mutex mu_;
     sqlite3* db_ = nullptr;
+    std::unique_ptr<Stmt> book_name_read_, book_alias_read_;
     std::unique_ptr<Stmt> schedule_read_, duty_read_, net_read_;
 };
 

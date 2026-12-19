@@ -201,30 +201,49 @@ struct BbsView {
     std::map<std::string, std::string> heard;
 };
 
-BbsView bbs_view(Db& db) {
+// A single GET needs only this message and any forwarded hop. Keep list
+// reads batched, and bind IDs on the single-message path.
+BbsView bbs_view(Db& db, const std::string* id = nullptr) {
     BbsView v;
     if (db.has("reception")) {
-        Stmt s(db.get(), "SELECT msg_id, block FROM reception WHERE msg_id LIKE 'DEC-%'");
+        Stmt s(db.get(), id ? "SELECT msg_id, block FROM reception WHERE msg_id LIKE 'DEC-%' AND msg_id = ?"
+                            : "SELECT msg_id, block FROM reception WHERE msg_id LIKE 'DEC-%'");
+        if (id) s.bind(1, *id);
         while (s.step()) v.heard[s.text(0)] = s.text(1);
     }
     if (db.has("bbs_qsl")) {
-        Stmt s(db.get(), "SELECT msg_id, by FROM bbs_qsl ORDER BY at, by");
+        Stmt s(db.get(), id ? "SELECT msg_id, by FROM bbs_qsl WHERE msg_id = ? ORDER BY at, by"
+                            : "SELECT msg_id, by FROM bbs_qsl ORDER BY at, by");
+        if (id) s.bind(1, *id);
         while (s.step()) v.qsl[s.text(0)].push_back(s.text(1));
     }
     if (db.has("bbs_routed")) {
-        Stmt s(db.get(), "SELECT msg_id, state, processed, out_id FROM bbs_routed");
+        Stmt s(db.get(), id ? "SELECT msg_id, state, processed, out_id FROM bbs_routed WHERE msg_id = ?"
+                            : "SELECT msg_id, state, processed, out_id FROM bbs_routed");
+        if (id) s.bind(1, *id);
         while (s.step()) v.routed[s.text(0)] = {s.text(1), s.text(3), s.i64(2) != 0};
     }
     if (db.has("frame_acks")) {
-        Stmt s(db.get(), "SELECT msg_id, state, reason FROM frame_acks");
+        Stmt s(db.get(), id ? "SELECT msg_id, state, reason FROM frame_acks WHERE msg_id = ?"
+                            : "SELECT msg_id, state, reason FROM frame_acks");
+        if (id) s.bind(1, *id);
         while (s.step()) v.frame_acks[s.text(0)] = {s.text(1), s.text(2)};
     }
     {
-        Stmt s(db.get(), (std::string(kLiveReceipt) + " ORDER BY r.at, r.rowid").c_str());
+        Stmt s(db.get(), (std::string(kLiveReceipt) + (id ? " AND r.msg_id = ?" : "") +
+                          " ORDER BY r.at, r.rowid").c_str());
+        if (id) s.bind(1, *id);
         while (s.step()) v.receipts[s.text(0)] = s.text(1);
     }
     if (db.has("out_receipts")) {
-        Stmt s(db.get(), "SELECT out_id, receipt_msg_id, by, at FROM out_receipts ORDER BY rowid");
+        Stmt s(db.get(), id ? "SELECT out_id, receipt_msg_id, by, at FROM out_receipts"
+                              " WHERE out_id IN (?1, ?2) OR receipt_msg_id = ?1 ORDER BY rowid"
+                            : "SELECT out_id, receipt_msg_id, by, at FROM out_receipts ORDER BY rowid");
+        if (id) {
+            s.bind(1, *id);
+            auto hop = v.routed.find(*id);
+            if (hop != v.routed.end()) s.bind(2, hop->second.out_id);
+        }
         while (s.step()) {
             v.back[s.text(0)] = {s.text(2), s.text(1), s.i64(3)};
             v.receipt_for.emplace(s.text(1), s.text(0));
@@ -1861,8 +1880,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
         if (read && m.direction == "in") set_read(db, m.id, true);
         auto r = row_of(db, m.id);
         if (!r) return;
-        auto flags = load_flags(db);
-        Item it = make_item(*r, flags, bbs_view(db), core.station());
+        Item it = make_item(*r, {{m.id, flags_of(db, m.id)}}, bbs_view(db, &m.id), core.station());
         w.begin_array("inbox");
         write_item(w, it);
         w.end_array();

@@ -269,6 +269,8 @@ Ops::Ops(std::string station, const std::string& db_path) : station_(book_key(st
 }
 
 Ops::~Ops() {
+    book_name_read_.reset();
+    book_alias_read_.reset();
     schedule_read_.reset();
     duty_read_.reset();
     net_read_.reset();
