@@ -1031,29 +1031,51 @@ void Engine::stop() {
 // ---- one engine per core ----
 
 namespace {
+// The registry protects membership only. Never hold it across database
+// initialization, a pump join, or a wait for another core's slot.
+struct Slot {
+    std::mutex mu;
+    std::unique_ptr<Engine> value;
+    bool retired = false;
+};
 std::mutex g_mu;
-std::map<Core*, std::unique_ptr<Engine>>& engines() {
-    static std::map<Core*, std::unique_ptr<Engine>> m;
+std::map<Core*, std::shared_ptr<Slot>>& engines() {
+    static std::map<Core*, std::shared_ptr<Slot>> m;
     return m;
+}
+
+std::shared_ptr<Slot> lookup(Core& core, bool create) {
+    std::lock_guard<std::mutex> g(g_mu);
+    auto& all = engines();
+    auto it = all.find(&core);
+    if (it != all.end()) return it->second;
+    if (!create) return nullptr;
+    return all.emplace(&core, std::make_shared<Slot>()).first->second;
 }
 }  // namespace
 
 Engine& engine(Core& core) {
-    std::lock_guard<std::mutex> g(g_mu);
-    auto& e = engines()[&core];
-    if (!e) e = std::make_unique<Engine>(core);
-    return *e;
+    for (;;) {
+        auto slot = lookup(core, true);
+        std::lock_guard<std::mutex> guard(slot->mu);
+        if (slot->retired) continue;
+        // A failed constructor leaves this slot available for retry.
+        if (!slot->value) slot->value = std::make_unique<Engine>(core);
+        return *slot->value;
+    }
 }
 
 void start(Core& core) { engine(core).start(); }
 
 void stop(Core& core) {
+    auto slot = lookup(core, false);
+    if (!slot) return;
+    std::lock_guard<std::mutex> guard(slot->mu);
+    if (slot->retired) return;
+    slot->value.reset();  // Engine destructor stops the pump before close.
+    slot->retired = true;
     std::lock_guard<std::mutex> g(g_mu);
-    auto it = engines().find(&core);
-    if (it == engines().end()) return;
-    // An engine whose open threw leaves its slot empty.
-    if (it->second) it->second->stop();
-    engines().erase(it);
+    engines().erase(&core);
 }
 
 }  // namespace bbs

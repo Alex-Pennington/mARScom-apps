@@ -28,6 +28,8 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <future>
+#include <atomic>
 #include <sstream>
 #include <thread>
 #include <unistd.h>
@@ -279,9 +281,51 @@ static void api_port_taken_exits_cleanly(const fs::path& dir) {
     CHECK(slurp(log).find("cannot open API port") != std::string::npos);
 }
 
+// Hold the first BBS connection inside sqlite3_open. A different core must
+// remain usable and a second caller for this core must share its engine.
+static std::promise<void> opening, resume_open;
+static std::atomic<int> opens{0};
+static int pause_first_open(sqlite3*, char**, const sqlite3_api_routines*) {
+    if (++opens == 1) {
+        opening.set_value();
+        resume_open.get_future().wait();
+    }
+    return SQLITE_OK;
+}
+
+static void independent_engines(const fs::path& dir) {
+    using namespace std::chrono_literals;
+    fs::create_directories(dir);
+    Core a(on_mars_link(CoreConfig{"TSTA", (dir/"a.db").string(), 3, 10, true}), std::make_unique<LoopbackModem>());
+    Core b(on_mars_link(CoreConfig{"TSTB", (dir/"b.db").string(), 3, 10, true}), std::make_unique<LoopbackModem>());
+    a.set_services(test_services());
+    b.set_services(test_services());
+    auto* ready = &bbs::engine(a);
+    auto hook = reinterpret_cast<void(*)()>(pause_first_open);
+    CHECK(sqlite3_auto_extension(hook) == SQLITE_OK);
+    auto get_b = [&] { return &bbs::engine(b); };
+    auto first = std::async(std::launch::async, get_b);
+    CHECK(opening.get_future().wait_for(3s) == std::future_status::ready);
+    auto second = std::async(std::launch::async, get_b);
+    auto peer = std::async(std::launch::async, [&] { return &bbs::engine(a); });
+    CHECK(peer.wait_for(1s) == std::future_status::ready);
+    resume_open.set_value();
+    CHECK(peer.get() == ready);
+    CHECK(first.get() == second.get());
+    CHECK(opens == 1);
+    CHECK(sqlite3_cancel_auto_extension(hook) == 1);
+    bbs::stop(b);
+    bbs::stop(b);
+    CHECK(&bbs::engine(a) == ready);
+    bbs::engine(b).settings();
+    bbs::stop(b);
+    bbs::stop(a);
+}
+
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_bbs_migrate_" + std::to_string(::getpid()));
     fs::remove_all(dir);
+    independent_engines(dir / "registry");
     migrate_under_a_writer(dir / "unit");
     service_upgrades_and_stops(dir / "upgrade");
     bbs_failure_exits_cleanly(dir / "bbsfail");
