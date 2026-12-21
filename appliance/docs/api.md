@@ -1490,6 +1490,21 @@ the receive path: live receive comes over SIS (Keying, "Received traffic
 comes up as S_UNIDATA_INDICATION"). `captures_list` still lists those
 recordings, for nets and for debugging.
 
+When the controller supplies SIS, only live SIS indications drive frame and
+CP chat responses, settle remote ACKs or QSL receipts, or restart the air gap
+timer. A scanner recovery can still create the missing message and decode
+rows, and contributes reception evidence in either arrival order. This
+includes scanner-only recovery when SIS missed a message. An operator can
+review it, but it cannot prompt an automatic reply. Each genuine live repeat
+can still be answered. Standalone modem reception keeps its response policy.
+
+Keep historical products outside these folders. The reader also rejects
+listings marked `archive_only`, `recording` or `recording_sha256` if one is
+misplaced. A scanner's withheld bytes, refused verdicts, incomplete Appendix
+C or D verdicts and link-node D_PDUs cannot enter as fresh messages. Legacy
+files-only listings without verdicts still work, so arbitrary historical
+files must never be imported as new scanner captures.
+
 - A listing in `--captures` or its fallback is known by its file name, so one
   moved from the fallback into the store is read once. A listing in a
   service's folder is known by its folder pair and its name: a service's

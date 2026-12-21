@@ -781,6 +781,9 @@ void Core::plain_chat(const std::string& text) {
                  std::string(mine ? "received chat from " : "overheard chat from ") + c.from +
                      (mine ? "" : " for " + dst) + (c.cp_id.empty() ? "" : " (CP chat form)"));
     }
+    // A scanner may recover the same chat before or after live SIS. Retain
+    // its row, but only a live indication can match a QSL or trigger a reply.
+    if (loose_passive_) return;
     if (mine && store_.get(id) && store_.get(id)->state == "received") receipt_in(id, text);
     heard(c.from);
     // CP answers chat to its own address, never to ALL, and answers a repeat
@@ -807,6 +810,7 @@ void Core::plain_unit(const std::string& raw, bool complete) {
     u.erase(0, a);
 
     if (u.compare(0, 4, "ack|") == 0 || u.compare(0, 5, "nack|") == 0 || u.compare(0, 5, "canx|") == 0) {
+        if (loose_passive_) return;
         acp201::CpReply r;
         if (!acp201::parse_cp_reply(u.substr(0, u.find_first_of("\r\n")), r)) return;
         auto m = store_.out_with_prefix("chat|" + r.id + "|");
@@ -844,7 +848,7 @@ void Core::plain_unit(const std::string& raw, bool complete) {
         std::string src = de != std::string::npos ? first_word(u.substr(de + 4)) : "";
         store_in(crc_id("CHAT-G", u), src, dst, 'R', u, "garbled",
                  "garbled chat" + (src.empty() ? std::string() : " from " + src) + ": ask for a repeat");
-        if (!cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
+        if (!loose_passive_ && !cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
             Answer n;
             n.f.type = FrameType::Ack;
             n.f.id = "CHAT-" + cp_id;
@@ -911,7 +915,7 @@ void Core::plain_unit(const std::string& raw, bool complete) {
              std::string(mine ? "received " : "overheard ") + prec_name(prec) + " plain traffic from " +
                  (src.empty() ? std::string("UNKNOWN") : src));
     if (mine) read_codress(id, u);
-    if (!src.empty()) heard(src);
+    if (!loose_passive_ && !src.empty()) heard(src);
 }
 
 // ---- ACP 127 handling: orderwire, handling times, expiry, raw receive log, files ----
