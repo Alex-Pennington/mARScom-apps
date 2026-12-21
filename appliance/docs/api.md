@@ -1490,13 +1490,34 @@ the receive path: live receive comes over SIS (Keying, "Received traffic
 comes up as S_UNIDATA_INDICATION"). `captures_list` still lists those
 recordings, for nets and for debugging.
 
-When the controller supplies SIS, only live SIS indications drive frame and
-CP chat responses, settle remote ACKs or QSL receipts, or restart the air gap
-timer. A scanner recovery can still create the missing message and decode
-rows, and contributes reception evidence in either arrival order. This
-includes scanner-only recovery when SIS missed a message. An operator can
-review it, but it cannot prompt an automatic reply. Each genuine live repeat
-can still be answered. Standalone modem reception keeps its response policy.
+When the controller supplies SIS, live indications alone can prompt PNA1 or
+CP responses, settle remote ACKs and receipts, reopen the air-gap timer or
+trigger a retry on hearing a peer. Both paths retain reception evidence.
+A scanner can save a missing message for operator review. Its database row
+has `scanner_only = 1` until a matching live indication arrives. It cannot
+trigger a BBS command, automatic QSL, routing, list entry or durable BBS
+claim, even when the core restarts or an event is retried.
+
+Match ID, source, destination, precedence, body, inbound state and service.
+An exact live copy can supply a missing scanner service. Never reassign a
+named service. A matching live copy and its BBS wake-up event commit
+together. A later scanner listing cannot undo that release. Genuine live
+repeats can still receive ACKs. BBS processing keeps its once-only claim.
+For identical addressed QSL text heard on two services, check only the
+current live service's sends and leave the other row's eligibility alone.
+Settle all acknowledgements in a burst before scheduling retries. Keep
+buffered partial text separate across service or input changes.
+
+Existing database rows retain their previous behavior. A payload hash cannot
+establish whether SIS originally delivered a row. Standalone links retain
+their response policy, including when no receive service is configured.
+
+This is the application decision for [receiver audit #12](https://github.com/Alex-Pennington/mARScom/issues/12).
+STANAG 5066 v1.2 A.2.1.9(1,3) delivers a U_PDU via an indication at the
+bound SAP. B.3(2) assigns decapsulation to CAS. C.4.1, C.4.2, C.6.2(l,n)
+and C.3.4(5–7) cover frame reassembly, duplicate handling and link ACKs.
+They do not define a scanner file as an indication or govern application
+replies. See the [Network decision and sources](https://github.com/Alex-Pennington/mARScom-network/pull/7).
 
 Keep historical products outside these folders. The reader also rejects
 listings marked `archive_only`, `recording` or `recording_sha256` if one is
