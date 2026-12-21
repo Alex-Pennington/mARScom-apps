@@ -686,19 +686,25 @@ bool refuse(std::string* error, const std::string& why) {
 
 // @network delivery
 
-void Core::loose_in(const std::string& bytes) {
+void Core::loose_in(const std::string& bytes, Hearings& hearings) {
     if (bytes.empty()) return;
     loose_ += bytes;
     last_loose_ = std::chrono::steady_clock::now();
     if (loose_.size() > 2 * kMaxBody) loose_.erase(0, loose_.size() - 2 * kMaxBody);
-    cut_loose(false);
+    cut_loose(false, hearings);
+}
+
+void Core::flush_loose() {
+    Hearings hearings;
+    cut_loose(true, hearings);
+    for (const auto& station : hearings.peers) heard(station, hearings.nacked);
 }
 
 // Cuts bare text into messages, as an MSC CP station sends them: ACP 127
 // traffic from ZCZC to NNNN (several may come in one burst), CP chat from
 // "chat|" to its "K DD-HHMMZ", CP's "ack|ID" answers, and older MARS chat
 // lines. Anything else is noise between them.
-void Core::cut_loose(bool flush) {
+void Core::cut_loose(bool flush, Hearings& hearings) {
     static const std::regex cp_end(R"((K|AR) \d\d-\d{4}Z)");
     for (;;) {
         size_t best = std::string::npos;
@@ -714,12 +720,12 @@ void Core::cut_loose(bool flush) {
         for (size_t nl; (nl = head.find('\n', used)) != std::string::npos; used = nl + 1) {
             std::string line = head.substr(used, nl - used);
             acp201::Chat c;
-            if (acp201::parse(line, c, nullptr)) plain_chat(line);
+            if (acp201::parse(line, c, nullptr)) plain_chat(line, hearings);
         }
         if (best == std::string::npos) {
             if (flush) {
                 acp201::Chat c;
-                if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used));
+                if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used), hearings);
                 loose_.clear();
             } else {
                 loose_.erase(0, used);
@@ -745,18 +751,22 @@ void Core::cut_loose(bool flush) {
             if (p < next && p > 0) next = p;
         }
         if (next != std::string::npos && (end == std::string::npos || next < end)) {
-            plain_unit(loose_.substr(0, next), false);
+            const std::string unit = loose_.substr(0, next);
             loose_.erase(0, next);
+            plain_unit(unit, false, hearings);
             continue;
         }
         if (end == std::string::npos) {
             if (!flush) return;
-            plain_unit(loose_, which >= 1 && which <= 3);
-            loose_.clear();
+            // Do not leave a failed insert queued for every subsequent tick.
+            std::string unit;
+            unit.swap(loose_);
+            plain_unit(unit, which >= 1 && which <= 3, hearings);
             return;
         }
-        plain_unit(loose_.substr(0, end), true);
+        const std::string unit = loose_.substr(0, end);
         loose_.erase(0, end);
+        plain_unit(unit, true, hearings);
     }
 }
 
@@ -766,7 +776,7 @@ void Core::cut_loose(bool flush) {
 // The receipt is Transport; nothing here touches the frame ACK's state.
 // @network receipt
 
-void Core::plain_chat(const std::string& text) {
+void Core::plain_chat(const std::string& text, Hearings& hearings) {
     acp201::Chat c;
     if (!acp201::parse(text, c, nullptr)) return;
     std::string dst = first_word(c.to);
@@ -775,14 +785,18 @@ void Core::plain_chat(const std::string& text) {
     const bool mine = for_us(dst) || is_own_address(up_call(dst)) || is_broadcast(dst) || dst.compare(0, 4, "ALL-") == 0;
     std::string id = c.cp_id.empty() ? crc_id("CHAT-", text) : "CHAT-" + c.cp_id;
     if (store_.exists(id)) {
+        if (!loose_passive_ && !live_copy(id, c.from, dst, 'R', text, mine ? "received" : "overheard")) return;
         log(id, "heard the chat from " + c.from + " again");
     } else {
         store_in(id, c.from, dst, 'R', text, mine ? "received" : "overheard",
                  std::string(mine ? "received chat from " : "overheard chat from ") + c.from +
                      (mine ? "" : " for " + dst) + (c.cp_id.empty() ? "" : " (CP chat form)"));
     }
+    // A scanner may recover the same chat before or after live SIS. Retain
+    // its row, but only a live indication can match a QSL or trigger a reply.
+    if (loose_passive_) return;
     if (mine && store_.get(id) && store_.get(id)->state == "received") receipt_in(id, text);
-    heard(c.from);
+    hearings.peers.push_back(c.from);
     // CP answers chat to its own address, never to ALL, and answers a repeat
     // again. Any address of ours: the station's call, or a service's own; the
     // answer is from the address it was sent to, as a frame's ACK is.
@@ -800,28 +814,31 @@ void Core::plain_chat(const std::string& text) {
     }
 }
 
-void Core::plain_unit(const std::string& raw, bool complete) {
+void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings) {
     std::string u = printable(raw);
     size_t a = u.find_first_not_of(" \t\r\n");
     if (a == std::string::npos) return;
     u.erase(0, a);
 
     if (u.compare(0, 4, "ack|") == 0 || u.compare(0, 5, "nack|") == 0 || u.compare(0, 5, "canx|") == 0) {
+        if (loose_passive_) return;
         acp201::CpReply r;
         if (!acp201::parse_cp_reply(u.substr(0, u.find_first_of("\r\n")), r)) return;
-        auto m = store_.out_with_prefix("chat|" + r.id + "|");
+        if (sis_link() && rx_service_.empty()) return;
+        auto m = store_.out_with_prefix("chat|" + r.id + "|", sis_link() ? rx_service_ : std::string());
         const char* what = r.kind == acp201::CpReply::Kind::Ack ? "ack" : r.kind == acp201::CpReply::Kind::Nack ? "nack" : "canx";
         if (!m) {
             log("", std::string("heard ") + what + " for chat " + r.id + ", which we did not send");
             return;
         }
-        heard(m->dst);
+        hearings.peers.push_back(m->dst);
         if (r.kind == acp201::CpReply::Kind::Ack) {
             if (m->state != "acked" && m->state != "delivered") {
                 store_.set_state(m->id, "acked");
                 log(m->id, "acked by " + m->dst + (r.from.empty() ? "" : " via " + r.from));
             }
         } else if (r.kind == acp201::CpReply::Kind::Nack) {
+            hearings.nacked.insert(m->id);
             if (m->state == "sent") no_ack(*m, m->dst + " answered nack: its copy came garbled");
             else log(m->id, m->dst + " answered nack");
         } else {
@@ -833,7 +850,7 @@ void Core::plain_unit(const std::string& raw, bool complete) {
     if (u.compare(0, 5, "chat|") == 0) {
         acp201::Chat c;
         if (complete && acp201::parse(u, c, nullptr)) {
-            plain_chat(u);
+            plain_chat(u, hearings);
             return;
         }
         // A chat cut short: keep it, and answer nack if it was for us.
@@ -842,9 +859,13 @@ void Core::plain_unit(const std::string& raw, bool complete) {
         size_t de = u.find(" DE ");
         std::string dst = bar != std::string::npos && de != std::string::npos && de > bar ? first_word(u.substr(bar + 1, de - bar - 1)) : "";
         std::string src = de != std::string::npos ? first_word(u.substr(de + 4)) : "";
-        store_in(crc_id("CHAT-G", u), src, dst, 'R', u, "garbled",
-                 "garbled chat" + (src.empty() ? std::string() : " from " + src) + ": ask for a repeat");
-        if (!cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
+        // Identical truncations have the same ID. Keep one row but NACK
+        // every genuine live repeat addressed to us.
+        const std::string gid = crc_id("CHAT-G", u);
+        if (!store_.exists(gid))
+            store_in(gid, src, dst, 'R', u, "garbled",
+                     "garbled chat" + (src.empty() ? std::string() : " from " + src) + ": ask for a repeat");
+        if (!loose_passive_ && !cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
             Answer n;
             n.f.type = FrameType::Ack;
             n.f.id = "CHAT-" + cp_id;
@@ -865,11 +886,8 @@ void Core::plain_unit(const std::string& raw, bool complete) {
     const bool ok = complete && received::parse(u, rm, &err);
     std::string src = rm.originator;
     std::string id = crc_id("PLAIN-", u);
-    if (store_.exists(id)) {
-        log(id, "heard the plain traffic from " + (src.empty() ? std::string("UNKNOWN") : src) + " again");
-        return;
-    }
     if (!ok) {
+        if (store_.exists(id)) return;
         store_in(id, src, "", 'R', u, "garbled",
                  "garbled plain traffic" + (src.empty() ? std::string() : " from " + src) + " (" +
                      (complete ? err : "it stopped before NNNN") + "): ask for a repeat");
@@ -907,11 +925,17 @@ void Core::plain_unit(const std::string& raw, bool complete) {
         }
     if (mine) dst = ours;
     char prec = rm.prec ? rm.prec : 'R';
+    if (store_.exists(id)) {
+        if (!loose_passive_ && !live_copy(id, src, dst, prec, u, mine ? "received" : "overheard")) return;
+        log(id, "heard the plain traffic from " + (src.empty() ? std::string("UNKNOWN") : src) + " again");
+        if (!loose_passive_ && sis_link() && !src.empty()) hearings.peers.push_back(src);
+        return;
+    }
     store_in(id, src, dst, prec, u, mine ? "received" : "overheard",
              std::string(mine ? "received " : "overheard ") + prec_name(prec) + " plain traffic from " +
                  (src.empty() ? std::string("UNKNOWN") : src));
     if (mine) read_codress(id, u);
-    if (!src.empty()) heard(src);
+    if (!loose_passive_ && !src.empty()) hearings.peers.push_back(src);
 }
 
 // ---- ACP 127 handling: orderwire, handling times, expiry, raw receive log, files ----

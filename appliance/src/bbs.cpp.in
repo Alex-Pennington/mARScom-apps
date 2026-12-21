@@ -651,7 +651,7 @@ bool Engine::move_rule(int64_t id, const std::string& dir, int to, std::string* 
 std::vector<Engine::Held> Engine::pool() {
     std::vector<Held> out;
     Stmt s(db_, "SELECT id, src, dst, prec, body, state, created_at FROM messages WHERE direction = 'in'"
-                " AND state IN ('received', 'overheard')"
+                " AND state IN ('received', 'overheard') AND scanner_only = 0"
                 // Traffic the operator discarded in the in box (api_inbox.h) isn't held.
                 " AND id NOT IN (SELECT msg_id FROM inbox_flags WHERE done = 'discarded')"
                 " ORDER BY created_at, rowid");
@@ -915,7 +915,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
         }
         std::string all;
         for (auto& id : ids) {
-            Stmt q(db_, "SELECT body FROM messages WHERE id = ?");
+            Stmt q(db_, "SELECT body FROM messages WHERE id = ? AND scanner_only = 0");
             q.bind(1, id);
             if (!q.step()) continue;
             std::string b = q.blob(0);
