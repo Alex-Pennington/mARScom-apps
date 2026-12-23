@@ -25,7 +25,7 @@ This creates a complete appliance source tree from the three children. Edit sour
 | ACP 126, 127 and 201, compose and receive | [Formats](appliance/docs/formats.md), acp126, acp127, acp201, compose, received | test_acp127, test_compose, test_received, test_templates |
 | File transfers | [File blocks](appliance/src/filemsg.cpp), ACP 127 send_file and get_file | test_acp127_ops, [paired API probe](verification/workflows.py) |
 | BBS and forms | [BBS engine](appliance/src/bbs.cpp.in), api_bbs, forms, api_forms | test_bbs, test_bbs_migrate, test_forms |
-| Voice | [Codec2 payloads](voice/tools/gale_voice.py), MELPe adapter, voice_leg, FLAC and recordings | test_gale_voice.py, voice_chain_test.py, test_flac, test_capture_audio |
+| Voice | [Codec2 payloads](voice/tools/gale_voice.py), MELPe adapter, voice_leg, FLAC and recordings | test_gale_voice.py, voice_chain_test.py, test_flac, test_capture_audio, test_voice_no_decoder |
 | Storage | [Store](appliance/src/store.cpp), SQLite statements, records, settings and store modes | test_core, test_records, test_firststart, test_badday |
 | Host | [API](appliance/src/api_server.cpp), line_server, web_server, CLI, [API guide](appliance/docs/api.md) | test_core_api, test_web, test_roundtrip, layer_dependencies |
 
