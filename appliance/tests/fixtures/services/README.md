@@ -1,6 +1,7 @@
 Service tables for the core's tests, in the format of greybeard-ale
 `docs/services.md`. `amateur.json` is an exact copy of greybeard-ale's public
-`plans/services/amateur.json`, checked by greybeard-ale's offline gate.
+`plans/services/amateur.json`. `tests/check_amateur_fixture.cmake` names the source
+commit and checks the copy against its SHA-256 (ctest `test_amateur_fixture`).
 `mars.json` has the MARS table's structure with made-up values only:
 the real MARS values are restricted and never enter a repo. Tests copy these
 files into a temporary directory and pass it as `--services-dir`.
