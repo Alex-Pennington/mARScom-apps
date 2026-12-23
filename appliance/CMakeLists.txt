@@ -256,6 +256,10 @@ add_test(NAME test_check_service_tables COMMAND ${CMAKE_COMMAND}
   -DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/services
   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/check-service-tables
   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_service_tables.cmake)
+# The amateur fixture stays the shipped table, byte for byte.
+add_test(NAME test_amateur_fixture COMMAND ${CMAKE_COMMAND}
+  -DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/services/amateur.json
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_amateur_fixture.cmake)
 # The test services (AFMARS, AMARS, ARS; greybeard-ale tests/make_test_services.py) load in the core too.
 add_test(NAME test_check_test_service_tables COMMAND ${CMAKE_COMMAND}
   -DCORE=$<TARGET_FILE:appliance-core>
