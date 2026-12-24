@@ -85,6 +85,8 @@ std::optional<std::string> handle_guide(Core& core, const std::string& cmd, std:
     ctx.pages = &pages;
     ctx.forms = &forms;
     ctx.training = training;
+    ctx.profile = settings::value("screen-profile");
+    ctx.sha256 = sv::digest_hex;
     ctx.types = [] {
         std::vector<std::map<std::string, std::string>> out;
         for (auto& t : compose::templates()) {

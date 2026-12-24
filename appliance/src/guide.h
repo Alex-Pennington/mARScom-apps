@@ -28,6 +28,11 @@
 //   TYPE-<ID>   one per message type (compose templates): what it is for,
 //               the procedures it goes in, each field and its hint.
 //
+// A written page may have an STE card (guide/ste/*.page): the same page in
+// Simplified Technical English, whose first line is the mark
+// "; EN_SHA256 <hex>" of the English file it was written from. It is served,
+// or not, as Contracts v1/guide.md says.
+//
 // Written pages are KIND start (the first-start walkthrough), screen (one
 // per gale-term screen) or topic. Lines are at most 78 characters, so a page
 // fits 80 columns; a page never holds a frequency.
@@ -66,6 +71,15 @@ bool parse(const std::string& text, Page& out, std::string* error);
 
 // The pages built into this program (guide/*.page in the source tree).
 const std::vector<std::pair<std::string, std::string>>& builtin_texts();
+
+// An STE card built into this program (guide/ste/*.page in the source tree).
+// current: its mark is that of the built-in English file of its name, compared
+// when the program is built (cmake/guide_pages.cmake).
+struct SteCard {
+    std::string id, text;
+    bool current;
+};
+const std::vector<SteCard>& builtin_ste();
 
 // The built-in pages, overlaid by pages kept in `dir` (changed on the box).
 class Library {
@@ -120,6 +134,12 @@ struct Context {
     // The walkthrough's steps, done or not.
     std::function<std::vector<Step>()> steps;
     bool training = false;  // say so on every page
+    // The screen-profile setting ("new:ste"). The part after the colon is the
+    // language of a request that names none.
+    std::string profile;
+    // SHA-256 in lower-case hex, to compare an STE card's mark with a page
+    // changed on the box. The guide links no digest of its own.
+    std::function<std::string(const std::string&)> sha256;
 };
 
 // Handles guide_list, guide_get, guide_help, guide_start, guide_page_get,

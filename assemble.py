@@ -22,9 +22,12 @@ for source in (apps/'appliance').rglob('*'):
         install(source, source.relative_to(apps/'appliance'))
 for page in (apps/'guide').glob('*.page'):
     install(page, Path('guide')/page.name)
+for page in (apps/'guide').glob('ste/*.page'):
+    install(page, Path('guide/ste')/page.name)
 for source, name in [('check_layers.py', 'tests/check_layers.py'),
                      ('v1/P.layers.json', 'tests/layers.json'),
-                     ('v1/core-api.json', 'api/core-api.json')]:
+                     ('v1/core-api.json', 'api/core-api.json'),
+                     ('v1/guide-vectors.json', 'api/guide-vectors.json')]:
     install(contracts/source, name)
 for item in (network/'verification/files.txt').read_text().splitlines():
     rel = item.removeprefix('host/')

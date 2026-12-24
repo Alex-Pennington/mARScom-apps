@@ -759,6 +759,10 @@ int main() {
     sample(a, "{\"cmd\":\"roundtrip_status\"}");
     sample(a, R"({"cmd":"word_feed"})");
     sample(a, R"({"cmd":"heard_stations"})");
+    sample(a, R"({"cmd":"guide_list","language":"ste"})");
+    sample(a, R"({"cmd":"guide_get","id":"START","language":"en"})");
+    sample(a, R"({"cmd":"guide_help","screen":"MSG-COMPOSE","type":"FREE_FORM","language":"ste"})");
+    sample(a, R"({"cmd":"guide_start"})");
     const auto opened = sample(a, R"({"cmd":"net_open","name":"PRACTICE NET","roster":"STA-C,STA-D"})");
     CHECK(opened.get("id") && opened.get("id")->s == "NET-1");
     sample(a, R"({"cmd":"net_checkin","net":"NET-1","station":"STA-C"})");

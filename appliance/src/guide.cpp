@@ -285,18 +285,6 @@ std::vector<std::string> lines_of(const Page& p, bool training) {
     L.push_back(std::string(std::min(p.title.size(), kWidth), '='));
     L.push_back("");
     for (auto& l : wrap(p.text)) L.push_back(l);
-    if (!p.keys.empty()) {
-        L.push_back("");
-        L.push_back("Keys:");
-        size_t w = 0;
-        for (auto& k : p.keys) w = std::max(w, k.key.size());
-        for (auto& k : p.keys) {
-            std::string head = "  " + k.key + std::string(w - k.key.size() + 2, ' ');
-            auto body = wrap(k.what, kWidth - head.size());
-            for (size_t i = 0; i < body.size(); ++i)
-                L.push_back((i == 0 ? head : std::string(head.size(), ' ')) + body[i]);
-        }
-    }
     if (!p.example.empty()) {
         L.push_back("");
         L.push_back("Example:");
@@ -328,6 +316,51 @@ void write_page(JsonWriter& w, const Page& p, const std::string& origin, bool tr
     w.begin_array("lines");
     for (auto& l : lines_of(p, training)) w.field("", l);
     w.end_array();
+}
+
+// The members that say which language a page was served in (v1/guide.md).
+struct Served {
+    bool ste = false, fallback = false, stale = false;
+};
+
+// Lays the STE card's words over the English page p when the card is served.
+// p is otherwise left as it is.
+Served in_language(const Context& ctx, Page& p, const std::string& language) {
+    Served s;
+    if (language != "ste") return s;
+    s.fallback = true;
+    if (p.kind == "form" || p.kind == "type") return s;  // made pages have no card
+    for (auto& card : builtin_ste()) {
+        if (card.id != p.id) continue;
+        const size_t eol = card.text.find('\n');
+        const auto& english = builtin_texts();
+        const bool built_in = std::any_of(english.begin(), english.end(), [&](const auto& t) {
+            return t.first == p.id && t.second == p.written;
+        });
+        // The built-in English was compared at build time; other bytes, here.
+        const bool current = built_in ? card.current
+                                      : ctx.sha256 && card.text.substr(0, eol) == "; EN_SHA256 " + ctx.sha256(p.written);
+        if (!current) {
+            s.stale = true;
+            return s;
+        }
+        // The mark is left out: its digits are not the card's words.
+        Page ste;
+        if (!parse(card.text.substr(eol + 1), ste, nullptr) || ste.id != p.id) return s;
+        p.title = ste.title;
+        p.help = ste.help;
+        p.keys = ste.keys;
+        p.text = ste.text;
+        p.example = ste.example;
+        s.ste = true;
+        s.fallback = false;
+        return s;
+    }
+    return s;
+}
+
+void write_served(JsonWriter& w, const Served& s) {
+    w.field("language", std::string(s.ste ? "ste" : "en")).field("fallback", s.fallback).field("stale", s.stale);
 }
 
 std::string error_reply(const std::string& e) {
@@ -370,14 +403,31 @@ std::vector<Step> setup_steps(bool call_set) {
 std::optional<std::string> handle(const Context& ctx, const std::string& cmd, std::map<std::string, std::string>& req) {
     if (cmd.rfind("guide_", 0) != 0) return std::nullopt;
 
+    // The language asked for. It never changes which page answers, and the
+    // page calls take none: they work on the English page.
+    std::string language = "en";
+    if (cmd == "guide_list" || cmd == "guide_get" || cmd == "guide_help" || cmd == "guide_start") {
+        auto it = req.find("language");
+        if (it != req.end()) {
+            if (it->second != "en" && it->second != "ste") return error_reply("language is en or ste");
+            language = it->second;
+        } else {
+            const size_t colon = ctx.profile.find(':');
+            if (colon != std::string::npos && ctx.profile.substr(colon + 1) == "ste") language = "ste";
+        }
+    }
+
     if (cmd == "guide_list") {
         JsonWriter w;
         w.begin_object().field("ok", true).field("training", ctx.training).begin_array("pages");
-        auto entry = [&](const Page& p, const std::string& origin) {
+        auto entry = [&](Page p, const std::string& origin) {
+            const Served s = in_language(ctx, p, language);
             w.begin_object().field("id", p.id).field("title", p.title).field("kind", p.kind).field("origin", origin);
             w.begin_array("screens");
             for (auto& s : p.screens) w.field("", s);
-            w.end_array().end_object();
+            w.end_array();
+            write_served(w, s);
+            w.end_object();
         };
         if (ctx.pages)
             for (auto& e : ctx.pages->list()) entry(e.p, e.origin);
@@ -427,6 +477,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
             auto main = find(ctx, "MAIN");
             w.begin_object().field("ok", true).field("found", false).field("asked", asked).field("training", ctx.training);
             if (main) {
+                write_served(w, in_language(ctx, *main, language));
                 w.begin_object("page");
                 write_page(w, *main, "built in", ctx.training);
                 w.end_object();
@@ -434,6 +485,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
             return w.end_object().str();
         }
         w.begin_object().field("ok", true).field("found", true).field("asked", asked).field("training", ctx.training);
+        write_served(w, in_language(ctx, *p, language));
         w.begin_object("page");
         write_page(w, *p, origin, ctx.training);
         w.end_object();
@@ -472,6 +524,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
         if (next >= 0) w.field("next", steps[next].id).field("next_title", steps[next].title).field("next_screen", steps[next].screen);
         else w.field("next", std::string()).field("next_title", std::string("Every step is done"));
         if (auto p = find(ctx, "START")) {
+            write_served(w, in_language(ctx, *p, language));
             w.begin_object("page");
             write_page(w, *p, "built in", ctx.training);
             w.end_object();

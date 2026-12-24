@@ -5,6 +5,7 @@
 #include "forms.h"
 #include "guide.h"
 #include "json.h"
+#include "settings.h"
 #include "station.h"
 
 #include <filesystem>
@@ -80,6 +81,8 @@ const Setup& core_setup() {
                 guide::Context ctx;
                 ctx.pages = &pages;
                 ctx.forms = &lib;
+                // No page can be changed yet, so no digest is needed.
+                ctx.profile = settings::value("screen-profile");
                 ctx.steps = [set] { return guide::setup_steps(set); };
                 return guide::handle(ctx, cmd, flat);
             }

@@ -33,10 +33,14 @@ changed on the box without a rebuild:
 - `KIND`: `start` (the walkthrough), `screen` (a screen's own page) or
   `topic` (an idea several screens share, like EMCON).
 - `SCREENS`: the screen ids whose `?` opens this page.
-- `HELP`: the one-line key strip for the bottom of that screen.
-- `KEY`: a key and what it does, one per line.
+- `HELP`: the one-line key strip for the bottom of that screen. Optional.
+- `KEY`: a key and what it does, one per line. Optional.
 - `SEE`: other page ids worth reading next.
 - `BEGIN_TEXT` / `BEGIN_EXAMPLE` ... `END`: the text, and a worked example.
+
+The reply carries `HELP` and `KEY` as `help` and `keys`. The laid-out page
+(`lines`) has no Keys block: it is the title, text, example and see-also. A
+screen draws its keys from its own key table.
 
 A page may not hold a tab or a frequency; the check is the one compose uses.
 Text is wrapped to 78 columns for the 80x25 screen.
@@ -79,6 +83,33 @@ MSG-SENDING, BBS-SETUP, BBS-GUARD, BBS-ROUTES, EMCON, KEYS, RESENDS, TRAINING, G
 ids follow docs/gale-term-mm-bbs-screens.md. Some of those screens (inbox
 marks, machine mode, routing) are still being built in the core; their
 pages describe the screens as specified.
+
+## Two languages
+
+Contracts `v1/guide.md` is the specification; this is where the core does it.
+`guide_get`, `guide_help`, `guide_start` and `guide_list` take `language`,
+`en` or `ste`. Without it the language is the part after the colon of
+`screen-profile`. Every page they serve says `language`, `fallback` and
+`stale`.
+
+The STE card of a page is `guide/ste/<ID>.page`, in the page format, compiled
+into the program with the English. There may be none, some or all. Its first
+line is the mark of the English file it was written from:
+
+    ; EN_SHA256 <64 lowercase hexadecimal digits>
+
+The card gives the title, help, keys, text and example; the screens and
+see-also stay the English page's. It is served when its mark is that of the
+English the station would serve: compared at build time for a built-in page,
+and against the page's bytes for one changed on the box. Otherwise the reply
+is English with `fallback` true, and `stale` true when the mark differs. A
+card that can't be read, and a page with no card, give `fallback` true and
+`stale` false, as do the made pages (`FORM-`, `TYPE-`). A card with no English
+page is never served. `guide_page_get`, `guide_page_put` and
+`guide_page_reset` work on the English page only.
+
+The STE cards are written in mARScom-tutorials. Contracts pins them
+(`v1/guide-ste.sha256`).
 
 ## The first-start walkthrough
 
