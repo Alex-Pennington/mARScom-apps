@@ -310,7 +310,7 @@ static void check_guide(const fs::path& dir) {
     CHECK(has_para("MSG-VIEW", {"a", "route", "air", "keys", "radio"}));
     CHECK(has_para("MSG-VIEW", {"t", "tag", "only", "station", "sees"}));
     CHECK(has_para("BBS-ROUTES", {"first", "rule", "matches", "wins"}));
-    CHECK(has_para("MSG-COMPOSE", {"?", "page", "type", "picked"}));
+    CHECK(has_para("MSG-COMPOSE", {"F1", "page", "type", "picked"}));
     CHECK(has_para("MSG-REPORTS", {"1", "station", "log", "dates", "picked"}));
     CHECK(has_para("MSG-REPORTS", {"3", "COMTRAFICSUM", "draft", "send"}));
     CHECK(has_para("GUIDE-ASK", {"Left", "first", "topic", "lands", "Ask"}));
