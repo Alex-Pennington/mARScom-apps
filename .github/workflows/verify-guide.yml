@@ -1,0 +1,129 @@
+name: verify-guide-port
+on:
+  push:
+    branches: [verify/guide-port-13]
+env:
+  GH: https://github.com/Alex-Pennington
+  CONTRACTS_NEW: 53e52299cca1154349d015d0515ab1d37e702179
+  CONTRACTS_OLD: 498c5256d43d988aa976c94b81f7e1b0a1f2ba42
+  APPS_BEFORE: 4e995bfba73926156f67c17e402ee884b4362af0
+  APPS_AFTER: 10c001c2d09e69fe87703ac629a90daaff042285
+  DIGESTS: 52de888e67333c67cbe79e438393a1534d6662e5
+  NET_MAIN: 2305dfa
+  NET_README: 666586fe42e57ff54a366a5343c86ec6de0ab712
+jobs:
+  ctest:
+    name: ctest ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: before, apps: before, contracts: old, net: main, variant: asis}
+          - {name: before-readme-pins, apps: before, contracts: old, net: readme, variant: asis}
+          - {name: after, apps: after, contracts: new, net: main, variant: asis}
+          - {name: after-no-ste-folder, apps: after, contracts: new, net: main, variant: no-ste}
+          - {name: after-some-ste, apps: after, contracts: new, net: main, variant: some}
+    steps:
+      - uses: actions/checkout@v4
+      - name: sources
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev libssl-dev libexpat1-dev zlib1g-dev >/dev/null
+          mkdir ../w && cp -r .github/verify ../w/
+          for r in apps network contracts; do git clone -q $GH/mARScom-$r.git ../w/$r; done
+          git -C ../w/apps checkout -q ${{ matrix.apps == 'before' && '$APPS_BEFORE' || '$APPS_AFTER' }}
+          git -C ../w/contracts checkout -q ${{ matrix.contracts == 'old' && '$CONTRACTS_OLD' || '$CONTRACTS_NEW' }}
+          git -C ../w/network checkout -q ${{ matrix.net == 'main' && '$NET_MAIN' || '$NET_README' }}
+          for r in apps network contracts; do echo "$r $(git -C ../w/$r log --oneline -1)"; done
+          python3 -I ../w/verify/prep.py ../w/apps ${{ matrix.variant }}
+      - name: build
+        run: |
+          cd ../w
+          python3 -B apps/assemble.py network contracts src
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release > cmake.log || { cat cmake.log; exit 1; }
+          cmake --build build -j4 > build.log 2>&1 || { grep -B3 -A8 -E 'error|Error' build.log | head -80; exit 1; }
+          grep -E 'warning:.*(guide|station_view|first_start|api_help)' build.log | head -20 || true
+          echo "cards built in: $(grep -c 'R"PNAPAGE(' build/builtin_pages.cpp)"
+      - name: ctest
+        run: ctest --test-dir ../w/build -j4 --output-on-failure --timeout 600
+      - name: every page from a real core
+        if: matrix.apps == 'after'
+        run: |
+          cd ../w
+          build/appliance-core --loopback-pair SIMA1,SIMB1 --loopback-bps 0 --db-dir "$PWD/db" --gale-dir "$PWD/gale" --api-port 4110 --web-port 4101 > core.log 2>&1 &
+          for i in $(seq 100); do (exec 3<>/dev/tcp/127.0.0.1/4110) 2>/dev/null && break; sleep 0.2; done
+          python3 -I verify/smoke.py ${{ matrix.variant }} "$(ls apps/guide/*.page | wc -l)" || { tail -20 core.log; kill %1; exit 1; }
+          kill %1
+  mutations:
+    name: must fail without ${{ matrix.mutation }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mutation: [keys-block, no-digest-core, no-digest-ale, no-digest-setup, no-setup-profile, any-language, mark-ignored, no-members]
+    steps:
+      - uses: actions/checkout@v4
+      - name: undo and expect a failure
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev libssl-dev libexpat1-dev zlib1g-dev >/dev/null
+          mkdir ../w && cp -r .github/verify ../w/
+          for r in apps network contracts; do git clone -q $GH/mARScom-$r.git ../w/$r; done
+          cd ../w
+          git -C apps checkout -q $APPS_AFTER; git -C contracts checkout -q $CONTRACTS_NEW; git -C network checkout -q $NET_MAIN
+          python3 -I verify/mutate.py apps ${{ matrix.mutation }}
+          python3 -B apps/assemble.py network contracts src
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release > cmake.log
+          cmake --build build -j4 --target test_guide_language test_guide > build.log 2>&1 || { grep -A8 error build.log | head -60; exit 1; }
+          if ctest --test-dir build -R '^test_guide(_language)?$' --output-on-failure > test.log 2>&1; then
+            echo "NOT CAUGHT: ${{ matrix.mutation }}"; cat test.log; exit 1
+          fi
+          grep -E 'FAIL|fail|vector' test.log | head -20
+          echo "caught: ${{ matrix.mutation }}"
+  gate:
+    name: contracts gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: stage and check
+        run: |
+          mkdir w && cd w
+          for r in apps web contracts; do git clone -q $GH/mARScom-$r.git $r; done
+          git clone -q $GH/greybeard-ale-public.git G && git -C G checkout -q 9e790b613d5d88330b50681082e6b70f83ca57d8
+          git clone -q $GH/phoenix_nest_mars.git P && git -C P fetch -q origin f1e2d4024907cf46389875acc77d6846b5e70cc2 && git -C P checkout -q f1e2d4024907cf46389875acc77d6846b5e70cc2
+          git -C apps checkout -q $APPS_AFTER
+          git -C contracts checkout -q $DIGESTS
+          if git -C web rev-parse -q --verify origin/feat/guide-port-12 >/dev/null; then
+            git -C web checkout -q origin/feat/guide-port-12; echo 'Web: feat/guide-port-12'
+          else
+            echo 'Web: STAND-IN, main with only the API file and the cards mirrored here'
+            (cd web && node scripts/core-api.mjs sync ../contracts && node scripts/core-guide.mjs sync ../apps)
+            mkdir -p web/src/core/core-guide/ste && cp apps/guide/ste/*.page web/src/core/core-guide/ste/
+          fi
+          for r in apps web contracts; do echo "$r $(git -C $r log --oneline -1)"; done
+          python3 -m pip install -q --break-system-packages 'jsonschema>=4,<5'
+          (cd contracts && python3 -B -m unittest discover 2>&1 | tail -4)
+          python3 -B contracts/stage.py G P apps web pair
+  web:
+    name: web unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Web main, then the Web branch or the new API file
+        run: |
+          git clone -q $GH/mARScom-web.git web && git clone -q $GH/mARScom-contracts.git contracts
+          git -C contracts checkout -q $CONTRACTS_NEW
+          cd web && npm ci > ../npm.log 2>&1
+          run() {
+            echo "=== $1: $(git log --oneline -1)"
+            npm run build > ../b.log 2>&1 && echo 'typecheck and build ok' || tail -20 ../b.log
+            npm test > ../u.log 2>&1; echo "npm test exit $?"
+            sed 's/\x1b\[[0-9;]*m//g' ../u.log | grep -E 'Test Files|Tests  |FAIL' | sort -u | head -30
+          }
+          run 'Web main'
+          if git rev-parse -q --verify origin/feat/guide-port-12 >/dev/null; then
+            git checkout -q origin/feat/guide-port-12; npm ci > ../npm.log 2>&1; run 'Web branch'
+          else
+            node scripts/core-api.mjs sync ../contracts && run 'Web main with the Contracts API file'
+          fi
