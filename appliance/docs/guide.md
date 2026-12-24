@@ -19,8 +19,6 @@ changed on the box without a rebuild:
     TITLE In Box
     KIND screen
     SCREENS MSG-INBOX
-    HELP Enter open  ? guide
-    KEY Enter Opens the message.
     SEE MSG-VIEW MSG-PENDING
     BEGIN_TEXT
     Every message that came in, newest first. ...
@@ -33,10 +31,13 @@ changed on the box without a rebuild:
 - `KIND`: `start` (the walkthrough), `screen` (a screen's own page) or
   `topic` (an idea several screens share, like EMCON).
 - `SCREENS`: the screen ids whose `?` opens this page.
-- `HELP`: the one-line key strip for the bottom of that screen.
-- `KEY`: a key and what it does, one per line.
 - `SEE`: other page ids worth reading next.
 - `BEGIN_TEXT` / `BEGIN_EXAMPLE` ... `END`: the text, and a worked example.
+
+In GUIDE, gale-web draws the Keys block from the screen's sheet. Put
+cautions and conditions for using a key in `BEGIN_TEXT`. The core ignores
+`HELP` and `KEY` lines in older pages saved on the box and returns an empty
+`keys` array.
 
 A page may not hold a tab or a frequency; the check is the one compose uses.
 Text is wrapped to 78 columns for the 80x25 screen.
@@ -79,6 +80,30 @@ MSG-SENDING, BBS-SETUP, BBS-GUARD, BBS-ROUTES, EMCON, KEYS, RESENDS, TRAINING, G
 ids follow docs/gale-term-mm-bbs-screens.md. Some of those screens (inbox
 marks, machine mode, routing) are still being built in the core; their
 pages describe the screens as specified.
+
+## Two languages
+
+Contracts `v1/guide.md` is the specification; this is where the core does it.
+`guide_get`, `guide_help`, `guide_start` and `guide_list` take `language`,
+`en` or `ste`. Without it the language is the part after the colon of
+`screen-profile`. Every page they serve says `language`, `fallback` and
+`stale`.
+
+The STE card of a page is `guide/ste/<ID>.page`, in the page format, compiled
+into the program with the English; `DB_DIR/CALL.guide/ste/<ID>.page` on a box
+comes before the built-in card. Its first line is the mark of the English file
+it was written from:
+
+    ; EN_SHA256 <64 lowercase hexadecimal digits>
+
+The card gives the title, text and example; the screens and see-also stay the
+English page's. It is served when its mark is that of the English the station
+serves, a page changed on the box included. Otherwise the reply is English with
+`fallback` true, and `stale` true when the mark differs. A card that can't be
+read, a page with no card and the made pages (`FORM-`, `TYPE-`) give
+`fallback` true and `stale` false. A card with no English page is never served.
+`guide_page_get`, `guide_page_put` and `guide_page_reset` work on the English
+page only.
 
 ## The first-start walkthrough
 

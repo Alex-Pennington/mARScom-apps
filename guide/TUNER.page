@@ -16,16 +16,16 @@ the tuner says it is there. After the transmit, once the radio is unkeyed
 and the keying program has stopped, it moves back to the RX port. If it
 can't, the receiver may still be on the TX antenna: the log says so.
 
-A tune keys a steady carrier of 25 W or less on the TX port, tunes, and
-stores the result in that channel's memory. The box holds the 25 W limit
-itself, and the tuner refuses more. A tune needs your Y each time.
-
-While transmit is pinned to recorded files, as it is today, a tune is
-refused: a tune is a transmit. EMCON refuses it too.
+A tune is a transmit. This screen cannot tune a real tuner: it refuses
+each tune. A tune is made only as an engineering step, on a steady carrier
+of 25 W or less into the dummy load. EMCON refuses a tune from this screen
+too.
 
 Keying is by CAT or the radio's PTT line only. VOX is never used.
 
-With no tuner connected, the box sends as it would without one.
+If the tuner does not answer, or is unplugged while its program runs, the
+box does not key the radio. The send says why. This is so with one port
+for both too.
 
 A station with no tuner fitted has no TUNER screen on the rail. Opened
 with l, it says "no tuner is fitted" and offers no keys. That is how the

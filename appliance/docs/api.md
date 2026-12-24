@@ -188,15 +188,18 @@ The operator guide (docs/guide.md). Every page comes with `lines`: the page
 laid out for the 80x25 screen (title, text, keys, example, see also), ready
 to draw. These answer in setup mode too, from the built-in pages.
 
-- `guide_list`: `pages`, each `id`, `title`, `kind` (`start`, `screen`,
-  `topic`, `form`, `type`), `origin` and `screens`.
-- `guide_get {id}`: `found`, and `page` with `id`, `title`, `kind`, `help`
-  (the key strip), `screens`, `keys` (each `key`, `what`), `text`,
-  `example`, `see`, `origin` and `lines`.
-- `guide_help {screen, type?}`: the page for `?` on that screen. With
+- `guide_list {language?}`: `pages`, each `id`, `title`, `kind` (`start`,
+  `screen`, `topic`, `form`, `type`), `origin`, `screens`, `language`,
+  `fallback` and `stale`.
+- `guide_get {id, language?}`: `found`, and `page` with `id`, `title`,
+  `kind`, `help` (the key strip), `screens`, `keys` (each `key`, `what`),
+  `text`, `example`, `see`, `origin` and `lines` (the page laid out, with no
+  Keys block). For a written page `help` is empty, and `keys` is always
+  empty: a screen draws its keys from its own key table.
+- `guide_help {screen, type?, language?}`: the page for `?` on that screen. With
   `type` on the compose screen, also `type`, that message type's page. A
   screen with no page yet gives the MAIN page with `found` false.
-- `guide_start`: the walkthrough. `steps` (each `n`, `id`, `title`, `form`,
+- `guide_start {language?}`: the walkthrough. `steps` (each `n`, `id`, `title`, `form`,
   `screen`, `how`, `done`), `done`, `of`, `next`, `next_title`,
   `next_screen`, and the START page.
 - `help_ask {question, screen, thread?, choice?}`: GUIDE's Ask (greybeard-ale #167). Read only:
@@ -238,6 +241,14 @@ to draw. These answer in setup mode too, from the built-in pages.
 - `guide_page_get {id}`, `guide_page_put {text}`, `guide_page_reset {id}`:
   edit a written page, as `form_template_*` do for forms. A page holding a
   frequency is refused, and so is a FORM- or TYPE- id.
+
+`language` is `en` or `ste`; without it, the part after the colon of
+`screen-profile`. Any other value is refused. `guide_get`, `guide_help` and
+`guide_start` say at the top level how `page` was served, and each
+`guide_list` row says it for its own page: `language` (`en` or `ste`, the
+language served), `fallback` (`ste` asked for and English served) and `stale`
+(an STE card exists and was not written from this English page). See
+docs/guide.md, Two languages, and Contracts `v1/guide.md`.
 
 Every guide reply has `training`.
 
@@ -1804,7 +1815,7 @@ The new rows (asks 35, 36):
 | `ptt-line` | `RTS` or `DTR`; must match switch S1001 in the SCU-17; unset until chosen | now |
 | `cat-ptt` | retires: PTT is the hardware line only, and gale-key refuses to start with it on (greybeard-ale `docs/station-controller.md`) | now |
 | `engineering-readouts` | `yes`/`no`, default `no` | now |
-| `screen-profile` (group Display) | choice `<profile>:<lang>`: `new:en` (default), `classic:en`, `new:ste` (Simplified Technical English; the new profile only); selects the screen profile and the language together; a language is added by one entry in the row's choice list in `settings.cpp` | now |
+| `screen-profile` (group Display) | choice `<profile>:<lang>`: `new:en` (default), `new:ste` (Simplified Technical English); selects the screen profile and the language together; a language is added by one entry in the row's choice list in `settings.cpp` | now |
 | `book-auto-add-heard` (group Book, ask 30) | `yes`/`no`, default `no`: stations heard are added to the book, in the service of the channel they were heard on | now |
 
 Two host rows are new as well, locked like the other host plumbing:

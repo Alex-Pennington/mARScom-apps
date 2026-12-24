@@ -1,0 +1,38 @@
+; EN_SHA256 b4ee0330df6f89e7aa0b2abb883f23cf1d8dbd4a8829ee6273e10106aab0287b
+PAGE MSG-INBOX
+TITLE In Box
+KIND screen
+SCREENS MSG-INBOX
+SEE MSG-VIEW MSG-PENDING MSG-SEARCH
+BEGIN_TEXT
+The In Box lists all incoming messages, most recent first. The columns show
+number, date-time group, precedence, from, to, message ID and state.
+
+For a modem decode, the ID column shows "no content check". No comparison
+with the original transmission occurred. The new screens also show the
+waveform, channel label and size. Open the decode to see the available
+reception details.
+
+Message states
+  NEW     You have not opened the message.
+  READ    You have read the message.
+  QSL     You marked it, or a station sent a receipt.
+  PROC    Processed
+  DISC    Discarded
+
+A row can show Next hop receipted instead. The next station sent a receipt.
+A row can show Queued for forwarding instead. The message waits to go on.
+
+Within each day, messages appear in order of precedence, highest first. The
+order is FLASH (Z), IMMEDIATE (O), PRIORITY (P), ROUTINE (R). Each
+precedence has a time limit for action. The status strip shows messages
+past this limit.
+END
+BEGIN_EXAMPLE
+A PRIORITY message from NCS-A arrives at 1412Z. It appears at the top as
+NEW. Press Enter to open it. Press k to mark it as QSL. This sends nothing.
+To send the receipt, press K, then y.
+
+Complete the requested action. Press x to mark the message as processed.
+The default view no longer shows it. Press P to see it again.
+END

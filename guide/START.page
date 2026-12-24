@@ -4,14 +4,11 @@ PAGE START
 TITLE Getting started
 KIND start
 SCREENS START
-HELP Enter open the next step  Up/Down steps  Esc back  ? guide
-KEY Enter Opens the form for the next step still to do.
-KEY t Turns training on, to practice with sample traffic first.
 SEE MAIN TRAINING KEYS
 BEGIN_TEXT
 This box sends and receives traffic with no shell and no settings file.
 Everything goes in through forms, and every screen has its own page in
-this guide: press ? on any screen.
+this guide: press F1 on any screen.
 
 Seven steps take a box from the can to its first message. The box ticks
 each one off as it sees it done, so you can stop and come back.

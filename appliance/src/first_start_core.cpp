@@ -5,7 +5,9 @@
 #include "forms.h"
 #include "guide.h"
 #include "json.h"
+#include "settings.h"
 #include "station.h"
+#include "station_view.h"
 
 #include <filesystem>
 
@@ -80,6 +82,8 @@ const Setup& core_setup() {
                 guide::Context ctx;
                 ctx.pages = &pages;
                 ctx.forms = &lib;
+                ctx.profile = settings::value("screen-profile");
+                ctx.sha256 = sv::digest_hex;
                 ctx.steps = [set] { return guide::setup_steps(set); };
                 return guide::handle(ctx, cmd, flat);
             }

@@ -2,28 +2,25 @@ PAGE TRAINING
 TITLE Training mode
 KIND topic
 SCREENS TRAINING
-HELP t training on or off  Enter open  Esc back  ? guide
-KEY t Turns training on or off. Off returns you to your real traffic.
-KEY Enter In training: reload the sample traffic, as new.
 SEE START MSG-INBOX MSG-COMPOSE
 BEGIN_TEXT
 Training is a practice copy of the box. It has its own store, filled with
 sample traffic: real-shaped ACP messages with made-up calls and routing
-indicators, addressed to your call. You can read them, compose, reply and
-send, and watch it all work.
+indicators, addressed to your call. You can read them and write messages.
+In Practice traffic, this screen refuses every send and resend.
 
 While training is on:
  - TRAINING shows on line 2 of every screen.
- - Nothing goes on the air. What you send goes to a practice station
-   inside the box, TRAIN-NCS, which acknowledges like a real one.
+ - Nothing you do in training goes on the air.
+ - Your real station still works, and it can still transmit under
+   grants you gave. EMCON and F11 here act on the practice copy only.
+   To silence the real station, turn training off first.
  - Your real traffic is kept apart: nothing you do here touches it, and
    your real station keeps receiving underneath. Its scanner is the one
    shown, and the training screen counts its traffic still waiting,
    with messages written for the key.
  - Keys are practice keys, made for training. Your real tapes and cards
    are never used.
- - Resending stays in training too: a resend reaches the practice
-   station only, never the radio, and your real store doesn't change.
  - If another screen on this box turns training on or off while you
    work, your next action is not done. The screen tells you which store
    is in force now; look, then do it again.
@@ -35,7 +32,6 @@ BEGIN_EXAMPLE
 Turn training on. The In Box fills with about eighty sample messages, a
 few overheard or garbled as on a real net, and three from TRAIN-NCS: a
 welcome, a check-in request, and one sent enciphered in a practice key
-that the box already holds. Answer the check-in: compose to TRAIN-NCS
-and send. It is acknowledged and shows in the Out Box as acknowledged.
-No radio was keyed.
+that the box already holds. Write the check-in answer to TRAIN-NCS. The
+screen refuses to send it. No radio was keyed.
 END

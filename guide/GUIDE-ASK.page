@@ -2,16 +2,12 @@ PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
 SCREENS GUIDE-ASK
-HELP Enter ask  Esc leave the box  Left Right topic  N new  1-9 pick
-KEY Enter Asks the question you typed. Outside the box: back to the box.
-KEY Esc Leaves the box. Then Left and Right change topic.
-KEY Left Goes to the topic before. From the first topic it lands on Ask.
-KEY 1-9 Picks a numbered choice the help offers.
-KEY N Starts a new conversation.
 SEE MAIN START TRAINING
 BEGIN_TEXT
 Ask is the last topic in GUIDE. Press ? or F1 on any screen, then Left
 from the first topic.
+
+Left goes to the topic before. From the first topic it lands on Ask.
 
 Type your question and press Enter. The box shows waiting. An answer can
 take some minutes.
@@ -20,9 +16,11 @@ The answer comes from a help agent. It reads the station's program code and
 these guide pages. It only answers. It never operates the station: it sends
 nothing, keys nothing and changes nothing.
 
-What it sees: the screen's interface text (titles, labels, key hints) and
-the ids of its parts. It never sees message text, keys, recordings,
-frequencies or calls.
+What it sees: your question as you type it; the station's unit name,
+software version, screen language, services, radios, EMCON and present
+faults; the screen's interface text (titles, labels, key hints) and the
+ids of its parts. It takes no message text, keys, recordings, frequencies
+or calls from the screen. Do not type them in a question.
 
 If your question is unclear, the answer offers numbered choices. Press 1 to
 9 to pick one. Or type a new question. Enter, outside the box, goes back to

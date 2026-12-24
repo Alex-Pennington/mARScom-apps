@@ -1,0 +1,20 @@
+; EN_SHA256 0935bfad0ae459f628a6733485278f73ed5d73cd50c99997f2e9fa93a922086c
+PAGE MSG-REPORTS
+TITLE Reports
+KIND screen
+SCREENS MSG-REPORTS
+SEE MSG-COMPOSE
+BEGIN_TEXT
+Select the first and last day in UTC. Then select the report.
+
+Press 1 to open the station log for the dates you picked.
+
+Press 3 for COMTRAFICSUM. This summary for the period opens as a draft in
+Compose. Check the draft. Then send it as usual.
+
+COMTRAFSTAT lists outgoing traffic that has not reached its destination.
+This includes messages in the Out Box that still wait for keying (WRITTEN).
+COMTRAFICSUM counts only messages that went on the air as SENT. A message
+in the WRITTEN state does not count as SENT.
+COMTRAFSTAT does not list messages that have no frame ACK.
+END

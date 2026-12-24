@@ -142,13 +142,9 @@ bool parse(const std::string& text, Page& out, std::string* error) {
                 if (!good_id(s)) return where("a screen id is capitals, digits and dashes");
                 out.screens.push_back(s);
             }
-        } else if (word == "HELP") {
-            if (rest.size() > kWidth) return where("HELP is one line of 78 characters at most");
-            out.help = rest;
-        } else if (word == "KEY") {
-            size_t k = rest.find(' ');
-            if (rest.empty() || k == std::string::npos) return where("KEY needs the key and what it does");
-            out.keys.push_back({rest.substr(0, k), trim(rest.substr(k + 1))});
+        } else if (word == "HELP" || word == "KEY") {
+            // Older pages saved on the box can still have these lines.
+            continue;
         } else if (word == "SEE") {
             for (auto& s : words(upper(rest))) out.see.push_back(s);
         } else if (word == "BEGIN_TEXT" || word == "BEGIN_EXAMPLE") {
@@ -201,6 +197,34 @@ std::optional<Library::Entry> Library::get(const std::string& id) const {
     for (auto& e : list())
         if (e.p.id == upper(id)) return e;
     return std::nullopt;
+}
+
+bool Library::select_ste(Page& page, bool& stale, const Digest& sha256) const {
+    stale = false;
+    if (page.written.empty()) return false;  // Generated form or type.
+    std::string text;
+    if (!dir_.empty()) text = read_file(fs::path(dir_) / "ste" / (page.id + ".page"));
+    if (text.empty()) {
+        for (const auto& [id, body] : builtin_texts(true))
+            if (id == page.id) {
+                text = body;
+                break;
+            }
+    }
+    if (text.empty()) return false;
+    // The digest is a comment so the ordinary page parser can read both sets.
+    if (!sha256 || text.rfind("; EN_SHA256 " + sha256(page.written) + "\n", 0) != 0) {
+        stale = true;
+        return false;
+    }
+    Page translated;
+    if (!parse(text, translated, nullptr) || translated.id != page.id) return false;
+    // The card gives the words. What a page answers and links to is English.
+    page.title = translated.title;
+    page.help = translated.help;
+    page.text = translated.text;
+    page.example = translated.example;
+    return true;
 }
 
 bool Library::put(const std::string& text, std::string* result, std::string* id, std::string* error) {
@@ -285,18 +309,6 @@ std::vector<std::string> lines_of(const Page& p, bool training) {
     L.push_back(std::string(std::min(p.title.size(), kWidth), '='));
     L.push_back("");
     for (auto& l : wrap(p.text)) L.push_back(l);
-    if (!p.keys.empty()) {
-        L.push_back("");
-        L.push_back("Keys:");
-        size_t w = 0;
-        for (auto& k : p.keys) w = std::max(w, k.key.size());
-        for (auto& k : p.keys) {
-            std::string head = "  " + k.key + std::string(w - k.key.size() + 2, ' ');
-            auto body = wrap(k.what, kWidth - head.size());
-            for (size_t i = 0; i < body.size(); ++i)
-                L.push_back((i == 0 ? head : std::string(head.size(), ' ')) + body[i]);
-        }
-    }
     if (!p.example.empty()) {
         L.push_back("");
         L.push_back("Example:");
@@ -316,9 +328,7 @@ void write_page(JsonWriter& w, const Page& p, const std::string& origin, bool tr
     w.begin_array("screens");
     for (auto& s : p.screens) w.field("", s);
     w.end_array();
-    w.begin_array("keys");
-    for (auto& k : p.keys) w.begin_object().field("key", k.key).field("what", k.what).end_object();
-    w.end_array();
+    w.begin_array("keys").end_array();  // Keep the reply shape for older clients.
     w.field("text", p.text).field("example", p.example);
     w.begin_array("see");
     for (auto& s : p.see) w.field("", s);
@@ -370,11 +380,34 @@ std::vector<Step> setup_steps(bool call_set) {
 std::optional<std::string> handle(const Context& ctx, const std::string& cmd, std::map<std::string, std::string>& req) {
     if (cmd.rfind("guide_", 0) != 0) return std::nullopt;
 
+    // The language asked for. It never changes which page answers, and the
+    // page calls take none: they work on the English page.
+    bool ste = false;
+    if (cmd == "guide_list" || cmd == "guide_get" || cmd == "guide_help" || cmd == "guide_start") {
+        auto it = req.find("language");
+        if (it != req.end()) {
+            if (it->second != "en" && it->second != "ste") return error_reply("language is en or ste");
+            ste = it->second == "ste";
+        } else {
+            const size_t colon = ctx.profile.find(':');
+            ste = colon != std::string::npos && ctx.profile.substr(colon + 1) == "ste";
+        }
+    }
+    // Puts a served page into the language asked for, and writes the three
+    // members of v1/guide.md that say what was served.
+    auto localize = [&](JsonWriter& w, Page& page) {
+        bool stale = false;
+        const bool translated = ste && ctx.pages && ctx.pages->select_ste(page, stale, ctx.sha256);
+        w.field("language", std::string(translated ? "ste" : "en")).field("fallback", ste && !translated).field("stale", stale);
+    };
+
     if (cmd == "guide_list") {
         JsonWriter w;
         w.begin_object().field("ok", true).field("training", ctx.training).begin_array("pages");
-        auto entry = [&](const Page& p, const std::string& origin) {
-            w.begin_object().field("id", p.id).field("title", p.title).field("kind", p.kind).field("origin", origin);
+        auto entry = [&](Page p, const std::string& origin) {
+            w.begin_object();
+            localize(w, p);
+            w.field("id", p.id).field("title", p.title).field("kind", p.kind).field("origin", origin);
             w.begin_array("screens");
             for (auto& s : p.screens) w.field("", s);
             w.end_array().end_object();
@@ -427,6 +460,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
             auto main = find(ctx, "MAIN");
             w.begin_object().field("ok", true).field("found", false).field("asked", asked).field("training", ctx.training);
             if (main) {
+                localize(w, *main);
                 w.begin_object("page");
                 write_page(w, *main, "built in", ctx.training);
                 w.end_object();
@@ -434,6 +468,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
             return w.end_object().str();
         }
         w.begin_object().field("ok", true).field("found", true).field("asked", asked).field("training", ctx.training);
+        localize(w, *p);
         w.begin_object("page");
         write_page(w, *p, origin, ctx.training);
         w.end_object();
@@ -472,6 +507,7 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
         if (next >= 0) w.field("next", steps[next].id).field("next_title", steps[next].title).field("next_screen", steps[next].screen);
         else w.field("next", std::string()).field("next_title", std::string("Every step is done"));
         if (auto p = find(ctx, "START")) {
+            localize(w, *p);
             w.begin_object("page");
             write_page(w, *p, "built in", ctx.training);
             w.end_object();

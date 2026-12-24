@@ -276,5 +276,9 @@ std::optional<std::string> handle(AleHost& core, const std::string& cmd, std::ma
 // and the scanner reads them live, so practice never changes them.
 std::string identity_check(AleHost& core, std::map<std::string, std::string>& req);
 
+// SHA-256 in lower-case hex, for a module that may not include sha256.h (the
+// guide, to check an STE card against a page changed on the box).
+std::string digest_hex(const std::string& bytes);
+
 }  // namespace sv
 }  // namespace pna
