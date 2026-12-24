@@ -102,6 +102,7 @@ jobs:
           git -C contracts checkout -q $DIGESTS
           git -C web checkout -q 8cdb4cd8e98663002fea6f7550c4dcc844696526
           echo 'Web: the Web branch feat/guide-port-12, as pushed under verify/guide-port-12'
+          (cd web && node scripts/core-api.mjs gen && git status --short)  # in the runner only
           for r in apps web contracts; do echo "$r $(git -C $r log --oneline -1)"; done
           python3 -m pip install -q --break-system-packages 'jsonschema>=4,<5'
           (cd contracts && python3 -B -m unittest discover 2>&1 | tail -4)
