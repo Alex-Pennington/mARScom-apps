@@ -2,8 +2,6 @@
 
 #include "frequency_text.h"
 #include "json.h"
-#include "settings.h"
-#include "sha256.h"
 
 #include <algorithm>
 #include <cctype>
@@ -201,7 +199,7 @@ std::optional<Library::Entry> Library::get(const std::string& id) const {
     return std::nullopt;
 }
 
-bool Library::select_ste(Page& page, bool& stale) const {
+bool Library::select_ste(Page& page, bool& stale, const Digest& sha256) const {
     stale = false;
     if (page.written.empty()) return false;  // Generated form or type.
     std::string text;
@@ -215,16 +213,17 @@ bool Library::select_ste(Page& page, bool& stale) const {
     }
     if (text.empty()) return false;
     // The digest is a comment so the ordinary page parser can read both sets.
-    if (text.rfind("; EN_SHA256 " + sha256_hex(page.written) + "\n", 0) != 0) {
+    if (!sha256 || text.rfind("; EN_SHA256 " + sha256(page.written) + "\n", 0) != 0) {
         stale = true;
         return false;
     }
     Page translated;
-    if (!parse(text, translated, nullptr) || translated.id != page.id || translated.kind != page.kind ||
-        translated.screens != page.screens || translated.see != page.see ||
-        translated.example.empty() != page.example.empty())
-        return false;
-    page = std::move(translated);
+    if (!parse(text, translated, nullptr) || translated.id != page.id) return false;
+    // The card gives the words. What a page answers and links to is English.
+    page.title = translated.title;
+    page.help = translated.help;
+    page.text = translated.text;
+    page.example = translated.example;
     return true;
 }
 
@@ -381,18 +380,25 @@ std::vector<Step> setup_steps(bool call_set) {
 std::optional<std::string> handle(const Context& ctx, const std::string& cmd, std::map<std::string, std::string>& req) {
     if (cmd.rfind("guide_", 0) != 0) return std::nullopt;
 
-    // An explicit client language takes precedence over the screen profile.
-    const auto language = req.count("language") ? req.at("language") : req["lang"];
-    const bool ste = language.empty() ? settings::value("screen-profile") == "new:ste" : upper(language) == "STE";
+    // The language asked for. It never changes which page answers, and the
+    // page calls take none: they work on the English page.
+    bool ste = false;
+    if (cmd == "guide_list" || cmd == "guide_get" || cmd == "guide_help" || cmd == "guide_start") {
+        auto it = req.find("language");
+        if (it != req.end()) {
+            if (it->second != "en" && it->second != "ste") return error_reply("language is en or ste");
+            ste = it->second == "ste";
+        } else {
+            const size_t colon = ctx.profile.find(':');
+            ste = colon != std::string::npos && ctx.profile.substr(colon + 1) == "ste";
+        }
+    }
+    // Puts a served page into the language asked for, and writes the three
+    // members of v1/guide.md that say what was served.
     auto localize = [&](JsonWriter& w, Page& page) {
         bool stale = false;
-        bool translated = ste && ctx.pages && ctx.pages->select_ste(page, stale);
-        w.field("language", std::string(translated ? "ste" : "en"));
-        if (ste) w.field("fallback", !translated).field("stale", stale);
-    };
-    auto render = [&](JsonWriter& w, Page& page, const std::string& origin) {
-        localize(w, page);
-        write_page(w, page, origin, ctx.training);
+        const bool translated = ste && ctx.pages && ctx.pages->select_ste(page, stale, ctx.sha256);
+        w.field("language", std::string(translated ? "ste" : "en")).field("fallback", ste && !translated).field("stale", stale);
     };
 
     if (cmd == "guide_list") {
@@ -454,21 +460,23 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
             auto main = find(ctx, "MAIN");
             w.begin_object().field("ok", true).field("found", false).field("asked", asked).field("training", ctx.training);
             if (main) {
+                localize(w, *main);
                 w.begin_object("page");
-                render(w, *main, "built in");
+                write_page(w, *main, "built in", ctx.training);
                 w.end_object();
             }
             return w.end_object().str();
         }
         w.begin_object().field("ok", true).field("found", true).field("asked", asked).field("training", ctx.training);
+        localize(w, *p);
         w.begin_object("page");
-        render(w, *p, origin);
+        write_page(w, *p, origin, ctx.training);
         w.end_object();
         // On the compose screen, the page for the message type being written.
         if (cmd == "guide_help" && !req["type"].empty())
             if (auto t = find(ctx, "TYPE-" + upper(req["type"]))) {
                 w.begin_object("type");
-                render(w, *t, "built in");
+                write_page(w, *t, "built in", ctx.training);
                 w.end_object();
             }
         return w.end_object().str();
@@ -499,8 +507,9 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
         if (next >= 0) w.field("next", steps[next].id).field("next_title", steps[next].title).field("next_screen", steps[next].screen);
         else w.field("next", std::string()).field("next_title", std::string("Every step is done"));
         if (auto p = find(ctx, "START")) {
+            localize(w, *p);
             w.begin_object("page");
-            render(w, *p, "built in");
+            write_page(w, *p, "built in", ctx.training);
             w.end_object();
         }
         return w.end_object().str();

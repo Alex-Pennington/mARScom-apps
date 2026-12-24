@@ -3874,5 +3874,7 @@ std::optional<std::string> handle(AleHost& core, const std::string& cmd, std::ma
     return std::nullopt;
 }
 
+std::string digest_hex(const std::string& bytes) { return sha256_hex(bytes); }
+
 }  // namespace sv
 }  // namespace pna

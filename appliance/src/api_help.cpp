@@ -127,6 +127,8 @@ std::optional<std::string> handle_help(AleHost& host, const std::string& cmd, st
     guide::Context ctx;
     ctx.pages = &pages;
     ctx.training = training;
+    ctx.profile = settings::value("screen-profile");
+    ctx.sha256 = sv::digest_hex;
     const bool call_set = !host.station().empty();
     ctx.steps = [call_set] { return guide::setup_steps(call_set); };
     return guide::handle(ctx, cmd, req);

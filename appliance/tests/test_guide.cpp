@@ -516,6 +516,7 @@ static void check_language(const fs::path& dir) {
     guide::Library pages(dir.string());
     guide::Context ctx;
     ctx.pages = &pages;
+    ctx.sha256 = sha256_hex;
     const std::string header = "PAGE SAMPLE\nTITLE Sample\nSCREENS SAMPLE\nBEGIN_TEXT\n";
     const std::string english = header + "Original.\nEND\n";
     CHECK(pages.put(english, nullptr, nullptr, nullptr));
@@ -524,14 +525,14 @@ static void check_language(const fs::path& dir) {
         return parsed(guide::handle(ctx, cmd, req).value());
     };
     auto r = request("guide_get");
-    CHECK(str(sub(r, "page"), "language") == "en" && yes(sub(r, "page"), "fallback"));
-    CHECK(str(sub(r, "page"), "text") == "Original." && !yes(sub(r, "page"), "stale"));
+    CHECK(str(r, "language") == "en" && yes(r, "fallback"));
+    CHECK(str(sub(r, "page"), "text") == "Original." && !yes(r, "stale"));
 
     std::ofstream(dir / "ste" / "SAMPLE.page") << "; EN_SHA256 " << sha256_hex(english) << "\n"
                                                << header << "Simplified.\nEND\n";
     for (auto cmd : {"guide_get", "guide_help"}) {
         r = request(cmd);
-        CHECK(str(sub(r, "page"), "language") == "ste" && !yes(sub(r, "page"), "fallback"));
+        CHECK(str(r, "language") == "ste" && !yes(r, "fallback"));
         CHECK(str(sub(r, "page"), "text") == "Simplified.");
     }
     CHECK(pages.put(header + "Updated.\nEND\n", nullptr, nullptr, nullptr));
@@ -541,7 +542,7 @@ static void check_language(const fs::path& dir) {
         if (yes(page, "stale")) stale.push_back(str(page, "id"));
     CHECK(stale == std::vector<std::string>{"SAMPLE"});
     r = request("guide_get");
-    CHECK(str(sub(r, "page"), "language") == "en" && str(sub(r, "page"), "text") == "Updated.");
+    CHECK(str(r, "language") == "en" && str(sub(r, "page"), "text") == "Updated.");
 }
 
 int main() {

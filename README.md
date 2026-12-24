@@ -6,7 +6,7 @@ The [Phase 9 verifier](https://github.com/Alex-Pennington/mARScom/blob/main/veri
 
 ## Build the appliance
 
-Check out [Network 666586f](https://github.com/Alex-Pennington/mARScom-network/tree/666586fe42e57ff54a366a5343c86ec6de0ab712) and [Contracts 498c525](https://github.com/Alex-Pennington/mARScom-contracts/tree/498c5256d43d988aa976c94b81f7e1b0a1f2ba42) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
+Check out [Network 666586f](https://github.com/Alex-Pennington/mARScom-network/tree/666586fe42e57ff54a366a5343c86ec6de0ab712) and [Contracts 53e5229](https://github.com/Alex-Pennington/mARScom-contracts/tree/53e5229) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
 
 ```sh
 python3 -B assemble.py ../mARScom-network ../mARScom-contracts ../apps-source
@@ -15,7 +15,7 @@ cmake --build ../apps-build -j4
 ctest --test-dir ../apps-build -j2 --output-on-failure
 ```
 
-This creates a complete appliance source tree from the three children. Edit source here and regenerate in a fresh directory. The 47 [operator pages](guide) and the [form library](appliance/forms) are embedded during the build. The applications include appliance-core, appliance-cli, pna-keymaster and pna-cipher-check.
+This creates a complete appliance source tree from the three children. Edit source here and regenerate in a fresh directory. The 47 [operator pages](guide), their STE cards in `guide/ste/` when there are any, and the [form library](appliance/forms) are embedded during the build. The applications include appliance-core, appliance-cli, pna-keymaster and pna-cipher-check.
 
 ## Ownership and checks
 

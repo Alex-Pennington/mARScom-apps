@@ -59,6 +59,10 @@ bool parse(const std::string& text, Page& out, std::string* error);
 // The pages built into this program (guide/*.page in the source tree).
 const std::vector<std::pair<std::string, std::string>>& builtin_texts(bool ste = false);
 
+// SHA-256 of bytes in lower-case hex. The guide links no digest of its own:
+// the station passes one in.
+using Digest = std::function<std::string(const std::string&)>;
+
 // The built-in pages, overlaid by pages kept in `dir` (changed on the box).
 class Library {
 public:
@@ -70,9 +74,10 @@ public:
     };
     std::vector<Entry> list() const;
     std::optional<Entry> get(const std::string& id) const;
-    // Select guide/ste/<ID>.page only if EN_SHA256 matches the effective
-    // English page. A stale translation could hide a local caution.
-    bool select_ste(Page& page, bool& stale) const;
+    // Lays guide/ste/<ID>.page over the English page only if EN_SHA256 matches
+    // the effective English page. A stale translation could hide a local
+    // caution. False when the page stays English; stale when the mark differs.
+    bool select_ste(Page& page, bool& stale, const Digest& sha256) const;
     // Checks and keeps a page. result: added, replaced or same.
     bool put(const std::string& text, std::string* result, std::string* id, std::string* error);
     // Back to the built-in. False when there was no local copy.
@@ -115,6 +120,10 @@ struct Context {
     // The walkthrough's steps, done or not.
     std::function<std::vector<Step>()> steps;
     bool training = false;  // say so on every page
+    // The screen-profile setting ("new:ste"). The part after the colon is the
+    // language of a request that names none.
+    std::string profile;
+    Digest sha256;  // for the STE cards' marks
 };
 
 // Handles guide_list, guide_get, guide_help, guide_start, guide_page_get,
