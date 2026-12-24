@@ -12,8 +12,10 @@ what was sent. The new screens add the waveform that decoded it, the channel
 label it was heard on and its size. Open it to see the available reception
 details.
 
-States: NEW (not opened), READ, QSL (receipt sent), PROC (processed),
-DISC (discarded), DELIV (delivered on to its addressee).
+States: NEW (not opened), READ, QSL (marked here, or receipted by a
+station), PROC (processed), DISC (discarded). A row can show Next hop
+receipted (the next station sent a receipt) or Queued for forwarding (the
+message waits to go on) instead.
 
 Higher precedence comes first within a day: FLASH (Z), IMMEDIATE (O),
 PRIORITY (P), ROUTINE (R). Each has a time to handle it in; a message
@@ -21,7 +23,7 @@ past its time shows in the status strip.
 END
 BEGIN_EXAMPLE
 A PRIORITY message from NCS-A arrives at 1412Z. It shows at the top as
-NEW. Enter opens it; k sends the QSL and the state becomes QSL. When you
-have done what it asks, x marks it processed and it leaves the default
-view (P shows it again).
+NEW. Enter opens it; k marks it QSL and sends nothing; K sends the
+receipt, after your y. When you have done what it asks, x marks it
+processed and it leaves the default view (P shows it again).
 END

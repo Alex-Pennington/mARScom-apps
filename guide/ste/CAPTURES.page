@@ -1,4 +1,4 @@
-; EN_SHA256 0b4eb210ac4a2157cb405e92a27bd778aabbd28fe4c300e113ca66f95438a71e
+; EN_SHA256 6cb1b59351d29ce899551422bc3a7ab0bed93bcf13e1647e56f413c01889c708
 PAGE CAPTURES
 TITLE Recordings
 KIND screen
@@ -10,8 +10,8 @@ duration, channel and reason for the recording. A call, a data burst, a
 scheduled net or your command can start a recording. The entry shows if a
 modem decoded data.
 
-An open recording is still in progress. The In Box shows UNVERIFIED for
-messages that a modem decoded from recordings. These messages passed the
+An open recording is still in progress. The In Box shows "no content check"
+for messages that a modem decoded from recordings. These messages passed the
 modem quality check. No comparison with the original transmission occurred.
 
 The station keeps recordings in its data store. Select a closed recording.

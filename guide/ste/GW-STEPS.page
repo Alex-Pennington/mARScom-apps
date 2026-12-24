@@ -1,4 +1,4 @@
-; EN_SHA256 b669cce706123cd74ba58012f16db4f050cdd385a0fc864e36e8b8b0601390f9
+; EN_SHA256 c99f76b231375dbe7c63a37ee0042d0f014c05df16686f4e1759ccc987669c61
 ; gale-web: the station's steps (bench, dummy load, PTT line, first on air).
 PAGE GW-STEPS
 TITLE Station steps
@@ -6,8 +6,10 @@ KIND screen
 SCREENS GW-STEPS STEPS
 SEE GW-CHANNELS RADIO EMCON
 BEGIN_TEXT
-A new transmitter has four steps. Do the steps in the sequence below. The
-screen shows the status from the station controller for each step. It shows
+A new transmitter has four steps. Do the steps in the sequence below. This
+screen shows the dummy load, first on air and ALE answer. Do the bench and
+PTT line steps on the engineering station. The screen shows the status from
+the station controller for each step. It shows
 completion, the reason for an incomplete step, the age and the next step.
 For a step on hold, it shows the service, channel and time left in seconds.
 No screen shows a frequency or a call.
@@ -25,21 +27,25 @@ radio to transmit and back.
 4. First on air. Type ON AIR. The radio transmits on air for the first
 time.
 
+ALE answer. Type ALE ANSWER. The station can then answer ALE calls.
+
 CAUTION
 Bench and First on air key the radio on the service and channel on the
 screen. The controller claims and tunes the radio for these steps. You get
-the result when transmission stops. The other two steps do not key the
-radio. Under EMCON, no step keys the radio.
+the result when transmission stops. The other steps do not key the radio.
+Under EMCON, no step keys the radio, and the station does not give
+permission for ALE answers.
 
 If the answer is incorrect, the controller rejects it. It does not key the
 radio or write data. Open the step again. If you exit the screen or answer
 No, the controller cancels the step and releases the radio.
 
-The dummy load step applies to one bench session for a maximum of one hour.
-It applies only on the same day. Repeat the step to renew it.
+The dummy load step stays valid until you clear it or the antenna setup
+changes. Time does not end it.
 
 No schedule or automatic mode can do a step. If the radio keys itself
-without a keying service, the screen gives a reason for each step. The
-station does no steps in this condition. Training permits no steps because
+without a keying service, you can still do the dummy load step. You can
+also do ALE answer if the station supports it. The screen gives the reason
+why each other step does not apply. Training permits no steps because
 the radio belongs to the real station.
 END

@@ -1,4 +1,4 @@
-; EN_SHA256 a7564b674d714765cfe0b2e8c803230214fb06fc5b7399ed8cf19db06151f8c3
+; EN_SHA256 5086d678f38e5c3543b3b7c50c1c908c9ec23f4321e3fb30849d00f8d9b945ac
 ; gale-web: the channel plan, by label, beside the channel table of record.
 PAGE GW-CHANNELS
 TITLE Channels
@@ -22,8 +22,8 @@ If the unit cannot accept a label as a designator, the row stays "not
 loaded".
 
 The line above the list gives the time of the last table read. If the table
-does not show, the line gives the reason. There is no table of record or
-the controller did not answer.
+does not show, the line gives the reason. For example, there is no table of
+record, or the controller does not answer.
 
 Press r to reload. The controller reads the table again. The unit updates
 its labels. If the table gives a different service for a channel, the unit
@@ -40,9 +40,8 @@ A channel in the table keeps the service in the table. You cannot remove
 the channel manually. It leaves with the table. You can change its label,
 use and tuner ports here.
 
-Nets, schedules and the tuner use channel labels. When you use the tuner to
-select a channel, nets on that channel accept check-ins from stations the
-radio hears there.
+Nets, schedules and the tuner use channel labels. Nets on a channel accept
+check-ins from stations that the radio hears on that channel.
 
 The channel plan on this unit supplies the labels. For a channel without a
 label, the screen shows the scan plan position. For example, W1C2 means

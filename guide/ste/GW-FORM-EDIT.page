@@ -1,4 +1,4 @@
-; EN_SHA256 816febe6f9ae62b5181c9fdcb8fc164f0fde74a0a16784c10139a3666a59f051
+; EN_SHA256 e09824e4174cefdc084f23a1ce9a20c85233a4f0e0cc9693f97b67e521dbc675
 PAGE GW-FORM-EDIT
 TITLE Fill in a form
 KIND screen
@@ -6,8 +6,8 @@ SCREENS GW-FORM-EDIT FORM-EDIT
 SEE FORMS CONFIRM MSG-OUTBOX
 BEGIN_TEXT
 Complete each required field. Enter a block of text in the box on the form.
-When you exit a field, check for errors beside it. Press ? for help with
-the form.
+When you exit a field, check for errors beside it. Press F1 for help
+with the form.
 
 If the form queues traffic, check the service below the fields. If the form
 requests a service, select one.

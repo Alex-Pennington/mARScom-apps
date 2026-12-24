@@ -16,7 +16,8 @@ accept the keymaster. No bundle, handout or message can select a keymaster
 for you.
 
 "In use now" lists the keys that the station uses to send traffic now.
-"Keys held" lists all keys on the station. The station does not send with a
+"Keys held" lists all keys on the station, in use or not. The station does
+not send with a
 key that appears only in "Keys held".
 
 Press L to load a tape. The station adds the keys to "Keys held". A key

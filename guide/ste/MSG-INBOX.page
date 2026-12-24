@@ -1,4 +1,4 @@
-; EN_SHA256 2fed97740770defd28602b04607c39ea3e2a16cec3bab69e7b2e1dbe8bc57aea
+; EN_SHA256 b4ee0330df6f89e7aa0b2abb883f23cf1d8dbd4a8829ee6273e10106aab0287b
 PAGE MSG-INBOX
 TITLE In Box
 KIND screen
@@ -16,10 +16,12 @@ reception details.
 Message states
   NEW     You have not opened the message.
   READ    You have read the message.
-  QSL     The station sent a receipt.
+  QSL     You marked it, or a station sent a receipt.
   PROC    Processed
   DISC    Discarded
-  DELIV   Delivered to the addressee
+
+A row can show Next hop receipted instead. The next station sent a receipt.
+A row can show Queued for forwarding instead. The message waits to go on.
 
 Within each day, messages appear in order of precedence, highest first. The
 order is FLASH (Z), IMMEDIATE (O), PRIORITY (P), ROUTINE (R). Each
@@ -28,8 +30,8 @@ past this limit.
 END
 BEGIN_EXAMPLE
 A PRIORITY message from NCS-A arrives at 1412Z. It appears at the top as
-NEW. Press Enter to open it. Press k to send the QSL. The state changes to
-QSL.
+NEW. Press Enter to open it. Press k to mark it as QSL. This sends nothing.
+To send the receipt, press K, then y.
 
 Complete the requested action. Press x to mark the message as processed.
 The default view no longer shows it. Press P to see it again.

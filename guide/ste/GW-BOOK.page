@@ -1,4 +1,4 @@
-; EN_SHA256 404cce03e628f01dd6b0ffbee39ef35740e69356ca879c69a7d4071d3f5f6281
+; EN_SHA256 d8e8150a2aeb055efb138aad89116419a52f24f5f42717641fc5f975d8ea3bcb
 ; gale-web: the station book.
 PAGE GW-BOOK
 TITLE Station book
@@ -17,6 +17,6 @@ The station rejects a send to an entry of a different service. It also
 rejects a send to a collective with such an entry. The station gives the
 reason. It never sends the message to a different destination.
 
-You can export the book to a file and import it again. The file includes
+You can show the book as CSV text and import CSV text. The text includes
 the service for each entry.
 END

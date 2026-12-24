@@ -16,9 +16,11 @@ The answer comes from a help agent. It reads the station's program code and
 these guide pages. It only answers. It never operates the station: it sends
 nothing, keys nothing and changes nothing.
 
-What it sees: the screen's interface text (titles, labels, key hints) and
-the ids of its parts. It never sees message text, keys, recordings,
-frequencies or calls.
+What it sees: your question as you type it; the station's unit name,
+software version, screen language, services, radios, EMCON and present
+faults; the screen's interface text (titles, labels, key hints) and the
+ids of its parts. It takes no message text, keys, recordings, frequencies
+or calls from the screen. Do not type them in a question.
 
 If your question is unclear, the answer offers numbered choices. Press 1 to
 9 to pick one. Or type a new question. Enter, outside the box, goes back to

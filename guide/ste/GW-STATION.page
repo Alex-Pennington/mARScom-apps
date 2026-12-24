@@ -16,5 +16,6 @@ station answers for each such service here. Each service keeps its calls in
 a separate file. Services never share calls.
 
 Practice (training) checks the calls you enter. It never changes them. The
-calls belong to the entire unit.
+calls belong to the entire unit. They do not belong to the practice
+station.
 END

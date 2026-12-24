@@ -9,8 +9,8 @@ recorded (a call, a data burst, a scheduled net, or your order), on which
 channel, and whether a modem decoded anything in it.
 
 A recording still being written shows as open. Decoded messages from
-these recordings go to the In Box, marked UNVERIFIED: the modem's quality
-check passed, but nothing has compared them with what was sent.
+these recordings go to the In Box, marked no content check: the modem's
+quality check passed, but nothing has compared them with what was sent.
 
 Recordings are kept on the box's data store. Select a recording and
 press A to play it through the kiosk's audio output.

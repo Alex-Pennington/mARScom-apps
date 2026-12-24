@@ -1,4 +1,4 @@
-; EN_SHA256 25265090c235c48ab6a1d24351d80453cbb30b796701008eeb04f4e2267c96aa
+; EN_SHA256 f5d37d1745de65a9da4f19347b590a14b0add393b88523d44b63c86866c9011b
 PAGE TRAINING
 TITLE Training mode
 KIND topic
@@ -7,21 +7,23 @@ SEE START MSG-INBOX MSG-COMPOSE
 BEGIN_TEXT
 Training uses a practice copy of the station. Its separate store contains
 sample traffic for your call. The messages use the ACP format with
-fictitious calls and routing indicators. You can read, write, reply to and
-send messages. You can see the results.
+fictitious calls and routing indicators. You can read and write messages.
+In Practice traffic, the screen rejects each send and each resend.
 
-During training, line 2 of each screen shows TRAINING. Nothing goes on the
-air. A practice station inside the unit, TRAIN-NCS, receives your messages.
-It acknowledges them as a real station does.
+During training, line 2 of each screen shows TRAINING. Nothing that you do
+in training goes on the air.
+
+CAUTION
+The real station continues to operate. It can still transmit with
+permissions that you gave. In training, EMCON and F11 apply only to the
+practice copy. To stop transmissions from the real station, set training to off first.
 
 Training does not change your real traffic. The real station continues to
 receive traffic. The screen shows the real scanner. The training screen
 counts real traffic that still waits. This count includes messages that
 the station has written but has not yet keyed.
 
-Training uses only practice keys. It never uses your real tapes or cards. A
-retransmission goes only to the practice station. It never reaches the
-radio or changes the real store.
+Training uses only practice keys. It never uses your real tapes or cards.
 
 If another screen on this unit changes the training mode, the station skips
 your next action. Check the screen for the store now in use. Then repeat
@@ -38,7 +40,6 @@ TRAIN-NCS sends three messages. One welcomes you. One requests a check-in.
 TRAIN-NCS enciphers the third with a practice key that the station already
 has.
 
-To answer the check-in request, write a message to TRAIN-NCS. Send the
-message. TRAIN-NCS acknowledges it. The Out Box shows the acknowledgement.
-The station did not key a radio.
+For the check-in request, write an answer to TRAIN-NCS. The screen rejects
+the send. The station did not key a radio.
 END

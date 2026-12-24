@@ -1,4 +1,4 @@
-; EN_SHA256 f3d29820e8d6f0a0ac62522334fa412730d23839aa424d99c6ebc547698ba293
+; EN_SHA256 eced0f283557278ad42ff585407a0ba648d7c668b22d5bd4a2d73aed3dc64a39
 PAGE MSG-SENDING
 TITLE How the station sends a message
 KIND topic
@@ -9,15 +9,20 @@ controller reports "keyed". Only "keyed" changes the message to "sent".
 
 When you answer y, the core transfers the message to the controller through
 the station link. The controller selects the channel, claims the radio and
-keys the burst. It returns one of two results.
+keys the burst. It returns one of three results.
 
 keyed
 The burst went on the air. The message changes to "sent" and waits for
+acknowledgement. A message to all stations, or in plain text, gets no
 acknowledgement.
 
 refused
 The controller did not key the radio. The message shows as failed with the
 reason from the controller.
+
+unknown
+The controller does not say if it keyed the radio. The message shows as
+failed. The radio possibly sent it. Read the log first.
 
 CAUTION
 After you answer y, the controller has the message until it returns a
@@ -39,6 +44,6 @@ controller gives the core this limit when it accepts the connection. The
 limit is not always 2048 bytes. The core never divides a message on this
 link.
 
-While EMCON is on, all messages stay "written". Nothing goes on the air.
-Set EMCON to off to release the queue.
+While EMCON is on, the controller gets no message. After you set EMCON to
+off, answer y for each message.
 END

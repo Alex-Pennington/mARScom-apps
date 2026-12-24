@@ -1,4 +1,4 @@
-; EN_SHA256 4154fe574f8d16a7b027327e60ac2e4f64a6a66748f4da58bf9cf4a7f9257aad
+; EN_SHA256 87d15c8d3ea2ce79259de9e9c97700c03bbfdb6d1bfedc561684618b1676d2a5
 PAGE EMCON
 TITLE EMCON: radio silence
 KIND topic
@@ -9,7 +9,15 @@ EMCON stops all transmissions from this station. The station keeps all
 messages. Queued messages stay in the queue. Held messages stay on hold.
 Reception continues as usual.
 
-While EMCON is on, the station rejects all requests to send immediately.
-When you set EMCON to off, the station sends queued messages in precedence
-order.
+While EMCON is on, messages wait in the queue. The station rejects calls,
+tunes and immediate resends. It also rejects the ALE answer step and each
+station step that keys the radio. After you set EMCON to off, answer y for
+each message. Give each automatic permission again.
+
+F11 sets EMCON to on immediately. F11 asks for confirmation before it sets
+EMCON to off.
+
+CAUTION
+In training, EMCON and F11 apply only to the practice copy. They do not
+stop transmissions from the real station. Set training to off first.
 END

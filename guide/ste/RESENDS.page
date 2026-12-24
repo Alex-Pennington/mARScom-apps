@@ -1,4 +1,4 @@
-; EN_SHA256 ad1a70ab7f3fd887a5efccfe4e5a232e96b2df8db1a00f6f13ac8c29733e1bb7
+; EN_SHA256 58171c44bc3dc5ef0a273b8d027c58563350720acbc940cfda0ddeb1a923fd3e
 PAGE RESENDS
 TITLE Resends: missing parts other stations asked for
 KIND screen
@@ -11,7 +11,9 @@ PARTS_ASK to request missing parts by number. Each row shows one request.
 The station combines requests. If several members need the same part, the
 station sends it once to the entire net. If only one member needs a part,
 the station sends it to that member. One transmission can answer many
-requests. After transmission, each row for those parts shows SENT.
+requests. After the station puts the part in the Out Box, each row for
+those parts shows SENT. SENT shows that the part is in the Out Box.
+It does not show a transmission.
 
 WAIT means the station can send now. HELD-EMCON waits for the end of EMCON.
 HELD-NET waits for the next net slot. Repeat requests can go with the other

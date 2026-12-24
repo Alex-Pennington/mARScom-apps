@@ -24,7 +24,9 @@ Subject; you write the text. Nothing goes out until you send it there.
 
 t adds your own tag to it, a note only this station sees.
 
-a is the only key on this screen that transmits. It names the route and
-asks first. If the route is over the air, sending it on keys the radio.
-While EMCON is on, nothing goes out.
+a and K are the only keys on this screen that transmit. Each names the
+route and asks first; the default answer is No. a sends the message on.
+K marks a received message QSL and queues the receipt to its sender. If
+the route is over the air, sending keys the radio. While EMCON is on,
+nothing goes out.
 END

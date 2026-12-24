@@ -32,9 +32,8 @@ A channel of the table of record keeps the table's service, and is not
 removed by hand: it leaves with the table. Its label, use and tuner
 ports can still be changed here.
 
-A channel's label is what a net, a schedule and the tuner go by. When the
-radio is set to a channel through the tuner, nets that name that channel
-take check-ins from stations heard on it.
+A channel's label is what a net, a schedule and the tuner go by. Nets that
+name a channel take check-ins from stations heard on it.
 
 Labels come from the channel plan loaded on this box. A channel with no
 label is shown by its place in the scan plan, as W1C2 (window 1, channel

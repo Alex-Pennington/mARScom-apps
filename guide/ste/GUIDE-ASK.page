@@ -1,4 +1,4 @@
-; EN_SHA256 75beb67732a9f2f023e2bb350c48fe11bf5335320aa1a3694a76048096d7777a
+; EN_SHA256 45c2722dc1bcce61a1ffe30870db0111bbb60b828ff37ea3590f69bc8a6e016e
 PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
@@ -15,8 +15,12 @@ A help agent reads the station program code and the guide pages to answer
 you. It never operates the station. It sends nothing, keys nothing and
 changes nothing.
 
-The agent sees screen titles, labels, key hints and the IDs of screen
-parts. It never sees message text, keys, recordings, frequencies or calls.
+The agent sees the text of your question. It sees the unit name,
+software version, screen language, services, radios, EMCON state and
+current faults of the station. It sees the screen titles, labels, key hints
+and the IDs of screen parts. It does not take message text, keys,
+recordings, frequencies or calls from the screen. Do not type this data in
+a question.
 
 If your question is unclear, the answer gives numbered options. Press a
 number from 1 to 9 to select an option. You can also type a new question.

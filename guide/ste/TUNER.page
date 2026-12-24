@@ -1,4 +1,4 @@
-; EN_SHA256 53f3cca83f2ddb69203352b08e28f6810aac0bed5f5f8c2033e568ec03f4ac67
+; EN_SHA256 24acd0315246330b07aeac99605d9fa962d3c2a2635c9ad15feef1f9aedcfa65
 PAGE TUNER
 TITLE The antenna tuner
 KIND topic
@@ -19,24 +19,24 @@ for that channel.
 Before each transmission, the tuner selects the TX port with RF off. The
 radio keys only after the tuner confirms the TX port. After transmission,
 the tuner waits until the radio stops keying and the keying program stops.
-Then it returns to the RX port. If the switch fails, the receiver can stay
-on the TX antenna. The log reports this condition.
+Then it returns to the RX port. If the tuner cannot return to the RX port,
+the receiver can stay on the TX antenna. The log reports this condition.
 
 CAUTION
-A tune transmits a steady carrier of 25 W or less on the TX port. The tuner
-tunes the antenna and stores the result in the channel memory. The unit
-limits power to 25 W. The tuner rejects higher power. You must answer Y for
-each tune.
-
-A tune is a transmission. The station currently restricts transmission to
-recorded files. It rejects a tune while this restriction applies. EMCON
-also prevents a tune.
+A tune is a transmission. This screen cannot tune a real tuner. It rejects
+each tune. Do a tune only as an engineering step. That step uses a steady
+carrier of 25 W or less into the dummy load. EMCON also prevents a tune from
+this screen.
 
 Only CAT or the radio PTT line can key the radio. The station never uses
 VOX.
 
-Without a tuner connection, the unit sends as it does without a tuner. If
-the station has no tuner, the rail has no TUNER screen. Press l to open the
+If the tuner does not answer, the station does not key the radio. This also
+applies if you disconnect the tuner while its program runs. It applies to
+channels that use one port for both functions. The result of the send gives
+the reason.
+
+If the station has no tuner, the rail has no TUNER screen. Press l to open the
 screen. It shows "no tuner is fitted" and has no action keys. This is
 normal for this configuration.
 END

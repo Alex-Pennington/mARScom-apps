@@ -9,6 +9,6 @@ IN/OUT shows all traffic as the station receives or sends it. Each entry
 gives the time and route. APP shows the station log for the application.
 EVENTS shows the history of messages that match your search.
 
-The top line gives counts for this session. It shows routes under
-observation, files processed, messages stored, duplicates and purges.
+The top line shows routes under observation, files processed and messages
+stored. It shows duplicates and purges in this session.
 END

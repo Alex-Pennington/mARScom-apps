@@ -14,5 +14,6 @@ table for. A message goes only to stations of its own service. A send to an
 entry of another service, or to a collective holding one, is refused with
 the reason; it is never sent somewhere else instead.
 
-The book can be written out and read back in as a file, service and all.
+The book can be shown as CSV text, service and all, and CSV text can be
+read back in.
 END

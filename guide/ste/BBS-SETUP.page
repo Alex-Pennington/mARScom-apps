@@ -1,4 +1,4 @@
-; EN_SHA256 39a8e3b2aa99a1cc0c69c4a397e34577b0920b09963da5ac42c432ae77a2fe2e
+; EN_SHA256 186b8cd2d1d9931dd5d401d9b7d746dd51446209627f97ac14c14ccdb9ea15b8
 PAGE BBS-SETUP
 TITLE Machine mode
 KIND screen
@@ -10,9 +10,10 @@ can request traffic from your station. Your station automatically
 acknowledges requests. It lists the traffic it has. It sends traffic on
 request.
 
-Your station keys the radio automatically only for these replies. EMCON
-still applies. The Out Box and Activity show all transmissions from your
-station.
+Your station keys the radio automatically only with permission that you
+gave. This applies to replies, automatic QSL receipts, routed traffic and
+ALE answers. EMCON still applies. The Out Box and Activity show each
+message that your station sends.
 
 Accept commands only on enciphered circuits unless your net gives other
 instructions.

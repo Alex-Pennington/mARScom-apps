@@ -1,4 +1,4 @@
-; EN_SHA256 b68c363355cfe36a304a34e01aa13cffed850560c20430264c6f4055bc64265e
+; EN_SHA256 c97e248e03f7eef505b0c8c243a7cf82ae4c54cc71f9473e8225c79862e1f4af
 PAGE MSG-VIEW
 TITLE Read a message
 KIND screen
@@ -29,7 +29,10 @@ from Compose.
 Press t to add your own tag. Only this station sees the note.
 
 CAUTION
-Only the a key can transmit from this screen. The screen shows the route
-and asks for confirmation first. If the route goes over the air, the radio
-keys when you forward the message. While EMCON is on, nothing goes out.
+Only the a key and the K key can transmit from this screen. For each, the
+screen shows the route and asks for confirmation first. The default answer
+is No. The a key forwards the message. The K key marks a received message as
+QSL and puts the receipt to the sender in the queue. If the route goes over
+the air, the radio keys when the station sends. While EMCON is on, nothing
+goes out.
 END

@@ -9,7 +9,9 @@ asks for them by number (PARTS_ASK). Each ask is a row here.
 
 Asks pool. A part several members missed goes once, to the whole net; a
 part one member missed goes to that member. So one send can answer many
-rows: after it goes, every row that asked for those parts shows SENT.
+rows: after it goes to the outbox, every row that asked for those parts
+shows SENT. SENT means the part is in the outbox, not that it went on the
+air.
 
 WAIT can go now. HELD-EMCON waits for EMCON to lift. HELD-NET waits for
 the next net slot. Repeat requests can go with the rest of the queue.
