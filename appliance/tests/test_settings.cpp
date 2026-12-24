@@ -90,6 +90,25 @@ int main() {
     // ---- args, the operator file and its overlay -------------------------------
     auto m = settings::args_map({"--station", "CFG", "--no-acks", "--tx-arg", "a", "--tx-arg", "b", "--check"});
     CHECK(m["station"] == "CFG" && m["no-acks"] == "yes" && m["tx-arg"] == "a b" && !m.count("check"));
+    // An operator file saved with the classic profile: only that line is left out, the core starts, and the
+    // row answers the default.
+    {
+        std::ofstream f(settings::operator_file(db.string()));
+        f << "max-attempts = \"5\"\nscreen-profile = \"classic:en\"\nno-acks = no\n";
+    }
+    {
+        std::vector<std::string> left_out;
+        settings::Start was;
+        was.db_dir = db.string();
+        was.gale_dir = gale.string();
+        was.op = settings::load_operator(db.string(), &left_out);
+        CHECK(was.op.size() == 2 && was.op["max-attempts"] == "5" && was.op["no-acks"] == "no");
+        CHECK(left_out.size() == 1 && left_out[0] == "line 2: screen-profile: one of new:en, new:ste");
+        settings::init(was);
+        JsonValue r = call({{"cmd", "settings_list"}});
+        CHECK(str(*row(r, "screen-profile"), "value") == "new:en" && str(*row(r, "screen-profile"), "source") == "default");
+        CHECK(str(*row(r, "max-attempts"), "value") == "5");
+    }
     {
         std::ofstream f(settings::operator_file(db.string()));
         f << "# ours\nmax-attempts = \"5\"\nno-acks = no\ndb-dir = /elsewhere\nworld = narnia\nfrequency = 1\nnot a line\n"
@@ -127,7 +146,7 @@ int main() {
     CHECK(row(v, "screen-profile") && str(*row(v, "screen-profile"), "value") == "new:en" &&
           str(*row(v, "screen-profile"), "default") == "new:en" && str(*row(v, "screen-profile"), "group") == "Display" &&
           str(*row(v, "screen-profile"), "type") == "choice" && str(*row(v, "screen-profile"), "class") == "operator");
-    CHECK(row(v, "screen-profile")->get("choices") && row(v, "screen-profile")->get("choices")->arr.size() == 3);
+    CHECK(row(v, "screen-profile")->get("choices") && row(v, "screen-profile")->get("choices")->arr.size() == 2);
     v = call({{"cmd", "settings_set"}, {"key", "screen-profile"}, {"value", "fr:en"}});
     CHECK(!ok(v));
     v = call({{"cmd", "settings_set"}, {"key", "screen-profile"}, {"value", "classic:ste"}});
@@ -136,12 +155,13 @@ int main() {
     CHECK(ok(v));
     v = call({{"cmd", "settings_list"}});
     CHECK(str(*row(v, "screen-profile"), "value") == "new:ste");
+    // The classic profile is gone: a set to it is refused as any unknown choice is, and changes nothing.
     v = call({{"cmd", "settings_set"}, {"key", "screen-profile"}, {"value", "classic:en"}});
-    CHECK(ok(v));
+    CHECK(!ok(v) && str(v, "error") == "screen-profile: one of new:en, new:ste");
     v = call({{"cmd", "settings_list"}});
-    CHECK(str(*row(v, "screen-profile"), "value") == "classic:en" && str(*row(v, "screen-profile"), "source") == "operator");
+    CHECK(str(*row(v, "screen-profile"), "value") == "new:ste" && str(*row(v, "screen-profile"), "source") == "operator");
     v = call({{"cmd", "keying_settings"}});
-    CHECK(v.get("keying") && str(*v.get("keying"), "screen_profile") == "classic:en");
+    CHECK(v.get("keying") && str(*v.get("keying"), "screen_profile") == "new:ste");
     v = call({{"cmd", "settings_set"}, {"key", "screen-profile"}, {"value", "new:en"}});
     CHECK(ok(v));
     v = call({{"cmd", "settings_list"}, {"all", "Y"}});
