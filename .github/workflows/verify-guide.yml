@@ -7,7 +7,7 @@ env:
   CONTRACTS_NEW: 53e52299cca1154349d015d0515ab1d37e702179
   CONTRACTS_OLD: 498c5256d43d988aa976c94b81f7e1b0a1f2ba42
   APPS_BEFORE: 4e995bfba73926156f67c17e402ee884b4362af0
-  APPS_AFTER: 10c001c2d09e69fe87703ac629a90daaff042285
+  APPS_AFTER: 679f763b558f3232e31ba3a04ae0434d0eaa9f7c
   DIGESTS: 52de888e67333c67cbe79e438393a1534d6662e5
   NET_MAIN: 2305dfa
   NET_README: 666586fe42e57ff54a366a5343c86ec6de0ab712
@@ -45,7 +45,14 @@ jobs:
           grep -E 'warning:.*(guide|station_view|first_start|api_help)' build.log | head -20 || true
           echo "cards built in: $(grep -c 'R"PNAPAGE(' build/builtin_pages.cpp)"
       - name: ctest
-        run: ctest --test-dir ../w/build -j4 --output-on-failure --timeout 600
+        # 'some' plants a stale built-in card, which test_guide must refuse.
+        run: |
+          if [ ${{ matrix.variant }} = some ]; then
+            ! ctest --test-dir ../w/build -R '^test_guide$' --output-on-failure && echo 'test_guide refuses a stale built-in card'
+            ctest --test-dir ../w/build -j4 -E '^test_guide$' --output-on-failure --timeout 600
+          else
+            ctest --test-dir ../w/build -j4 --output-on-failure --timeout 600
+          fi
       - name: every page from a real core
         if: matrix.apps == 'after'
         run: |
@@ -118,8 +125,8 @@ jobs:
           run() {
             echo "=== $1: $(git log --oneline -1)"
             npm run build > ../b.log 2>&1 && echo 'typecheck and build ok' || tail -20 ../b.log
-            npm test > ../u.log 2>&1; echo "npm test exit $?"
-            sed 's/\x1b\[[0-9;]*m//g' ../u.log | grep -E 'Test Files|Tests  |FAIL' | sort -u | head -30
+            npm test > ../u.log 2>&1 && echo 'npm test: ok' || echo 'npm test: FAILED'
+            sed 's/\x1b\[[0-9;]*m//g' ../u.log | grep -E 'Test Files|Tests  |FAIL' | sort -u | head -30 || true
           }
           run 'Web main'
           if git rev-parse -q --verify origin/feat/guide-port-12 >/dev/null; then
