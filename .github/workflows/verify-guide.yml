@@ -124,8 +124,4 @@ jobs:
             sed 's/\x1b\[[0-9;]*m//g' ../u.log | grep -E 'Test Files|Tests  |FAIL' | sort -u | head -30 || true
           }
           run 'Web main'
-          if git rev-parse -q --verify origin/feat/guide-port-12 >/dev/null; then
-            git checkout -q origin/feat/guide-port-12; npm ci > ../npm.log 2>&1; run 'Web branch'
-          else
-            node scripts/core-api.mjs sync ../contracts && run 'Web main with the Contracts API file'
-          fi
+          git checkout -q 8cdb4cd8e98663002fea6f7550c4dcc844696526 && npm ci > ../npm.log 2>&1 && run 'Web branch'
