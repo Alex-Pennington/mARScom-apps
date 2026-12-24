@@ -100,13 +100,8 @@ jobs:
           git clone -q $GH/phoenix_nest_mars.git P && git -C P fetch -q origin f1e2d4024907cf46389875acc77d6846b5e70cc2 && git -C P checkout -q f1e2d4024907cf46389875acc77d6846b5e70cc2
           git -C apps checkout -q $APPS_AFTER
           git -C contracts checkout -q $DIGESTS
-          if git -C web rev-parse -q --verify origin/feat/guide-port-12 >/dev/null; then
-            git -C web checkout -q origin/feat/guide-port-12; echo 'Web: feat/guide-port-12'
-          else
-            echo 'Web: STAND-IN, main with only the API file and the cards mirrored here'
-            (cd web && node scripts/core-api.mjs sync ../contracts && node scripts/core-guide.mjs sync ../apps)
-            mkdir -p web/src/core/core-guide/ste && cp apps/guide/ste/*.page web/src/core/core-guide/ste/
-          fi
+          git -C web checkout -q 8cdb4cd8e98663002fea6f7550c4dcc844696526
+          echo 'Web: the Web branch feat/guide-port-12, as pushed under verify/guide-port-12'
           for r in apps web contracts; do echo "$r $(git -C $r log --oneline -1)"; done
           python3 -m pip install -q --break-system-packages 'jsonschema>=4,<5'
           (cd contracts && python3 -B -m unittest discover 2>&1 | tail -4)
