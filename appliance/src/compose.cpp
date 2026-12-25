@@ -166,6 +166,21 @@ static bool station_fp_line(const std::string& l, const std::string& key) {
     return sp != std::string::npos && sp > at && fingerprint_at(l, sp + 1);
 }
 
+// A block's tag (parts::tag_of) is 8 random letters and figures, and one can
+// read as a number and a unit ("4HZ7..."): that tape or that request for its
+// parts could then never be sent. The tag is taken out of the two lines that
+// name it, a part header and a parts request; the rest of the line is checked.
+static std::string without_tag(std::string line) {
+    std::string tag;
+    parts::Head h;
+    if (parts::head(line, h)) tag = h.tag;
+    for (const std::string p : {"PNA PARTS REQUEST TAPE ", "PNA PARTS REQUEST BUNDLE "})
+        if (line.size() == p.size() + 8 && line.compare(0, p.size(), p) == 0) tag = line.substr(p.size());
+    if (tag.size() == 8 && tag.find_first_not_of("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") == std::string::npos)
+        if (const size_t at = line.find(tag); at != std::string::npos) line.erase(at, tag.size());
+    return line;
+}
+
 static std::string without_cipher_groups(const std::string& text) {
     std::string out, line;
     bool in_groups = false, in_card = false, in_bundle = false, in_handout = false;
@@ -202,7 +217,7 @@ static std::string without_cipher_groups(const std::string& text) {
             in_groups = true;
             if (ph.kind == "BUNDLE") in_bundle = true;  // a later part starts with no bundle head
         }
-        out += line + "\n";
+        out += without_tag(l) + "\n";
     }
     return out;
 }
