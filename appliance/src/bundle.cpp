@@ -166,13 +166,9 @@ Bundle collect(Ops& ops, const std::vector<std::pair<std::string, std::string>>&
         note(what + " " + n + " left out: its name has a character the radio can't send, or is too long");
         return false;
     };
-    // Free text is made radio-safe; a frequency never goes.
+    // Free text is made radio-safe.
     auto prose = [&](const std::string& what, const std::string& s) {
         std::string r = radio_text(s);
-        if (compose::looks_like_frequency(r)) {
-            note(what + ": text left out because it looks like a frequency");
-            return std::string();
-        }
         if (r != simplified(upper(s))) note(what + ": text changed to the radio's characters");
         return r;
     };

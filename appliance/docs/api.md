@@ -878,9 +878,7 @@ are broken at 69;
 characters the procedure can't carry (with a cleaned-up example); a 16L RI
 message from a call sign or a P2P one from an RI; FLASH, and a precedence
 other than the usual one; a chat with more than one line; unknown fields.
-Anything shaped like a frequency is an error, and the issue never repeats it:
-frequencies are controlled and are never sent in the clear, so channels are
-named by designator.
+Message text is not checked for frequencies: it goes as written.
 
 ## compose_send
 
@@ -2546,8 +2544,7 @@ keeps for another service (named in `problems`).
   `frequencies` (`sealed`, `none_held`, or
   `not_sealed` with no `for`), `frequencies_sealed` (count), `text`,
   `written` when `out` was given, `next` when the copy has no frequencies,
-  and `changed`: what was cut or left out (characters the radio can't send,
-  frequency-like text).
+  and `changed`: what was cut or left out (characters the radio can't send).
 - `bundle_send {to, label, text | file}`: sends a bundle to each station in
   `to` (calls, spaces or commas) as signed plain traffic, in parts when it
   is large. With `text` or `file` it sends that bundle as it is; otherwise

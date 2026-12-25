@@ -433,9 +433,8 @@ frequency card and schedule) or was typed in.
 - **Nothing is removed.** Entries are added or replaced by name. A schedule
   that is already the same is counted as same, and one that changed keeps the
   sitting this box last opened.
-- **No frequency in the clear.** Free text that looks like a frequency is left
-  out when the bundle is made (the reply lists what was left out), and no
-  reply or log line shows one. A checked issuer's sealed plan installs once on its
+- **Free text goes as written.** Notes and uses are not checked for
+  frequencies. A checked issuer's sealed plan installs once on its
   intended box. A conflicting local plan requires operator review. Personal
   columns in a roster (names, email, phone) never reach the book, so never
   reach a bundle.

@@ -511,6 +511,23 @@ static void sealed_frequencies(const fs::path& dir) {
     CHECK(ok(r) && num(r, "frequencies_added") == 0 && num(r, "channels_updated") == 0);
     CHECK(!B.core->card_keymaster("NCS-A") && B.keys->for_sending().empty());
 
+    // Message text that reads as a frequency goes as written: in a message,
+    // and in a bundle's free text.
+    r = call(*A.core, {{"cmd", "compose_send"}, {"service", "mars"}, {"template", "FREE_FORM"},
+                       {"procedure", "ACP127_PLAINDRESS"}, {"prec", "R"}, {"routing", "UHAAAB"},
+                       {"originator", "NCS-A"}, {"from", "MARS STATION NCS-A"}, {"to", "UHAAAB/STA-B"},
+                       {"to_station", "STA-B"}, {"text", "MEET ON 10.000 MHZ OR 12345 KHZ"}});
+    CHECK(ok(r));
+    const std::string freq_id = str(r, "id");
+    CHECK(wait_for([&] { return B.core->get(freq_id).has_value(); }));
+    CHECK(B.core->get(freq_id) &&
+          B.core->get(freq_id)->body.find("MEET ON 10.000 MHZ OR 12345 KHZ") != std::string::npos);
+    CHECK(ok(call(*A.core, {{"cmd", "book_put"}, {"name", "QQ9ZZZ"}, {"kind", "station"}, {"call", "QQ9ZZZ"},
+                            {"note", "ALTERNATE 10.000 MHZ"}, {"service", "mars"}})));
+    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"for", "STA-B"}});
+    CHECK(ok(r) && str(r, "text").find("NOTE ALTERNATE 10.000 MHZ") != std::string::npos);
+    CHECK(ok(call(*A.core, {{"cmd", "book_remove"}, {"name", "QQ9ZZZ"}, {"service", "mars"}})));
+
     // C's own copy: none either, and nothing to do about it.
     r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"directory_only", "Y"}, {"for", "STA-C"}});
     CHECK(ok(r) && str(r, "frequencies") == "none_held" && str(r, "next").empty());

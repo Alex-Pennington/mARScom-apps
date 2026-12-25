@@ -227,50 +227,14 @@ static compose::Draft draft(const std::string& t, const std::string& p, std::map
 static void test_common_mistakes() {
     std::map<std::string, std::string> env = {{"routing", "AAR4XY"}, {"to", "UHAAAA/REGION FOUR RJMOG"}};
 
-    // A frequency is refused, and the issue doesn't repeat it.
-    {
+    // Text that reads as a frequency is message text: it goes as written.
+    for (const char* text : {"MEET ON 1.2345 TONIGHT", "MEET ON 99 MHZ", "MEET ON 7.0715 MHZ",
+                             "SENT 2026-11-29T16:52:07.123Z"}) {
         auto v = env;
         v["subj"] = "NET MOVES";
-        v["remarks"] = "MEET ON 1.2345 TONIGHT";
+        v["remarks"] = text;
         auto r = compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx());
-        CHECK(!r.ready);
-        const compose::Issue* i = issue(r, "remarks", "error");
-        CHECK(i && i->text.find("frequency") != std::string::npos);
-        CHECK(i && i->text.find("1.2345") == std::string::npos && i->example.empty());
-        v["remarks"] = "MEET ON 99 MHZ";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        v["remarks"] = "MEET ON M900 AT 0100Z. TEMP 17.0C, ALTSTG 29.86.";
-        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
-        // The guard on traffic is not the kiosk's: the ISO 8601 time that a
-        // reply from another program may carry is not set aside here. A
-        // frequency is refused, and so is a time with milliseconds.
-        v["remarks"] = "MEET ON 7.0715 MHz";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        v["remarks"] = "SENT 2026-11-29T16:52:07.123Z";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        CHECK(compose::looks_like_frequency("MEET ON 7.0715 MHz") &&
-              compose::looks_like_frequency("SENT 2026-11-29T16:52:07.123Z"));
-        // A later part of a sealed tape: its groups follow the part header,
-        // with no GR line, and a random one can read as FREQ and a number.
-        // They are left out; a clear line in the part is still checked.
-        const std::string groups = "IR8PP6HN LYTDG289 BI1UZ8LZ\nCOJ751A6 G9JDU0WK JNFREQY9\n";
-        v["remarks"] = "PART 4 OF 5 PNA TAPE QVY75P8D\n" + groups + "END PART 4 OF 5";
-        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
-        v["remarks"] = groups;  // the same groups with no header: checked as text
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        v["remarks"] = "PART 4 OF 5 PNA TAPE QVY75P8D\n" + groups + "MEET ON 99 MHZ\nEND PART 4 OF 5";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        // A block's tag is random and can read as a number and a unit: it is
-        // left out of the part header and of a parts request. Text beside it
-        // on the same line is still checked.
-        v["remarks"] = "PART 1 OF 2 PNA TAPE 4HZ7QVY8\nEND PART 1 OF 2";
-        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
-        v["remarks"] = "PNA PARTS REQUEST TAPE 4HZ7QVY8\nMISSING 2\nEND REQUEST";
-        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
-        v["remarks"] = "PART 1 OF 2 PNA TAPE 4HZ7QVY8 ON 99 MHZ\nEND PART 1 OF 2";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
-        v["remarks"] = "PNA PARTS REQUEST TAPE 4HZ7QVY8 ON 99 MHZ";
-        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
+        CHECK(r.ready && r.message.find(text) != std::string::npos);
     }
     // Lower-case RI with a space for the slash; a bare RI.
     {
@@ -614,7 +578,7 @@ static void test_api() {
 }
 
 // PLAIN (docs/api.md, Services): the operator's text alone, as written,
-// lower case kept, no envelope, no digest; a frequency is still refused.
+// lower case kept, no envelope, no digest; a frequency goes as written.
 static void test_plain() {
     compose::Draft d;
     d.template_id = "PLAIN";
@@ -626,8 +590,9 @@ static void test_plain() {
     CHECK(compose::find_procedure("PLAIN") && compose::find_template("PLAIN"));
     d.values["text"] = "";
     CHECK(!compose::check(d, ctx()).ready);
-    d.values["text"] = "MEET ON 12.345 MHZ";
-    CHECK(!compose::check(d, ctx()).ready);
+    d.values["text"] = "MEET ON 12.345 MHz";
+    r = compose::check(d, ctx());
+    CHECK(r.ready && r.message == "MEET ON 12.345 MHz");
 }
 
 // The identity defaults come from the service's table, never a word in code
