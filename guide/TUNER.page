@@ -4,10 +4,14 @@ KIND topic
 SCREENS TUNER
 SEE FORM-CHANNEL EMCON
 BEGIN_TEXT
-The LDG tuner has two antenna ports, 1 and 2. Each channel names one port
-to listen on (RX antenna) and one to transmit on (TX antenna), on the
-CHANNEL form. A channel that names none uses port 1 for both. Use one port
-for both, or receive on a quiet antenna and transmit on the other.
+The LDG tuner has two antenna ports, 1 and 2. The station's channel table
+gives each channel a port to listen on (RX antenna) and a port to transmit
+on (TX antenna). A port the table leaves out is 1. The table can give one
+port for both, or a quiet antenna to listen on.
+
+The CHANNEL form and the CHANNELS screen show the ports. You cannot change
+them there. They show "not known" when the controller does not answer, has
+no table, or its table does not have the channel.
 
 The tuner never switches with RF on. On a channel change it moves to the
 channel's RX port and recalls that channel's tuner memory. Before each

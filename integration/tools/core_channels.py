@@ -3,13 +3,14 @@
 """core-channels: load the message core's channel labels from the station's channel table.
 
 Layer: Network management (the data fill of the core's Network-layer channel plan). The core
-keeps channel labels only (the core's docs/api.md, "Services": name, label, service, use,
-ant_rx, ant_tx; never a frequency or a mode). Frequencies and modes are the station
+keeps channel labels only (the core's docs/api.md, "Services": name, label, service and use;
+never a frequency or a mode). Frequencies and modes are the station
 controller's channel table of record (docs/station-controller.md, "The channel table";
 tools/channels.py). The core names every channel it shows by the designator in its plan, and
 an empty plan makes gale-web show "unlisted" for every channel the scanner visits. This tool
-fills the plan with channel_put, one designator at a time: name, label, service, and use,
-ant_rx and ant_tx when the table of record gives them. It never sends a frequency or a mode.
+fills the plan with channel_put, one designator at a time: name, label, service, and use when
+the table of record gives it. It never sends a frequency, a mode or a tuner port: the core takes
+each port from the controller's channel table itself.
 
 Sources, read from the station's private copies only (never from the repo):
   *.plan             the record and voice lines' HZ:LABEL tokens (ale-scan plans,
@@ -64,9 +65,9 @@ channels_list). A refusal of the core's whose text holds a number is not shown.
   core_channels.py --channels-dir DIR --apply        load the channel table of record (tools/channels.py):
                                                      every row with its own service, the stage 2 source
 
---apply sends use and the tuner ports only for a row of the table of record that carries
-them; otherwise the core keeps the ones it holds. A designator already held with the same
-label, service, use and ports comes back "same" from the core.
+--apply sends use only for a row of the table of record that carries it; otherwise the core
+keeps the one it holds. A designator already held with the same label, service and use, whose
+ports already match the table, comes back "same" from the core.
 Standard library only.
 """
 import argparse
@@ -83,7 +84,7 @@ import services  # noqa: E402  (the one loader of the service tables)
 MATCH_HZ = 50  # the core's ChannelPlan::designator_for tolerance
 DESIGNATOR = re.compile(r"^[A-Z0-9-]{1,12}$")
 LOW_HZ, HIGH_HZ = 100_000, 3_000_000_000  # a dial a plan source may carry
-EXTRAS = ("use", "ant_rx", "ant_tx")  # what a row of the table of record may add to channel_put
+EXTRAS = ("use",)  # what a row of the table of record may add to channel_put
 
 
 FREQ_SHAPE = re.compile(r"(?<![A-Z0-9.])\d+(MHZ|KHZ|HZ|MC|KC)(?![A-Z])")
@@ -208,8 +209,8 @@ def source_files(sources):
 
 def build(sources, service=None, park=None, table_rows=(), extras=None):
     """The table to load. service: the service of every row whose source names none. park: a
-    (label, hz, service) row from park_row, or None. extras: designator -> {use, ant_rx,
-    ant_tx} from the table of record. Returns a dict:
+    (label, hz, service) row from park_row, or None. extras: designator -> {use}
+    from the table of record. Returns a dict:
       channels     designator -> hz (never printed, never sent)
       services     designator -> service, for every row that has one
       extras       designator -> what channel_put also carries for it

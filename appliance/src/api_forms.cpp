@@ -186,7 +186,8 @@ std::map<std::string, std::string> prefill(Core& core, const forms::Library& lib
                 v["use"] = s_of(c, "use");
                 for (auto f : {"ant_rx", "ant_tx"}) {
                     const JsonValue* a = c.get(f);
-                    v[f] = a && a->type == JsonValue::Type::Number && a->n == 2 ? "2" : "1";
+                    // The table's port; null (not known) is left empty.
+                    if (a && a->type == JsonValue::Type::Number) v[f] = a->n == 2 ? "2" : "1";
                 }
                 v["service"] = s_of(c, "service");
                 v["label"] = s_of(c, "label");

@@ -29,8 +29,13 @@ refused; nothing changes then. Nothing is keyed and nothing is sent.
 In training the reload is refused: the table is the real station's.
 
 A channel of the table of record keeps the table's service, and is not
-removed by hand: it leaves with the table. Its label, use and tuner
-ports can still be changed here.
+removed by hand: it leaves with the table. Its label and use can still be
+changed here.
+
+The tuner ports come from the table of record, and a port it leaves out is
+1. You cannot change a port here. A port shows "not known" when the
+controller does not answer, has no table, or its table does not have the
+channel.
 
 A channel's label is what a net, a schedule and the tuner go by. Nets that
 name a channel take check-ins from stations heard on it.

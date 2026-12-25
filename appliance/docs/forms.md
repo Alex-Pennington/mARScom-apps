@@ -87,8 +87,8 @@ ACTION channel_put
 PREFILL channel name
 FIELD name Designator(X) required upper max=12 check=designator
 FIELD use What it is for(X) upper max=40
-FIELD ant_rx RX antenna, tuner port(1,2)
-FIELD ant_tx TX antenna, tuner port(1,2)
+FIELD ant_rx RX antenna, tuner port(1,2) shown
+FIELD ant_tx TX antenna, tuner port(1,2) shown
 FIELD service Service(@services)
 FIELD label HFLink label(X) upper max=16
 NEXT CHANNEL SCHEDULE
@@ -140,6 +140,8 @@ overheard for another station: it is sealed to that station and never opens here
 ### Flags
 
 `required`, `optional`, `upper`, `secret`, `nosend` (checked but not sent),
+`shown` (the station gives the value: drawn, never entered, checked or sent;
+`form_get` marks it `shown`, and an empty value means not known),
 `fill` (a blank answer takes the default; without it, a field left blank is
 not sent and the call keeps what is held), `default=value` (may hold spaces), `again=key` (must match another field, as a
 passphrase typed twice), `as=name` (sent under another name), `max=n`,

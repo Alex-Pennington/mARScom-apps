@@ -38,7 +38,7 @@
 //                                 a roster, address book, frequency card or net schedule (.xlsx or text)
 //   appliance-cli [--port 4100] channels         the channel plan, by designator (never frequencies)
 //   appliance-cli [--port 4100] channels add NAME [--label L] [--use "PRIMARY"] [--service S]
-//                 [--ant-rx 1|2] [--ant-tx 1|2]   (labels only: no frequency or mode; a new channel
+//                 (labels only: no frequency, mode or port; a new channel
 //                 names its service)
 //   appliance-cli [--port 4100] form [list] | form show ID | form fill ID KEY=VALUE ... | form check ID ...
 //   appliance-cli [--port 4100] form template ID | form edit ID FILE | form reset ID
@@ -356,15 +356,15 @@ int main(int argc, char** argv) {
                 if (a == "--label") w.field("label", std::string(argv[i + 1]));
                 else if (a == "--use") w.field("use", std::string(argv[i + 1]));
                 else if (a == "--service") w.field("service", std::string(argv[i + 1]));
-                else if (a == "--ant-rx") w.field("ant_rx", std::string(argv[i + 1]));
-                else if (a == "--ant-tx") w.field("ant_tx", std::string(argv[i + 1]));
+                else if (a == "--ant-rx" || a == "--ant-tx")
+                    std::cerr << "channels add: " << a << ": the station's channel table sets the port: not sent\n";
                 else if (a == "--mode" || a == "--unit")
                     std::cerr << "channels add: " << a << " is the station controller's: not sent\n";
             }
         } else if (sub == "remove" && i < argc) {
             w.begin_object().field("cmd", "channel_remove").field("name", std::string(argv[i]));
         } else {
-            std::cerr << "channels | channels add NAME [--label L] [--use TEXT] [--service S] [--ant-rx 1|2] [--ant-tx 1|2]"
+            std::cerr << "channels | channels add NAME [--label L] [--use TEXT] [--service S]"
                          " | channels remove NAME\n";
             return 2;
         }
