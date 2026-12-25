@@ -37,8 +37,8 @@
 //    and FM/TO/INFO/XMT are all optional; a further addressee of one kind is
 //    on a line of its own; a long FM runs on to the next line; an address may
 //    be "RI/PLAIN", "RI PLAIN" or plain alone.
-//  - The text may or may not start with an UNCLAS or UNCLAS SVC line. Page
-//    headers ("PAGE 2 RI #0129 UNCLAS", also without the '#' or without
+//  - The text may or may not start with a marking (acp127::marking_words()).
+//    Page headers ("PAGE 2 RI #0129 UNCLAS", also without the '#' or without
 //    UNCLAS) are dropped, in the text and after the closing BT.
 //  - After the closing BT: the station serial again (#0212), an MSC
 //    [DIGEST:...] line, or a correction line.
@@ -49,7 +49,7 @@
 // no envelope; acp201.h reads them.
 //
 // Anything outside the edition that was taken anyway is listed in warnings.
-// Only unclassified traffic is accepted.
+// A message of any marking is read, and the marking is kept as sent.
 #pragma once
 
 #include "acp127.h"
@@ -85,8 +85,8 @@ struct Message {
     acp127::Address from;
     std::vector<acp127::Address> to, info, xmt;
     // Text.
-    std::string class_line;          // "UNCLAS", "UNCLAS SVC" or empty when none was sent
-    std::vector<std::string> text;   // lines after the class line, trailing spaces removed
+    std::string class_line;          // the marking as sent ("UNCLAS", "S E C R E T"), empty when none was
+    std::vector<std::string> text;   // lines after the marking line, trailing spaces removed
     bool enciphered = false;         // CODRESS: text is cipher groups, kept as received, not read
     // After the closing BT.
     std::string serial_again;        // "0212" when the serial is repeated
@@ -100,8 +100,7 @@ struct Message {
 std::string procedure(const Message& m);
 
 // Reads one message. Returns false and sets *error when it can't find the
-// envelope (VZCZC, a DE line, BT, text, BT, NNNN) or the message isn't
-// unclassified.
+// envelope (VZCZC, a DE line, BT, text, BT, NNNN).
 bool parse(const std::string& raw, Message& out, std::string* error);
 
 // The compose format (procedure id) a message's text reads as, for format

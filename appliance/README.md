@@ -264,8 +264,16 @@ code are from that edition.
   69-character line limit (text wrapped at spaces) is the builder's default and
   can be turned off with `limit_lines`, as MARS stations send longer lines.
   Only A-Z, 0-9, space and - ? : ( ) . , / are allowed.
-- Only UNCLAS is built or accepted. Codress (below and docs/crypto.md) is
-  enciphered unclassified traffic, not classified traffic.
+- A message of any marking is read. The marking is kept as sent; the operator
+  is responsible for the content.
+- The builder writes the marking the operator picks (the `class` field,
+  UNCLAS unless changed): UNCLAS (UU, ZNR UUUUU); UNCLAS EFTO and UNCLAS
+  FOUO (ZNY EEEEE, no line 1 prosign); RESTRICTED, CONFIDENTIAL, SECRET and
+  TOP SECRET (HH, ZNY RRRRR, CCCCC, SSSSS, TTTTT, and line 12 starting with
+  the word spaced letter by letter, ACP 127(G) 124 and 209.a). The 16L and ACP
+  126 forms carry the line 12 words only. Codress keeps UU and ZNR UUUUU
+  outside and carries the marking in the enciphered text. No publication on
+  file gives a form for CUI or CONTROLLED, so neither is offered.
 - LTRS/FIGS shifts and the FLASH bell have no ASCII form and are not written.
 - The built message is the body of a core message, so it is queued and sent
   by precedence like any other. The PNA1 framing below is unchanged.
@@ -378,8 +386,10 @@ and FL3 folded onto one line, no precedence prosign, an empty originator, a
 relay's second RI after DE, `ZNY EEEEE` over unclassified text, `ZEK ZOB`, no
 UNCLAS line, lines over 69 characters, page headers (also after the closing
 BT), a missing NNNN after the closing BT, and the MSC `[DIGEST:...]` line. It
-names every departure it took in `warnings`, and refuses anything not
-unclassified or cut off before the closing BT.
+names every departure it took in `warnings`, and refuses a message cut off
+before the closing BT. `class_line` holds the marking at the start of the text
+as sent; a marking other than UNCLAS that shares its line with other words also
+stays in the text.
 
 It also names the MSC template that composed each message, as the samples'
 SOURCES.csv does (`procedure` in the reply):

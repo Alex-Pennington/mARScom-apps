@@ -1,4 +1,4 @@
-; EN_SHA256 2c8d9e05c27dc983b11ce1e929a310b87be2eb1c5038d026695ea062cbf8f6f2
+; EN_SHA256 5e6f3c305c6cd8f2e6dc118324712c71861e32ce341fa5cf34f2f75054e4dbb8
 PAGE MSG-COMPOSE
 TITLE Write a message
 KIND screen
@@ -20,8 +20,11 @@ Below the fields, the station shows rows that it completes for you. The
 station does not ask you for these rows. These standard fields stay in
 view.
   Addressees, precedence, your call sign, From line.
-  Originator, classification, date-time group, serial number.
+  Originator, date-time group, serial number.
 See AM 6 Net Plan Annex J, J.1.3, Table J-1 and ACP 127(G) para 150.
+
+You can select the classification. The default is UNCLAS. You are
+responsible for the content.
 
 Other rows are under "more, filled in". They include route, service and key.
 Press Alt+M to open that line. Press Alt+M again to close it.

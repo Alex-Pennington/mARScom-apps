@@ -50,7 +50,8 @@ struct Message {
     acp127::Dtg dtg;                  // PLAINDRESS only
     acp127::Address from;             // PLAINDRESS only, required
     std::vector<acp127::Address> to;  // PLAINDRESS only, at least one
-    bool unclas_line = true;          // start the text with UNCLAS
+    bool unclas_line = true;          // start the text with the marking
+    std::string marking = "UNCLAS";   // an acp127::markings() name
     std::string text;                 // '\n' starts a new line
     bool limit_lines = true;          // wrap at 69 and refuse longer lines (see acp127.h)
 };

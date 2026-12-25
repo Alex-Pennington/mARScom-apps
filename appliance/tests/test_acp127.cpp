@@ -203,7 +203,7 @@ int main() {
         CHECK(err.empty() && out.rfind("VZCZC     UU\r\r\n", 0) == 0);
         acp127::Message p;
         CHECK(acp127::parse(out, p, &err));
-        CHECK(p.automatic && p.channel.empty() && p.channel_serial == 0 && p.classification == 'U');
+        CHECK(p.automatic && p.channel.empty() && p.channel_serial == 0 && p.marking == "UNCLAS");
         CHECK(p.originator_ri == m.originator_ri && p.routing == m.routing);
         CHECK(acp127::build(p, &err) == out);
         // A heading with letters still needs a whole TI.
@@ -218,7 +218,7 @@ int main() {
             std::string e;
             return acp127::build(m, &e).empty() && !e.empty();
         };
-        CHECK(refused([](acp127::Message& m) { m.classification = 'C'; }));
+        CHECK(refused([](acp127::Message& m) { m.marking = "MADE UP"; }));
         CHECK(refused([](acp127::Message& m) { m.prec = 'X'; }));
         CHECK(refused([](acp127::Message& m) { m.text = "lower case"; }));
         CHECK(refused([](acp127::Message& m) { m.text = "AT @ SIGN"; }));
@@ -257,8 +257,24 @@ int main() {
         CHECK(bad("PP RXAAAA", "PX RXAAAA", "format line 2"));
         CHECK(bad("P 221403Z", "R 221403Z", "format line 5"));
         CHECK(bad("NOV 2026", "NOB 2026", "format line 5"));
-        CHECK(bad("UNCLAS THIS", "THIS", "format line 12"));
-        CHECK(bad("ZNR UUUUU", "ZNR CCCCC", "format line 4"));
+        // Every marking build() writes reads back and rebuilds the same.
+        for (auto& k : acp127::markings()) {
+            acp127::Message m = sample();
+            m.marking = k.name;
+            const std::string out = acp127::build(m, &err);
+            acp127::Message q;
+            CHECK(acp127::parse(out, q, &err) && q.marking == k.name && acp127::build(q, &err) == out);
+        }
+        // No marking, or lines 1 and 4 that differ: read all the same.
+        auto read = [&](const std::string& from, const std::string& to) {
+            std::string s = good;
+            s.replace(s.find(from), from.size(), to);
+            acp127::Message q;
+            std::string e;
+            return acp127::parse(s, q, &e) ? q.text.substr(0, 4) + "|" + q.marking : e;
+        };
+        CHECK(read("UNCLAS THIS", "THIS") == "THIS|");
+        CHECK(read("ZNR UUUUU", "ZNY CCCCC").find("|UNCLAS") != std::string::npos);
         CHECK(bad("DE RXCCCC", "DX RXCCCC", "format line 3"));
         CHECK(!acp127::parse("", p, &err));
         CHECK(!acp127::parse(good + "\r\r\nMORE", p, &err));

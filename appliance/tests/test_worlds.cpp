@@ -302,7 +302,7 @@ static std::shared_ptr<Services> tables() {
               "ACP127_CODRESS is enciphered by definition; the amateur service is locked to plaintext");
         for (const char* f : {"ACP127_PLAINDRESS", "ACP126_PLAINDRESS", "ACP126_SIMPLE", "ACP201_CHAT", "PLAIN", "16L_P2P_FULL"})
             CHECK(compose::format_refusal(f, *s->find("amateur")).empty());
-        // EFTO is a classification marking parse() refuses, not a format here.
+        // EFTO is a classification marking, not a format here.
         CHECK(!compose::find_procedure("EFTO") && !compose::needs_encipherment("EFTO"));
     }
     CHECK(!s->find("amateur")->station_id && !s->find("mars")->station_id);

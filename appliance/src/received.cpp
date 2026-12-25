@@ -56,10 +56,11 @@ bool has_lower(const std::string& s) {
 
 bool is_page_header(const std::vector<std::string>& w) {
     // "PAGE 2 RI #0129 UNCLAS", "PAGE 2 RI 0163 UNCLAS", "PAGE 2 RI #0209".
-    if (w.size() < 4 || w.size() > 5 || w[0] != "PAGE" || !all_digits(w[1])) return false;
+    if (w.size() < 4 || w[0] != "PAGE" || !all_digits(w[1])) return false;
     const std::string& s = w[3];
     if (!all_digits(s[0] == '#' ? s.substr(1) : s)) return false;
-    return w.size() == 4 || w[4] == "UNCLAS";
+    const std::vector<std::string> mark(w.begin() + 4, w.end());
+    return acp127::marking_words(mark) == mark.size();
 }
 
 bool is_prec_prosign(const std::string& t) {
@@ -235,7 +236,6 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
             ++i;
         }
         if (i < w.size() && w[i].size() == 2 && w[i][0] == w[i][1] && std::isupper(static_cast<unsigned char>(w[i][0]))) {
-            if (w[i][0] != 'U') return fail(error, "format line 1: security warning " + w[i] + "; only UNCLAS is accepted");
             ++i;
         }
         if (i < w.size()) warn.push_back("format line 1: unread text after VZCZC");
@@ -331,8 +331,6 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         if ((w[0] == "ZNR" || w[0] == "ZNY") && w.size() >= 2 && w[1].size() == 5 &&
             w[1] == std::string(5, w[1][0])) {
             m.security = w[0] + " " + w[1];
-            if (w[1][0] != 'U' && w[1][0] != 'E')
-                return fail(error, "format line 4: " + w[1] + " is not unclassified; only UNCLAS is accepted");
         } else if (w[0] == "ZEK") {
             m.zek = true;
             m.zek_line = l;
@@ -400,25 +398,26 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         if (m.group_count >= 0) warn.push_back("GR line on a plain-text message");
         if (!m.key_indicator.empty()) warn.push_back("format line 5: unread text after the date-time group");
         auto w = words(T[0]);
-        static const char* kClassified[] = {"CONFIDENTIAL", "SECRET", "TOP", "CUI", "FOUO", "EFTO", "CONTROLLED"};
-        for (const char* c : kClassified)
-            if (upper(w[0]) == c) return fail(error, "format line 12: marked " + w[0] + "; only UNCLAS is accepted");
-        if (w[0] == "UNCLAS") {
-            size_t take = 1;
-            m.class_line = "UNCLAS";
-            if (w.size() > 1 && w[1] == "SVC") {
-                m.class_line += " SVC";
-                take = 2;
-            }
+        const size_t take = acp127::marking_words(w);
+        const bool whole = take == w.size();
+        // CLEAR (209.b) is an ordinary word too: a marking only on its own line.
+        if (!take || (!whole && upper(w[0]) == "CLEAR")) {
+            warn.push_back("no UNCLAS line");
+        } else {
+            // class_line is the marking as it was sent.
+            size_t from = T[0].find_first_not_of(' '), end = from;
+            for (size_t i = 0; i < take; ++i) end = T[0].find(w[i], end) + w[i].size();
+            m.class_line = T[0].substr(from, end - from);
+            // An UNCLAS marking, or one on its own line, comes off the text; any
+            // other line stays whole.
             std::string rest;
             for (size_t i = take; i < w.size(); ++i) rest += (rest.empty() ? "" : " ") + w[i];
-            if (rest.empty()) T.erase(T.begin());
-            else T[0] = rest;
-        } else {
-            warn.push_back("no UNCLAS line");
+            if (whole) T.erase(T.begin());
+            else if (w[0] == "UNCLAS") T[0] = rest;
         }
     }
-    if (m.security == "ZNY EEEEE") warn.push_back("format line 4 is ZNY EEEEE over unclassified text");
+    if (m.security == "ZNY EEEEE" && (m.class_line.empty() || m.class_line == "UNCLAS" || m.class_line == "UNCLAS SVC"))
+        warn.push_back("format line 4 is ZNY EEEEE over unclassified text");
     bool long_line = false;
     for (size_t i = v; i <= n; ++i)
         if (L[i].size() > acp127::kMaxLine && !starts_with(trim(L[i]), "[SIG:")) long_line = true;

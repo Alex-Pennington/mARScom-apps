@@ -4,6 +4,7 @@
 #include "../src/acp126.h"
 #include "../src/acp127.h"
 #include "../src/api_server.h"
+#include "../src/compose.h"
 #include "../src/core.h"
 #include "../src/json.h"
 #include "../src/loopback_modem.h"
@@ -192,8 +193,19 @@ int main() {
             s.replace(s.find(from), from.size(), to);
             return s;
         };
-        CHECK(!received::parse(swap("UNCLAS", "CONFIDENTIAL"), m, &err));
-        CHECK(!received::parse(swap("0010101\r\nBT", "0010101\r\nZNY CCCCC\r\nBT"), m, &err));
+        // Every marking is read and kept as sent; a mismatch is no refusal.
+        CHECK(received::parse(swap("UNCLAS", "CONFIDENTIAL"), m, &err) && m.class_line == "CONFIDENTIAL" &&
+              m.text.size() == 1 && m.text[0] == "TEXT");
+        CHECK(received::parse(swap("0010101\r\nBT", "0010101\r\nZNY CCCCC\r\nBT"), m, &err) &&
+              m.security == "ZNY CCCCC" && m.class_line == "UNCLAS");
+        CHECK(received::parse(swap("VZCZC", "VZCZC     HH"), m, &err));
+        CHECK(received::parse(swap("UNCLAS\r\nTEXT", "SECRET//MADE UP TEXT"), m, &err) && m.class_line == "SECRET//MADE" &&
+              m.text.size() == 1 && m.text[0] == "SECRET//MADE UP TEXT");
+        CHECK(received::parse(swap("UNCLAS", "CLEAR THE MADE UP ROAD"), m, &err) && m.class_line.empty() &&
+              m.text[0] == "CLEAR THE MADE UP ROAD");
+        // A page header carrying the marking is dropped like an UNCLAS one.
+        CHECK(received::parse(swap("TEXT", "TEXT\r\nPAGE 2 AAR4YY #0001 S E C R E T\r\nMORE"), m, &err) &&
+              m.text.size() == 2);
         // No NNNN: taken with a warning after a closing BT, refused when cut off before it.
         CHECK(received::parse(swap("NNNN", "NNN"), m, &err) && warned(m, "no NNNN"));
         CHECK(!received::parse(swap("TEXT\r\nBT\r\nNNNN", "TEXT\r\n"), m, &err) &&
@@ -278,6 +290,96 @@ int main() {
         CHECK(refused([](acp126::Message& x) { x.text = ""; }));
         CHECK(refused([](acp126::Message& x) { x.channel = "QX"; }));
         CHECK(refused([](acp126::Message& x) { x.prec = 'X'; }));
+    }
+
+    // Each marking: composed, sent over the loopback modem, received and read
+    // with the marking unchanged. All text is made up.
+    {
+        fs::path dir = fs::temp_directory_path() / ("pna_mark_" + std::to_string(::getpid()));
+        fs::remove_all(dir);
+        fs::create_directories(dir);
+        {
+            auto ma = std::make_unique<LoopbackModem>(0);
+            auto mb = std::make_unique<LoopbackModem>(0);
+            LoopbackModem::connect(*ma, *mb);
+            Core a(on_mars_link(CoreConfig{"STA-A", (dir / "a.db").string(), 3, 1, true}), std::move(ma));
+            a.set_services(test_services());
+            Core b(on_mars_link(CoreConfig{"STA-B", (dir / "b.db").string(), 3, 1, true}), std::move(mb));
+            b.set_services(test_services());
+            a.start();
+            b.start();
+            // What B holds and reads for message id sent by A.
+            auto arrived = [&](const std::string& id, const std::string& sent, const std::string& line,
+                               const std::string& security) {
+                CHECK(wait_for([&] { auto m = a.get(id); return m && m->state == "acked"; }));
+                auto got = b.get(id);
+                CHECK(got && got->body == sent);
+                const std::string r = ApiServer::handle(b, R"({"cmd":"parse_traffic","id":")" + id + R"("})");
+                CHECK(field(r, "class_line") == line && field(r, "security") == security);
+                CHECK(field(r, "text").find("TEST TEXT ONLY") != std::string::npos);
+                if (field(r, "class_line") != line) std::cout << "  " << line << ": " << r << "\n" << sent << "\n";
+            };
+            struct Want {
+                const char *name, *line1, *line4, *line12;
+            };
+            const Want wants[] = {
+                {"UNCLAS", "     UU", "ZNR UUUUU", "UNCLAS"},
+                {"UNCLAS EFTO", "", "ZNY EEEEE", "UNCLAS EFTO"},
+                {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"},
+                {"RESTRICTED", "     HH", "ZNY RRRRR", "R E S T R I C T E D"},
+                {"CONFIDENTIAL", "     HH", "ZNY CCCCC", "C O N F I D E N T I A L"},
+                {"SECRET", "     HH", "ZNY SSSSS", "S E C R E T"},
+                {"TOP SECRET", "     HH", "ZNY TTTTT", "T O P S E C R E T"},
+            };
+            CHECK(sizeof wants / sizeof *wants == acp127::markings().size());
+            for (auto& w : wants) {
+                const std::string text = std::string(w.name) + " TEST TEXT ONLY";
+                for (const std::string proc : {"ACP127_PLAINDRESS", "ACP126_SIMPLE", "16L_P2P_FULL"}) {
+                    const std::string reply = ApiServer::handle(
+                        a, R"({"cmd":"compose_send","service":"mars","template":"FREE_FORM","procedure":")" + proc +
+                               R"(","class":")" + w.name +
+                               R"(","routing":"STA-B","to":"STA-B","calls":"NET","to_station":"STA-B","text":")" + text +
+                               R"("})");
+                    const std::string id = field(reply, "id"), sent = field(reply, "message");
+                    if (id.empty()) std::cout << "  " << w.name << " in " << proc << ": " << reply << "\n";
+                    CHECK(!id.empty());
+                    CHECK(sent.find(std::string("\r\r\nBT\r\r\n") + w.line12 + "\r\r\n" + text) != std::string::npos);
+                    const bool acp127 = proc == "ACP127_PLAINDRESS";
+                    if (acp127) {
+                        CHECK(sent.substr(0, sent.find('\r')).find(w.line1) != std::string::npos);
+                        CHECK(sent.find(std::string("\r\r\n") + w.line4 + "\r\r\n") != std::string::npos);
+                    }
+                    arrived(id, sent, w.line12, acp127 ? w.line4 : "");
+                }
+            }
+            // Forms build() does not write, as another station might send them.
+            for (const std::string mark : {"CONFIDENTIAL", "SECRET", "TOP SECRET", "CUI", "FOUO", "EFTO", "CONTROLLED"}) {
+                const std::string sent = "VZCZC\r\nRR STA-B DE STA-A #0001 0010101\r\nBT\r\n" + mark + "\r\n" + mark +
+                                         " TEST TEXT ONLY\r\nBT\r\nNNNN\r\n";
+                std::string e;
+                const std::string id = a.submit("STA-B", 'R', sent, &e, SendOpts::in("mars"));
+                CHECK(!id.empty());
+                arrived(id, sent, mark, "");
+            }
+            a.stop();
+            b.stop();
+        }
+        fs::remove_all(dir);
+    }
+
+    // Codress keeps the unclassified, off-line encrypted warnings outside
+    // (ACP 127(G) 124.a.(1), 124.b.(1)); the marking is inside.
+    {
+        compose::Context c;
+        c.station = "STA-A";
+        c.codress_keys = {{"QXR01", "TEST"}};
+        compose::Result r = compose::check(
+            compose::Draft{"FREE_FORM", "ACP127_CODRESS",
+                           {{"key", "QXR01"}, {"class", "SECRET"}, {"routing", "STA-B"}, {"to", "STA-B"},
+                            {"text", "SECRET TEST TEXT ONLY"}}},
+            c, compose::Serials{});
+        CHECK(r.message.rfind("VZCZC     UU\r", 0) == 0 && r.message.find("ZNR UUUUU") != std::string::npos);
+        CHECK(r.message.find("BT\r\r\nS E C R E T\r\r\n") != std::string::npos);
     }
 
     // Through the core: an ACP-126 message out and back, then read with parse_traffic.

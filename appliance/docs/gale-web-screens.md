@@ -124,7 +124,8 @@ Complexity was the complaint. Every screen is checked against these rules, and t
   send, outbox, status. Everything else (BBS, guard, routes, reports, search filters, tuner, resends) sits under
   a "Station" layer behind one key (`F8`), labelled as setup.
 - Every field has a default that works. A member can send a correct message by filling only To, Subject and Text;
-  precedence, classification, DTG, serial, route and key are filled for them and shown, not asked.
+  precedence, classification, DTG, serial, route and key are filled for them; precedence and
+  classification can be changed.
 - One decision per panel. No screen asks more than one question at a time; the guide tells them the next step.
 - Plain words first, MARS terms second ("Waiting to send (OUTBOX)").
 - Walk test: a first-time member sends one message from power-on using only the Operate layer, under 10 keystrokes

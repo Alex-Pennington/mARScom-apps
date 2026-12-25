@@ -674,13 +674,13 @@ greybeard-ale's `tools/services.py` refuses it.
   `refused: ACP127_CODRESS is enciphered by definition; the S service is locked to plaintext`.
   ACP127_CODRESS is the one format enciphered by
   definition: its whole address is "contained only within the encrypted text" [1, para. 146.a].
-  Plaindress shows its addresses outside the text [1, para. 144.a], and the core builds it
-  unclassified only (ZNR UUUUU) [1, para. 222.a]. The ACP 126 plaindress and simple forms
+  Plaindress shows its addresses outside the text [1, para. 144.a]; its security warning
+  follows the `class` field [1, paras. 124, 203]. The ACP 126 plaindress and simple forms
   follow MARS traffic samples 43–45 and should be checked against ACP 126(C) [2].
   An ACP 201 chat line, the QSL receipt among them,
   is in plaindress or abbreviated plaindress format [3, para. 313]. The 16L forms come from
   the MARS traffic samples, and no publication on file defines them. EFTO is a security
-  marking, not a format [4]: the core accepts UNCLAS traffic only. An enciphered message in a service locked to plaintext is still refused, whatever
+  marking, not a format [4]: it is one of the `class` choices. An enciphered message in a service locked to plaintext is still refused, whatever
   its format: `refused: the S service carries no enciphered traffic`. No format needs a mode
   that a table may lack, so the mode lock plays no part.
 - **No station-wide transmit world.** A send carries its own service. The settings row
