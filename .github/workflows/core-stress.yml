@@ -1,0 +1,46 @@
+# Temporary: find the intermittent ctest failure of the message core.
+name: core-stress
+on:
+  push:
+    branches: [fix/core-ctest-intermittent]
+    paths: [.github/**]
+permissions:
+  contents: read
+jobs:
+  stress:
+    name: ${{ matrix.where }} load=${{ matrix.load }} ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        where: [runner, container]
+        load: [none, cpu]
+        shard: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run on the runner
+        if: matrix.where == 'runner'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libsqlite3-dev libssl-dev zlib1g-dev libexpat1-dev codec2
+          bash .github/stress.sh ${{ matrix.load }} 10 "$PWD/logs"
+      - name: Run in ubuntu 24.04 as an ordinary user
+        if: matrix.where == 'container'
+        run: |
+          docker run --name pc ubuntu:24.04 sleep infinity &
+          sleep 15
+          docker exec pc sh -c 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git build-essential cmake pkg-config python3 libsqlite3-dev libssl-dev zlib1g-dev libexpat1-dev codec2 && useradd -m -s /bin/bash op-7' >apt.log
+          docker cp . pc:/home/op-7/apps
+          docker exec pc chown -R op-7:op-7 /home/op-7/apps
+          rc=0
+          docker exec pc runuser -l op-7 -c 'cd apps && bash .github/stress.sh ${{ matrix.load }} 10 /home/op-7/logs' || rc=$?
+          docker cp pc:/home/op-7/logs logs || true
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-${{ matrix.where }}-${{ matrix.load }}-${{ matrix.shard }}
+          path: logs
