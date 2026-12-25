@@ -155,6 +155,8 @@ const std::vector<Marking>& markings() {
         // "ACP-127 Message Procedures - Expanded Training and Guidance" (2014),
         // format lines 4 and 12: FOUO traffic is ZNY EEEEE and "UNCLAS FOUO".
         {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"},
+        // Owner's ruling: CUI takes the form of FOUO. No published form found.
+        {"UNCLAS CUI", "", "ZNY EEEEE", "UNCLAS CUI"},
         // ACP 127(G) 124.a.(2), 124.b.(2) to (5); 209.a: each letter separated
         // by a space.
         {"RESTRICTED", "HH", "ZNY RRRRR", "R E S T R I C T E D"},
@@ -180,7 +182,7 @@ size_t marking_words(const std::vector<std::string>& words) {
     }
     if (w.empty()) return 0;
     auto svc = [&](size_t n) { return n < w.size() && w[n] == "SVC" ? n + 1 : n; };
-    if (w[0] == "UNCLAS") return svc(w.size() > 1 && (w[1] == "EFTO" || w[1] == "FOUO") ? 2 : 1);
+    if (w[0] == "UNCLAS") return svc(w.size() > 1 && (w[1] == "EFTO" || w[1] == "FOUO" || w[1] == "CUI") ? 2 : 1);
     // Letters one by one (209.a).
     std::string letters;
     for (size_t i = 0; i < w.size() && w[i].size() == 1; ++i) {

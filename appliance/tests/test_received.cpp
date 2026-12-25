@@ -326,6 +326,7 @@ int main() {
                 {"UNCLAS", "     UU", "ZNR UUUUU", "UNCLAS"},
                 {"UNCLAS EFTO", "", "ZNY EEEEE", "UNCLAS EFTO"},
                 {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"},
+                {"UNCLAS CUI", "", "ZNY EEEEE", "UNCLAS CUI"},
                 {"RESTRICTED", "     HH", "ZNY RRRRR", "R E S T R I C T E D"},
                 {"CONFIDENTIAL", "     HH", "ZNY CCCCC", "C O N F I D E N T I A L"},
                 {"SECRET", "     HH", "ZNY SSSSS", "S E C R E T"},

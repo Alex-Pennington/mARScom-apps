@@ -267,13 +267,14 @@ code are from that edition.
 - A message of any marking is read. The marking is kept as sent; the operator
   is responsible for the content.
 - The builder writes the marking the operator picks (the `class` field,
-  UNCLAS unless changed): UNCLAS (UU, ZNR UUUUU); UNCLAS EFTO and UNCLAS
-  FOUO (ZNY EEEEE, no line 1 prosign); RESTRICTED, CONFIDENTIAL, SECRET and
+  UNCLAS unless changed): UNCLAS (UU, ZNR UUUUU); UNCLAS EFTO, UNCLAS
+  FOUO and UNCLAS CUI (ZNY EEEEE, no line 1 prosign); RESTRICTED, CONFIDENTIAL, SECRET and
   TOP SECRET (HH, ZNY RRRRR, CCCCC, SSSSS, TTTTT, and line 12 starting with
   the word spaced letter by letter, ACP 127(G) 124 and 209.a). The 16L and ACP
   126 forms carry the line 12 words only. Codress keeps UU and ZNR UUUUU
-  outside and carries the marking in the enciphered text. No publication on
-  file gives a form for CUI or CONTROLLED, so neither is offered.
+  outside and carries the marking in the enciphered text. No published form was
+  found for CUI; it takes the form of FOUO by the owner's ruling. None was
+  found for CONTROLLED, which is not offered.
 - LTRS/FIGS shifts and the FLASH bell have no ASCII form and are not written.
 - The built message is the body of a core message, so it is queued and sent
   by precedence like any other. The PNA1 framing below is unchanged.
