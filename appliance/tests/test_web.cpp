@@ -252,7 +252,9 @@ int main() {
     }
 
     // ---- the server, on a real core, beside the API port ----
-    uint16_t api_port = static_cast<uint16_t>(41000 + ::getpid() % 2000);
+    // Both below Linux's ephemeral ports (from 32768): a connection an earlier
+    // test closed can still hold one of those, and the bind then fails.
+    uint16_t api_port = static_cast<uint16_t>(21000 + ::getpid() % 2000);
     uint16_t port = static_cast<uint16_t>(api_port + 2500);
     auto ma = std::make_unique<LoopbackModem>(0);
     auto mb = std::make_unique<LoopbackModem>(0);
