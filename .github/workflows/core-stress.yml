@@ -8,15 +8,18 @@ permissions:
   contents: read
 jobs:
   stress:
-    name: ${{ matrix.where }} load=${{ matrix.load }} ${{ matrix.shard }}
+    name: ${{ matrix.where }} ${{ matrix.mode }}
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
         where: [runner, container]
-        load: [none, cpu]
-        shard: [1, 2, 3, 4, 5]
+        mode: [receipt-none, receipt-cpu]
+        include:
+          - where: runner
+            mode: voice-forced
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,21 +29,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libsqlite3-dev libssl-dev zlib1g-dev libexpat1-dev codec2
-          bash .github/stress.sh ${{ matrix.load }} 10 "$PWD/logs"
+          bash .github/stress.sh ${{ matrix.mode }} "$PWD/logs"
       - name: Run in ubuntu 24.04 as an ordinary user
         if: matrix.where == 'container'
         run: |
-          docker run --name pc ubuntu:24.04 sleep infinity &
-          sleep 15
+          docker run -d --name pc ubuntu:24.04 sleep infinity
           docker exec pc sh -c 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git build-essential cmake pkg-config python3 libsqlite3-dev libssl-dev zlib1g-dev libexpat1-dev codec2 && useradd -m -s /bin/bash op-7' >apt.log
           docker cp . pc:/home/op-7/apps
           docker exec pc chown -R op-7:op-7 /home/op-7/apps
           rc=0
-          docker exec pc runuser -l op-7 -c 'cd apps && bash .github/stress.sh ${{ matrix.load }} 10 /home/op-7/logs' || rc=$?
+          docker exec pc runuser -l op-7 -c 'cd apps && bash .github/stress.sh ${{ matrix.mode }} /home/op-7/logs' || rc=$?
           docker cp pc:/home/op-7/logs logs || true
           exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: logs-${{ matrix.where }}-${{ matrix.load }}-${{ matrix.shard }}
+          name: logs-${{ matrix.where }}-${{ matrix.mode }}
           path: logs

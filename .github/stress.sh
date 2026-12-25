@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Temporary: assemble the core as scripts/install.sh does, build once, run ctest RUNS times.
-# Usage: stress.sh LOAD(none|cpu) RUNS OUT_DIR
+# Temporary: assemble the core as scripts/install.sh does and repeat named tests.
+# Usage: stress.sh MODE OUT_DIR   (MODE: receipt-none | receipt-cpu | voice-forced)
 set -uo pipefail
-load=$1 runs=$2 out=$3
+mode=$1 out=$2
 export LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 022
 apps=$PWD
@@ -17,23 +17,55 @@ fetch mARScom main
 pin() { awk -v r="$1" '$1 == r {print $2}' "$work/mARScom/station-pins.txt"; }
 fetch mARScom-network "$(pin mARScom-network)"
 fetch mARScom-contracts "$(pin mARScom-contracts)"
-python3 -IB "$apps/assemble.py" "$work/mARScom-network" "$work/mARScom-contracts" "$work/core" || exit 1
-cmake -S "$work/core" -B "$work/build" -DCMAKE_BUILD_TYPE=Release >"$out/configure.log" || exit 1
-cmake --build "$work/build" -j "$(nproc)" >"$out/build.log" 2>&1 || { tail -50 "$out/build.log"; exit 1; }
-if [ "$load" = cpu ]; then
-    for _ in $(seq $(($(nproc) * 2))); do (while :; do :; done) & done
-fi
-trap 'jobs -p | xargs -r kill' EXIT
-bad=0
-cd "$work/build" || exit 1
-for i in $(seq "$runs"); do
-    if ctest --output-on-failure >"$out/run-$i.log" 2>&1; then
-        echo "run $i pass $(grep 'Total Test time' "$out/run-$i.log")"
-    else
-        bad=$((bad + 1))
-        echo "run $i FAIL"
-        sed -n '/tests passed\|The following tests FAILED/,$p' "$out/run-$i.log"
+build() { # NAME SOURCE_TREE TARGET...
+    local name=$1 src=$2
+    shift 2
+    python3 -IB "$src/assemble.py" "$work/mARScom-network" "$work/mARScom-contracts" "$work/core-$name" || exit 1
+    cmake -S "$work/core-$name" -B "$work/build-$name" -DCMAKE_BUILD_TYPE=Release >/dev/null || exit 1
+    cmake --build "$work/build-$name" -j "$(nproc)" --target "$@" >"$out/build-$name.log" 2>&1 ||
+        { tail -50 "$out/build-$name.log"; exit 1; }
+}
+# Runs BINARY for up to SECONDS, COPIES at a time; keeps the output of failures.
+repeat() { # BINARY SECONDS COPIES
+    local end=$((SECONDS + $2)) runs=0 bad=0 i
+    while ((SECONDS < end)); do
+        for i in $(seq "$3"); do timeout 300 "$1" >"$out/slot-$i.log" 2>&1 & done
+        for i in $(seq "$3"); do
+            runs=$((runs + 1))
+            wait -n || true
+        done
+        for i in $(seq "$3"); do
+            if grep -q 'CHECK failed\|check(s) failed' "$out/slot-$i.log"; then
+                bad=$((bad + 1))
+                grep -v '^$' "$out/slot-$i.log" | tail -60
+                cp "$out/slot-$i.log" "$out/fail-$bad.log"
+            fi
+        done
+        ((bad >= 5)) && break
+    done
+    echo "RESULT $(basename "$1") failed=$bad of $runs"
+}
+case $mode in
+receipt-*)
+    build fixed "$apps" test_receipt_back
+    if [ "$mode" = receipt-cpu ]; then
+        for _ in $(seq "$(nproc)"); do (while :; do :; done) & done
+        trap 'jobs -p | xargs -r kill 2>/dev/null' EXIT
     fi
-done
-echo "RESULT load=$load failed=$bad of $runs"
-[ "$bad" = 0 ]
+    repeat "$work/build-fixed/test_receipt_back" 480 "$(nproc)"
+    ;;
+voice-forced)
+    # The core's first status read, held back: before the fix and after it.
+    git -C "$apps" config --global --add safe.directory "$apps"
+    git -C "$apps" worktree add -q "$work/before" origin/main 2>/dev/null ||
+        { git init -q "$work/before" && git -C "$work/before" fetch -q --depth=1 https://github.com/Alex-Pennington/mARScom-apps.git main && git -C "$work/before" checkout -q FETCH_HEAD; }
+    cp -r "$apps" "$work/after"
+    for t in before after; do
+        sed -i '/if (cmd != "status") return R"({"ok":false/i\        std::this_thread::sleep_for(std::chrono::milliseconds(500));' \
+            "$work/$t/appliance/tests/test_voice_no_decoder.cpp"
+        grep -c 'milliseconds(500)' "$work/$t/appliance/tests/test_voice_no_decoder.cpp"
+        build "$t" "$work/$t" test_voice_no_decoder
+        for _ in $(seq 5); do "$work/build-$t/test_voice_no_decoder" 2>&1 | grep 'CHECK failed\|test_voice' ; echo "$t exit ${PIPESTATUS[0]}"; done
+    done
+    ;;
+esac
