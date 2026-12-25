@@ -1,0 +1,37 @@
+# TEMPORARY: verification on a scratch branch. Never part of a pull request.
+name: verify-ports-apps
+on: { push: { branches: [verify/ports-from-table] } }
+permissions: { contents: read }
+jobs:
+  appliance:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: sources
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev libssl-dev libexpat1-dev zlib1g-dev >/dev/null
+          for r in apps network contracts; do git clone -q https://github.com/Alex-Pennington/mARScom-$r.git $r; git -C $r checkout -q origin/feat/ports-from-table; echo "$r $(git -C $r log --oneline -1)"; done
+      - name: appliance build and every test
+        run: |
+          python3 -B apps/assemble.py network contracts src
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release > cmake.log
+          cmake --build build -j4 > build.log 2>&1 || { grep -B3 -A8 -E 'error' build.log | head -80; exit 1; }
+          echo "cards built in: $(grep -c 'R"PNAPAGE(' build/builtin_pages.cpp)"
+          ctest --test-dir build -j4 --output-on-failure --timeout 600
+  loader:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: core_channels tests, on main's tool and on the branch's
+        run: |
+          git clone -q https://github.com/Alex-Pennington/mARScom-apps.git apps
+          git clone -q https://github.com/Alex-Pennington/mARScom-station.git station
+          git -C station log --oneline -1
+          run() { cp apps/integration/tests/test_core_channels.py station/tests/; python3 -I station/tests/test_core_channels.py > t.log 2>&1; }
+          # before: the new tests on main's tool
+          git -C apps checkout -q origin/feat/ports-from-table -- integration/tests/test_core_channels.py
+          cp apps/integration/tools/core_channels.py station/tools/
+          if run; then echo UNEXPECTED PASS; exit 1; fi
+          echo "fails on main as expected:"; grep -E '^(FAIL|ERROR|Ran|FAILED)' t.log
+          git -C apps checkout -q -f origin/feat/ports-from-table
+          cp apps/integration/tools/core_channels.py station/tools/
+          run || { cat t.log; exit 1; }
+          tail -4 t.log
