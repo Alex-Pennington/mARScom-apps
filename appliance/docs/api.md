@@ -1458,16 +1458,17 @@ fitted when there is a socket at the controller's `tuner-socket` setting
 (gale-rx.conf). The core's `--tuner-socket` does not change this.
 
 The controller takes the channel's ports from its own channel table, 1 and 1
-when the row has none. With `tuner-via-core = yes`, the daemon gets them from
-the core's `tuner_channel`.
+when the row has none. With `tuner-via-core = yes`, the daemon is told the
+channel by the core's `tuner_channel`; the ports to key on are still those of
+the controller's own table.
 
 For each on-air key it orders (a message's burst, a 5066 frame, an ALE frame,
 the `first_on_air` step):
 
 1. `tuner_pre_tx`, with RF off: the tuner switches to the channel's `ant_tx`.
-2. The key is ordered only when the daemon answers ok with that port. (With
-   `tuner-via-core = yes` the port is not checked.) A refusal, an error or no
-   answer means no key, also with one port for both. The send is rejected, the
+2. The key is ordered only when the daemon answers ok with that port, also
+   with `tuner-via-core = yes`. A refusal, an error, no answer or another port
+   means no key, also with one port for both. The send is rejected, the
    ALE frame fails or the step is refused: `the tuner did not confirm the
    transmit antenna (...): not keyed`.
 3. After the key's answer, `tuner_post_tx` (back to `ant_rx`). On

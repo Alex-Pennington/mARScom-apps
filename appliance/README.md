@@ -213,9 +213,8 @@ With no socket, or nothing on it, the core has no tuner to forward to.
 
 The core runs no tuner steps around a key. The station controller does. It has
 its own `tuner-socket` setting, and it takes each key's ports from its own
-channel table, unless `tuner-via-core = yes`. With a tuner fitted, it keys on
-the air only after the daemon confirms the TX port. A daemon that does not
-answer means no key.
+channel table. With a tuner fitted, it keys on the air only after the daemon
+confirms that TX port. A daemon that does not answer means no key.
 
 ## Nets, the address book and the monthly report
 
