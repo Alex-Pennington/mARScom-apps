@@ -221,7 +221,7 @@ static void format_checks(const fs::path& dir) {
     g_now = static_cast<int64_t>(std::time(nullptr));
     Box A = open_box(dir / "fmt", "NCS-A", std::make_unique<LoopbackModem>(0));
     import_documents(A);
-    // A note with characters the radio can't send, and one shaped like a frequency.
+    // A note with characters the radio can't send, and one that reads as a frequency.
     BookEntry e;
     e.name = "EOC ALPHA";
     e.kind = "station";
@@ -240,8 +240,10 @@ static void format_checks(const fs::path& dir) {
     CHECK(ok(r) && num(r, "channels") == 3 && num(r, "schedules") == 3 && num(r, "parts") == 1);
     std::string text = str(r, "text");
     CHECK(read_file(dir / "fmt.pnb") == text);
-    // No frequency and no personal detail leaves the box; every line fits the radio.
-    for (auto* never : {"5000", "10000", "2500", "7.3455", "EXAMPLE", "@", "555-", "PAT", "LEE "})
+    // No channel frequency and no personal detail leaves the box; a note goes as
+    // written; every line fits the radio.
+    CHECK(text.find("\nNOTE MONITORS 7.3455\n") != std::string::npos);
+    for (auto* never : {"5000", "10000", "2500", "EXAMPLE", "@", "555-", "PAT", "LEE "})
         CHECK(!leaks(text, never));
     std::istringstream ls(text);
     for (std::string l; std::getline(ls, l);) {
@@ -524,7 +526,7 @@ static void sealed_frequencies(const fs::path& dir) {
           B.core->get(freq_id)->body.find("MEET ON 10.000 MHZ OR 12345 KHZ") != std::string::npos);
     CHECK(ok(call(*A.core, {{"cmd", "book_put"}, {"name", "QQ9ZZZ"}, {"kind", "station"}, {"call", "QQ9ZZZ"},
                             {"note", "ALTERNATE 10.000 MHZ"}, {"service", "mars"}})));
-    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"for", "STA-B"}});
+    r = call(*A.core, {{"cmd", "bundle_make"}, {"service", "mars"}, {"directory_only", "Y"}, {"for", "STA-B"}});
     CHECK(ok(r) && str(r, "text").find("NOTE ALTERNATE 10.000 MHZ") != std::string::npos);
     CHECK(ok(call(*A.core, {{"cmd", "book_remove"}, {"name", "QQ9ZZZ"}, {"service", "mars"}})));
 
