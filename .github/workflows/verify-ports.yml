@@ -29,8 +29,8 @@ jobs:
           # before: the new tests on main's tool
           git -C apps checkout -q origin/feat/ports-from-table -- integration/tests/test_core_channels.py
           cp apps/integration/tools/core_channels.py station/tools/
-          if run; then echo UNEXPECTED PASS; exit 1; fi
-          echo "fails on main as expected:"; grep -E '^(FAIL|ERROR|Ran|FAILED)' t.log
+          if run; then echo UNEXPECTED PASS; exit 1; fi; cat t.log
+          echo "fails on main as expected:"; grep -E "^(FAIL|ERROR|Ran|FAILED)" t.log || true
           git -C apps checkout -q -f origin/feat/ports-from-table
           cp apps/integration/tools/core_channels.py station/tools/
           run || { cat t.log; exit 1; }
