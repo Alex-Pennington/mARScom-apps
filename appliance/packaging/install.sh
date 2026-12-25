@@ -59,10 +59,12 @@ done
 
 say "Building in $BUILD"
 cmake -S "$SRC" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" >/dev/null
-cmake --build "$BUILD" -j >/dev/null
+cmake --build "$BUILD" -j "$(nproc)" >/dev/null  # -j alone has no limit: a small computer runs out of memory
 if [ "$TESTS" = 1 ]; then
     say "Testing"
-    (cd "$BUILD" && ctest --output-on-failure >/dev/null) || {
+    (cd "$BUILD" && ctest --output-on-failure >ctest.log 2>&1) || {
+        # The failed tests' names and output; the passes are left out.
+        grep -v -E '^ *Start +[0-9]+: | Passed +[0-9.]+ sec$' "$BUILD/ctest.log" >&2
         echo "install.sh: a test failed; nothing was installed. See: (cd $BUILD && ctest --output-on-failure)" >&2
         exit 1
     }
