@@ -6,10 +6,8 @@
 #include "acp126.h"
 #include "acp127.h"
 #include "acp201.h"
-#include "codress.h"
 #include "digest.h"
 #include "json.h"
-#include "parts.h"
 #include "run_program.h"
 #include "services.h"
 
@@ -130,98 +128,6 @@ bool valid_datetime(const std::string& s) {
 
 }  // namespace
 
-// ---------------------------------------------------------------- frequencies
-
-// True when s holds something shaped like a radio frequency: a number with a
-// unit (1.234 MHZ, 12345 KHZ), a number with three or more decimals (1.2345),
-// a number of four or five digits with decimals (12345.0), or FREQ followed
-// by a number. Channel designators (M900) and temperatures (17.0C) pass.
-// The text with the cipher-group lines of any sealed block taken out: the
-// lines after a "GR n" line whose every word is a well-formed group.
-// A station card's FP line is taken out too: four groups of four letters and
-// figures from the fingerprint alphabet (station.cpp, kB32) read at random as a
-// number and a unit ("3MC4", "47HZ"), and a station whose keys made one could
-// never send its card (phoenix_nest_mars#9). A startup bundle names its
-// signer's fingerprint the same way ("SIGNER NCS-A 3MC4 ..."), and carries the
-// signer's card: its SIGNER line, and a card FP line in a later part whose
-// card head went in the part before, are taken out inside a bundle too. So are
-// a member handout's KEYMASTER and MEMBER lines: handout_import takes a handout
-// that came as a message.
-static bool fingerprint_at(const std::string& l, size_t at) {
-    static const std::string kFpChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    if (l.size() != at + 19) return false;
-    for (size_t i = at; i < l.size(); ++i)
-        if ((i - at) % 5 == 4 ? l[i] != ' ' : kFpChars.find(l[i]) == std::string::npos) return false;
-    return true;
-}
-
-static bool card_fp_line(const std::string& l) { return l.compare(0, 3, "FP ") == 0 && fingerprint_at(l, 3); }
-
-// "<key> <station> <fingerprint>": one word for the station, as bundle.cpp
-// writes SIGNER and station.cpp KEYMASTER and MEMBER.
-static bool station_fp_line(const std::string& l, const std::string& key) {
-    const size_t at = key.size() + 1;
-    if (l.size() <= at || l.compare(0, key.size(), key) != 0 || l[key.size()] != ' ') return false;
-    size_t sp = l.find(' ', at);
-    return sp != std::string::npos && sp > at && fingerprint_at(l, sp + 1);
-}
-
-// A block's tag (parts::tag_of) is 8 random letters and figures, and one can
-// read as a number and a unit ("4HZ7..."): that tape or that request for its
-// parts could then never be sent. The tag is taken out of the two lines that
-// name it, a part header and a parts request; the rest of the line is checked.
-static std::string without_tag(std::string line) {
-    std::string tag;
-    parts::Head h;
-    if (parts::head(line, h)) tag = h.tag;
-    for (const std::string p : {"PNA PARTS REQUEST TAPE ", "PNA PARTS REQUEST BUNDLE "})
-        if (line.size() == p.size() + 8 && line.compare(0, p.size(), p) == 0) tag = line.substr(p.size());
-    if (tag.size() == 8 && tag.find_first_not_of("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") == std::string::npos)
-        if (const size_t at = line.find(tag); at != std::string::npos) line.erase(at, tag.size());
-    return line;
-}
-
-static std::string without_cipher_groups(const std::string& text) {
-    std::string out, line;
-    bool in_groups = false, in_card = false, in_bundle = false, in_handout = false;
-    std::istringstream in(text);
-    while (std::getline(in, line)) {
-        std::string l = line;
-        if (!l.empty() && l.back() == '\r') l.pop_back();
-        if (l == "PNA STATION CARD 1") in_card = true;
-        if (in_card && l == "END") in_card = false;
-        if (l == "PNA STARTUP BUNDLE 1") in_bundle = true;
-        if (in_bundle && (l == "END BUNDLE" || l.compare(0, 9, "END PART ") == 0 || l == "END PART")) in_bundle = false;
-        if ((in_card || in_bundle) && card_fp_line(l)) continue;
-        if (in_bundle && station_fp_line(l, "SIGNER")) continue;
-        if (l == "PNA MEMBER HANDOUT 1") in_handout = true;
-        if (in_handout && l == "END HANDOUT") in_handout = false;
-        if (in_handout && (station_fp_line(l, "KEYMASTER") || station_fp_line(l, "MEMBER"))) continue;
-        if (in_groups) {
-            std::vector<std::string> g;
-            std::istringstream ws(l);
-            for (std::string w; ws >> w;) g.push_back(w);
-            std::string bytes;
-            if (!g.empty() && codress::from_groups(g, bytes, nullptr)) continue;
-            in_groups = false;
-        }
-        if (l.size() > 3 && l.compare(0, 3, "GR ") == 0 &&
-            std::all_of(l.begin() + 3, l.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); }))
-            in_groups = true;
-        // A later part of a sealed tape carries the block's groups with no GR
-        // line before them (that went in part 1): its header starts them.
-        // Random groups otherwise trip the check ("JNFREQY9" reads as FREQ
-        // and a number), and a NET_TAPE copy to a member failed at random.
-        parts::Head ph;
-        if (parts::head(l, ph)) {
-            in_groups = true;
-            if (ph.kind == "BUNDLE") in_bundle = true;  // a later part starts with no bundle head
-        }
-        out += without_tag(l) + "\n";
-    }
-    return out;
-}
-
 namespace {
 
 // ---------------------------------------------------------------- fields
@@ -243,10 +149,6 @@ Field F(const std::string& key, const std::string& label, const std::string& kin
 
 bool multi_line(const std::string& kind) {
     return kind == "lines" || kind == "strips" || kind == "addresses" || kind == "metars" || kind == "groups";
-}
-
-bool is_prose(const std::string& kind) {
-    return kind == "text" || kind == "lines" || kind == "strips" || kind == "value" || kind == "metars";
 }
 
 std::string resolve(const std::string& def, const Context& ctx) {
@@ -1217,15 +1119,6 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
     }
     if (!multi_line(f.kind) && val.find('\n') != std::string::npos) {
         c.add(f.key, "error", f.label + " must be one line.", "Put it all on one line.", first_line(val));
-        return;
-    }
-    // Content that never goes on the air. Lines of cipher groups (a sealed
-    // tape or plan, after its GR line) are left out of this check: random
-    // groups can look like a number and a unit, and can't carry one in clear.
-    if (is_prose(f.kind) && looks_like_frequency(without_cipher_groups(val))) {
-        c.add(f.key, "error", f.label + " looks like it holds a frequency.",
-              "MARS frequencies are controlled information and are never sent in the clear. Name the channel by "
-              "its designator from your net plan instead.");
         return;
     }
     for (char ch : val)
