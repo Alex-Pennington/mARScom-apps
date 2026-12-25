@@ -84,12 +84,14 @@ int main() {
             return c2dec ? R"({"ok":true,"pcm":"AAA=","rate":8000,"channels":1,"seconds":0.000125,"next_sample":1,"done":true})"
                          : R"({"ok":false,"reason":"c2dec not found"})";
         if (cmd != "status") return R"({"ok":false,"reason":"not asked for here"})";
+        // One burst heard before the core started (seq 1), then the clip's (seq 2).
         return R"({"ok":true,"radios":[],"voice_decoders":{"codec2-700c":"c2dec not found"},"heard":[)" +
-               (heard ? R"({"seq":1,"boot":"BENCHBOOT","sha256":")" + pna::sha256_hex(clip) +
+               (heard ? R"({"seq":2,"boot":"BENCHBOOT","sha256":")" + pna::sha256_hex(clip) +
                             R"(","bytes":11,"service":"amateur","channel":"AMX","radio":"rx-1","waveform":"110A",)"
-                            R"("mode":"1200S","delivered":1,"voice":{"profile":"codec2-700c","seconds":0.04}})"
+                            R"("mode":"1200S","delivered":1,"voice":{"profile":"codec2-700c","seconds":0.04}},)"
                       : std::string()) +
-               "]}";
+               R"({"seq":1,"boot":"BENCHBOOT","sha256":")" + std::string(64, '0') +
+               R"(","bytes":1,"service":"amateur","delivered":1}]})";
     });
     FakeSis sis(s.dir / "sis-amateur.sock");
 
@@ -114,6 +116,13 @@ int main() {
     core->start();
     CHECK(wait_for([&] { return link->bound("amateur", false); }, 5000));
 
+    // The core's first read of the heard list counts what is there as heard
+    // before it started. Publish the clip's entry only after that read.
+    CHECK(wait_for([&] {
+        for (auto& e : core->events(0, 100000))
+            if (e.text.find("were heard before this start") != std::string::npos) return true;
+        return false;
+    }, 10000));
     // As gale-rx: the heard entry first, then the burst.
     heard = true;
     CHECK(sis.indicate(clip));

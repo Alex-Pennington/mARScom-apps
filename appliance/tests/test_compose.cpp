@@ -260,6 +260,17 @@ static void test_common_mistakes() {
         CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
         v["remarks"] = "PART 4 OF 5 PNA TAPE QVY75P8D\n" + groups + "MEET ON 99 MHZ\nEND PART 4 OF 5";
         CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
+        // A block's tag is random and can read as a number and a unit: it is
+        // left out of the part header and of a parts request. Text beside it
+        // on the same line is still checked.
+        v["remarks"] = "PART 1 OF 2 PNA TAPE 4HZ7QVY8\nEND PART 1 OF 2";
+        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
+        v["remarks"] = "PNA PARTS REQUEST TAPE 4HZ7QVY8\nMISSING 2\nEND REQUEST";
+        CHECK(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()).ready);
+        v["remarks"] = "PART 1 OF 2 PNA TAPE 4HZ7QVY8 ON 99 MHZ\nEND PART 1 OF 2";
+        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
+        v["remarks"] = "PNA PARTS REQUEST TAPE 4HZ7QVY8 ON 99 MHZ";
+        CHECK(has(compose::check(draft("GENADMIN_SIMPLE", "16L_P2P_FULL", v), ctx()), "remarks", "error", "frequency"));
     }
     // Lower-case RI with a space for the slash; a bare RI.
     {
