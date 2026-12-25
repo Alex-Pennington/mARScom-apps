@@ -6,9 +6,8 @@
 //   commsmuseum.co.uk. Paragraph numbers below are from that edition.
 //
 // The current ACP series is not used. Only PLAINDRESS messages in the
-// automatic (VZCZC) or manual (VV) form are built. Only UNCLAS is accepted:
-// the appliance sends plain text (the cipher is a stand-in), so the builder
-// refuses any other classification.
+// automatic (VZCZC) or manual (VV) form are built. A message of any marking
+// is read; the marking build() writes is the operator's choice (markings()).
 //
 // The text form is ASCII, not ITA2. Machine functions are shown as:
 //   2CR 1LF (end of each format line, 138)       "\r\r\n"
@@ -78,7 +77,7 @@ struct Message {
     std::vector<Address> to, info, xmt;
     // Format line 10: accounting symbol or group count (e.g. "GR 37"); empty omits it.
     std::string line10;
-    // Format line 12: the text after UNCLAS. '\n' starts a new line.
+    // Format line 12: the text after the marking. '\n' starts a new line.
     std::string text;
     // true: text lines are wrapped at spaces to fit 69 characters and no line
     // may be longer (138.f). false: each line goes as written, the way MARS
@@ -87,9 +86,30 @@ struct Message {
     bool limit_lines = true;
     // Format line 15 (211.c): correction, e.g. "C LINE 8 WA ...". Empty omits it.
     std::string correction;
-    // Classification letter from format lines 1, 4 and 12. Only 'U' is built.
-    char classification = 'U';
+    // The marking, by its markings() name. build() writes format lines 1, 4
+    // and 12 from it. parse() leaves it empty when line 12 starts with none of
+    // them, and keeps those words in text.
+    std::string marking = "UNCLAS";
+    // Off-line encrypted: format lines 1 and 4 carry UU and ZNR UUUUU whatever
+    // the marking of the text inside (124.a.(1), 124.b.(1)).
+    bool off_line = false;
 };
+
+// A marking the builder writes.
+struct Marking {
+    const char* name;   // as the operator picks it
+    const char* line1;  // security warning prosign, "" for none
+    const char* line4;  // security warning operating signal and letters
+    const char* text;   // the first words of format line 12
+};
+const std::vector<Marking>& markings();
+// The marking of that name; an empty name is UNCLAS. nullptr when unknown.
+const Marking* find_marking(const std::string& name);
+
+// How many of the words at the start of a text line are a marking; 0 for none.
+// Wider than markings(): it takes every form a received message is known to
+// carry, so the reader can name it.
+size_t marking_words(const std::vector<std::string>& words);
 
 // Builds the whole message, start to NNNN. Returns "" and sets *error when a
 // field breaks the format (bad character, line over 69 when limit_lines,

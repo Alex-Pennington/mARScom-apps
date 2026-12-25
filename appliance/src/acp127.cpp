@@ -11,7 +11,6 @@ namespace acp127 {
 namespace {
 
 const char* kMonths[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
-const char* kClassWord = "UNCLAS";  // 209.c: unclassified plain-language text begins UNCLAS
 
 bool fail(std::string* error, const std::string& why) {
     if (error) *error = why;
@@ -145,6 +144,59 @@ bool valid_chars(const std::string& s, char* bad) {
     return true;
 }
 
+const std::vector<Marking>& markings() {
+    // UNCLAS first: it is the default and the outer warning of off-line traffic.
+    static const std::vector<Marking> m = {
+        // ACP 127(G) 124.a.(1), 124.b.(1), 209.c.
+        {"UNCLAS", "UU", "ZNR UUUUU", "UNCLAS"},
+        // ACP 127 US SUPP-1(K) Correction 1-1, addition to 203.A (the letter E);
+        // no line 1 prosign under that supplement (203.b.(2)).
+        {"UNCLAS EFTO", "", "ZNY EEEEE", "UNCLAS EFTO"},
+        // "ACP-127 Message Procedures - Expanded Training and Guidance" (2014),
+        // format lines 4 and 12: FOUO traffic is ZNY EEEEE and "UNCLAS FOUO".
+        {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"},
+        // ACP 127(G) 124.a.(2), 124.b.(2) to (5); 209.a: each letter separated
+        // by a space.
+        {"RESTRICTED", "HH", "ZNY RRRRR", "R E S T R I C T E D"},
+        {"CONFIDENTIAL", "HH", "ZNY CCCCC", "C O N F I D E N T I A L"},
+        {"SECRET", "HH", "ZNY SSSSS", "S E C R E T"},
+        {"TOP SECRET", "HH", "ZNY TTTTT", "T O P S E C R E T"},
+    };
+    return m;
+}
+
+const Marking* find_marking(const std::string& name) {
+    if (name.empty()) return &markings().front();
+    for (const Marking& k : markings())
+        if (name == k.name) return &k;
+    return nullptr;
+}
+
+size_t marking_words(const std::vector<std::string>& words) {
+    std::vector<std::string> w;
+    for (std::string s : words) {
+        for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        w.push_back(s);
+    }
+    if (w.empty()) return 0;
+    auto svc = [&](size_t n) { return n < w.size() && w[n] == "SVC" ? n + 1 : n; };
+    if (w[0] == "UNCLAS") return svc(w.size() > 1 && (w[1] == "EFTO" || w[1] == "FOUO") ? 2 : 1);
+    // Letters one by one (209.a).
+    std::string letters;
+    for (size_t i = 0; i < w.size() && w[i].size() == 1; ++i) {
+        letters += w[i];
+        for (const char* k : {"UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET", "TOPSECRET"})
+            if (letters == k) return svc(i + 1);
+    }
+    // A word, with any "//" caveats written onto it.
+    auto head = [](const std::string& s) { return s.substr(0, s.find("//")); };
+    if (w[0] == "TOP") return w.size() > 1 && head(w[1]) == "SECRET" ? svc(2) : 0;
+    for (const char* k : {"UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET", "CUI", "FOUO", "EFTO", "CONTROLLED",
+                          "CLEAR"})
+        if (head(w[0]) == k) return svc(1);
+    return 0;
+}
+
 std::string build(const Message& m, std::string* error) {
     std::string err;
     auto bad = [&](const std::string& why) {
@@ -153,8 +205,9 @@ std::string build(const Message& m, std::string* error) {
     };
     std::vector<std::string> L;
 
-    if (m.classification != 'U')
-        return bad("only UNCLAS messages are built: the appliance sends plain text (the cipher is a stand-in)");
+    const Marking* marking = find_marking(m.marking);
+    if (!marking) return bad("unknown marking '" + m.marking + "'");
+    const Marking& outer = m.off_line ? markings().front() : *marking;
     if (!prec_name(m.prec)[0]) return bad("precedence must be Z, O, P or R");
 
     // Format line 1 (202.c, 138.a). No channel letters: a bare VZCZC, with no
@@ -174,7 +227,7 @@ std::string build(const Message& m, std::string* error) {
         std::snprintf(serial, sizeof serial, "%03d", m.channel_serial);
         fl1 = m.automatic ? "VZCZC" + m.channel + serial : "VV   " + m.channel + serial;
     }
-    fl1 += "     " + std::string(2, m.classification);
+    if (*outer.line1) fl1 += std::string("     ") + outer.line1;
     L.push_back(fl1);
 
     // Format line 2 (151, 204).
@@ -210,7 +263,7 @@ std::string build(const Message& m, std::string* error) {
 
     // Format line 4 (203.a, 124.b.(1)).
     if (m.security_line) {
-        std::string fl4 = "ZNR " + std::string(5, m.classification);
+        std::string fl4 = outer.line4;
         if (!m.transmission_instructions.empty()) {
             char c = 0;
             if (!valid_chars(m.transmission_instructions, &c))
@@ -263,7 +316,7 @@ std::string build(const Message& m, std::string* error) {
     bool first = true;
     size_t text_lines = 0;
     for (std::string para; std::getline(paras, para);) {
-        std::string line = first ? std::string(kClassWord) : std::string();
+        std::string line = first ? std::string(marking->text) : std::string();
         auto words = split_ws(para);
         if (words.empty() && !first) continue;
         for (auto& w : words) {
@@ -286,7 +339,7 @@ std::string build(const Message& m, std::string* error) {
         }
         first = false;
     }
-    if (first || text_lines == 0 || (text_lines == 1 && L.back() == kClassWord)) return bad("format line 12: no text");
+    if (first || text_lines == 0 || (text_lines == 1 && L.back() == marking->text)) return bad("format line 12: no text");
     L.push_back("BT");
 
     // Format line 15 (211.c).
@@ -361,7 +414,6 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
     if (!rest.empty()) {
         if (rest.size() != 1 || rest[0].size() != 2 || rest[0][0] != rest[0][1] || !all_upper(rest[0]))
             return fail(error, "format line 1: security warning must be one letter twice");
-        m.classification = rest[0][0];
     }
 
     // Format line 2.
@@ -408,7 +460,6 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         auto t4 = split_ws(at(i));
         if (t4.size() < 2 || t4[1].size() != 5 || t4[1] != std::string(5, t4[1][0]))
             return fail(error, "format line 4: classification must be one letter five times");
-        if (t4[1][0] != m.classification) return fail(error, "format line 4: classification differs from line 1");
         m.security_line = true;
         std::string instr;
         for (size_t k = 2; k < t4.size(); ++k) instr += (instr.empty() ? "" : " ") + t4[k];
@@ -456,17 +507,23 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         const std::string& l = at(i);
         if (l == "BT") break;
         if (first) {
-            if (l != kClassWord && !starts_with(l, std::string(kClassWord) + " "))
-                return fail(error, "format line 12: text must start UNCLAS");
-            std::string after = l.size() > 6 ? l.substr(7) : "";
-            text = after;
+            // The longest marking that starts the line.
+            size_t len = 0;
+            m.marking.clear();
+            for (const Marking& k : markings()) {
+                const std::string w = k.text;
+                if (w.size() > len && (l == w || starts_with(l, w + " "))) {
+                    len = w.size();
+                    m.marking = k.name;
+                }
+            }
+            text = !len ? l : l.size() > len ? l.substr(len + 1) : "";
             first = false;
         } else {
             text += "\n" + l;
         }
     }
     if (first) return fail(error, "format line 12: no text");
-    if (m.classification != 'U') return fail(error, "only UNCLAS messages are accepted");
     m.text = text;
     ++i;
 

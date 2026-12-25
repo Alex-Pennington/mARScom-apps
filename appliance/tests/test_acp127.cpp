@@ -203,7 +203,7 @@ int main() {
         CHECK(err.empty() && out.rfind("VZCZC     UU\r\r\n", 0) == 0);
         acp127::Message p;
         CHECK(acp127::parse(out, p, &err));
-        CHECK(p.automatic && p.channel.empty() && p.channel_serial == 0 && p.classification == 'U');
+        CHECK(p.automatic && p.channel.empty() && p.channel_serial == 0 && p.marking == "UNCLAS");
         CHECK(p.originator_ri == m.originator_ri && p.routing == m.routing);
         CHECK(acp127::build(p, &err) == out);
         // A heading with letters still needs a whole TI.
@@ -218,7 +218,7 @@ int main() {
             std::string e;
             return acp127::build(m, &e).empty() && !e.empty();
         };
-        CHECK(refused([](acp127::Message& m) { m.classification = 'C'; }));
+        CHECK(refused([](acp127::Message& m) { m.marking = "MADE UP"; }));
         CHECK(refused([](acp127::Message& m) { m.prec = 'X'; }));
         CHECK(refused([](acp127::Message& m) { m.text = "lower case"; }));
         CHECK(refused([](acp127::Message& m) { m.text = "AT @ SIGN"; }));

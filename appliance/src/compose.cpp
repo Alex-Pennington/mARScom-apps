@@ -207,8 +207,8 @@ struct ProcInfo {
 //                             summary below). No publication defines it.
 //
 // EFTO is not a format here: it is a security marking, "UNCLAS EFTO" (ACP
-// 127 US SUP-1(K) Correction 1-1, addition to 203.A), which received.cpp
-// refuses as it refuses every marking but UNCLAS.
+// 127 US SUP-1(K) Correction 1-1, addition to 203.A), one of the choices of
+// the classification field (acp127::markings()).
 const std::vector<ProcInfo>& proc_table() {
     static const std::vector<ProcInfo> t = [] {
         auto P = [](const char* id, const char* title, const char* summary, Env env, bool enciphered,
@@ -276,6 +276,16 @@ const ProcInfo* find_proc(const std::string& id) {
 
 bool strict(Env e) { return e == Env::Acp127 || e == Env::Acp126Plain || e == Env::Acp126Simple; }
 bool is_16l(Env e) { return e == Env::L16Full || e == Env::L16Abbr || e == Env::L16Simple; }
+
+// The optional classification field of every formal procedure.
+Field f_class() {
+    std::vector<std::string> names;
+    for (auto& k : acp127::markings()) names.push_back(k.name);
+    return F("class", "Classification", "choice", false, "UNCLAS",
+             "The classification of the text. It is written as ACP 127 has it in the security warnings and at the "
+             "start of the text. You are responsible for the content.",
+             "UNCLAS", names);
+}
 
 // Envelope fields for a procedure.
 std::vector<Field> envelope(const ProcInfo& pi, char prec) {
@@ -386,6 +396,8 @@ std::vector<Field> envelope(const ProcInfo& pi, char prec) {
             f.push_back(fto_station);
             break;
     }
+    // Chat lines and plain text have no classification of their own.
+    if (pi.env != Env::Chat && pi.env != Env::Plain) f.push_back(f_class());
     if (pi.env != Env::Chat && pi.env != Env::Codress && pi.env != Env::Plain)
         f.push_back(F("wrap", "Break lines at 69 characters", "yn", false, "N",
                       "N sends each line as you write it, as the traffic samples do. Y breaks long lines at 69 "
@@ -1415,7 +1427,8 @@ std::string build_16l(const ProcInfo& pi, const Values& m, const Body& body, con
         put("INFO", "info");
     }
     L.push_back("BT");
-    L.push_back(body.svc ? "UNCLAS SVC" : "UNCLAS");
+    const acp127::Marking* mark = acp127::find_marking(v(m, "class"));
+    L.push_back(std::string(mark ? mark->text : "UNCLAS") + (body.svc ? " SVC" : ""));
     for (size_t i = 0; i < body.lines.size(); ++i) {
         const std::string& line = body.lines[i];
         if (!limit || body.keep_whole.count(i) || line.size() <= acp127::kMaxLine) {
@@ -1717,6 +1730,8 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.info = addresses(val["info"]);
             m.text = (b.svc ? "SVC\n" : "\n") + join(b.lines, "\n");
             m.limit_lines = limit;
+            m.marking = val["class"];
+            m.off_line = pi->env == Env::Codress;
             msg = acp127::build(m, &err);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp127.station." + m.originator_ri;
@@ -1752,6 +1767,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             }
             m.text = join(b.lines, "\n");
             m.limit_lines = limit;
+            m.marking = val["class"];
             msg = acp126::build(m, &err);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp126.nr." + m.station;

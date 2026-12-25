@@ -87,7 +87,9 @@ std::string build(const Message& m, std::string* error) {
     }
 
     L.push_back("BT");
-    if (m.unclas_line) L.push_back("UNCLAS");
+    const acp127::Marking* marking = acp127::find_marking(m.marking);
+    if (!marking) return bad("unknown marking '" + m.marking + "'");
+    if (m.unclas_line) L.push_back(marking->text);
     size_t text_start = L.size();
     std::istringstream paras(m.text);
     for (std::string para; std::getline(paras, para);) {
