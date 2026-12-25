@@ -1287,6 +1287,9 @@ available to copy.
   `use`, `source`, `ant_rx` and `ant_tx`, and, beside them, the station
   controller's channel table of record (below). The plan holds no frequency
   and no mode: those are the station controller's.
+  `ant_rx` and `ant_tx` are the port of the channel's row of the table, 1 when
+  the row names none. They are null (not known) when no table is read or the
+  table has no such row. The plan's stored ports are never served.
 
 ### The channel table of record (Network management; stage 3)
 
@@ -1339,10 +1342,12 @@ passes a row's `mode` on for the screen only, and decides nothing by it.
   - Otherwise the row's label entry is put: its service from the row (a channel
     the plan held in another service is moved, and listed in `moved` as `{name,
     from, to}`); its label kept when the plan's channel has one, else the
-    designator when it fits the everyday-label rule (above), else none; `use`,
-    `ant_rx` and `ant_tx` from the row when it has them (a use shaped like a
-    frequency is dropped; a port other than 1 or 2 is not taken), else kept (a
-    new channel: "", 1 and 1); `source` "table of record".
+    designator when it fits the everyday-label rule (above), else none; `use`
+    from the row when it has one (a use shaped like a frequency is dropped),
+    else kept (a new channel: ""); `ant_rx` and `ant_tx` from the row, 1 when
+    it names none or a value other than 1 or 2; `source` "table of record".
+  - Every other plan channel takes its row's ports, or 1 when the table has no
+    row for it. The reply's counts do not include it; the log does.
   - A plan row with `source` "table of record" that the new table does not hold
     in its service is kept, and listed in `not_in_record`.
   - The reply: `{ok, added, replaced, same, moved, not_loadable, not_in_record,
@@ -1357,8 +1362,8 @@ passes a row's `mode` on for the screen only, and decides nothing by it.
   The core asks the controller (about 1 s) when a change would need it:
   - `channel_put` that changes the service of a channel the table holds in its
     plan service is refused: "channel X is a channel of the table of record, in
-    service S: the table gives its service". Its label, use and ports change as
-    for any channel, and the entry's `source` becomes "entered by hand".
+    service S: the table gives its service". Its label and use change as for any
+    channel, and the entry's `source` becomes "entered by hand".
   - `channel_remove` of a channel the table holds in its plan service is
     refused: "channel X is a channel of the table of record: it leaves with the
     table".
@@ -1375,20 +1380,23 @@ passes a row's `mode` on for the screen only, and decides nothing by it.
 - `channels_get_full {}`: retires. For one release it answers as
   `channels_list` does, with `note`: "frequencies and modes are the station
   controller's channel table". It carries no frequency.
-- `channel_put {name, label?, service?, use?, ant_rx?, ant_tx?}`: enters or
+- `channel_put {name, label?, service?, use?}`: enters or
   changes one channel's label entry by hand. `service` is a service with a
   table (`world` is read for one release); left out, it keeps the
   channel's, and a new channel needs one. `label` is the channel's everyday
   label: 1 to 16 letters, digits or `- / . _`, with a letter, never a
   frequency, kept in capitals; left out it is kept, sent empty it is
-  cleared. `use` is what it is for, never a frequency. `ant_rx` and `ant_tx`
-  are the tuner ports the channel receives and transmits on: `1` or `2`,
-  blank meaning 1; anything else is refused; left out, each keeps the
-  channel's port, and a new channel is 1 and 1. For its keys the station
-  controller takes the ports from its own channel table, not from these,
-  unless `tuner-via-core = yes` (Tuner, below). Returns `name`, `result`
-  (`added`, `replaced` or `same`), `label`, `service`, `world` (for one
-  release), `use`, `ant_rx` and `ant_tx`.
+  cleared. `use` is what it is for, never a frequency. Returns `name`,
+  `result` (`added`, `replaced` or `same`), `label`, `service`, `world` (for
+  one release), `use`, `ant_rx` and `ant_tx`.
+  - **Only the station's channel table sets the tuner ports.** The core asks
+    the controller (about 1 s) and stores the port of the channel's row, 1 when
+    the row names none. With no row to read, the plan keeps the ports it holds
+    (a new channel: 1 and 1). The reply's `ant_rx` and `ant_tx` are the row's,
+    else null. A port sent by a caller is taken and ignored: the reply lists it
+    in `ignored`, with `note`: "the station's channel table sets the tuner
+    ports: not stored". An older client or station tool that sends ports
+    therefore keeps working.
   - **For one release** a `frequency`, `unit` or `mode` sent by an older
     client is ignored: nothing of it is read or stored, the call goes on
     with the other fields, and the reply adds `ignored` (the names of the

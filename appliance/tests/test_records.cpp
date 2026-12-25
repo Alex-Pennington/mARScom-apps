@@ -156,7 +156,10 @@ void channels(const fs::path& dir) {
     r = api(c, {{"cmd", "channel_put"}, {"name", "P1"}, {"frequency", "5000"}, {"unit", "khz"}, {"mode", "LSB"},
                 {"ant_tx", "2"}}, &raw);
     all += raw;
-    CHECK(ok(r) && str(r, "result") == "replaced" && num(r, "ant_tx") == 2 && arr(r, "ignored").size() == 3);
+    // The port too: only the station's channel table sets it.
+    CHECK(ok(r) && str(r, "result") == "same" && arr(r, "ignored").size() == 4);
+    CHECK(A.ops->channels().get("P1")->ant_tx == 1 && r.get("ant_tx") && r.get("ant_tx")->type == JsonValue::Type::Null);
+    CHECK(contains(str(r, "note"), "channel table sets the tuner ports"));
     CHECK(contains(str(r, "note"), "station controller") && A.ops->channels().get("P1")->tuner_hz == 0);
     CHECK(A.ops->channels().get("P1")->legacy_mode.empty() && A.ops->channels().get("P1")->use == "PRIMARY");
     // The same again is "same".
@@ -242,7 +245,7 @@ void channels(const fs::path& dir) {
     }
     CHECK(ok(r) && world == "amateur" && label == "HFL-X1");
     r = api(c, {{"cmd", "form_submit"}, {"form", "CHANNEL"}, {"name", "A1"}, {"ant_rx", "2"}});
-    CHECK(ok(r) && A.ops->channels().get("A1")->ant_rx == 2 &&
+    CHECK(ok(r) && A.ops->channels().get("A1")->ant_rx == 1 &&
           A.ops->channels().get("A1")->world == "amateur");
     r = api(c, {{"cmd", "form_submit"}, {"form", "CHANNEL"}, {"name", "P5"}});
     CHECK(!ok(r) && !A.ops->channels().get("P5"));
@@ -315,10 +318,16 @@ void locks(const fs::path& dir) {
 
     CHECK(records::set_locked({}, &err));
     CHECK(ok(api(c, {{"cmd", "channel_put"}, {"name", "P1"}, {"ant_tx", "2"}})));
-    // The CHANNEL form with the ports left out keeps the ports held: a TX
-    // port set to 2 is not put back to 1.
-    CHECK(ok(api(c, {{"cmd", "channel_put"}, {"name", "P1"}, {"ant_rx", "2"}})));
-    r = api(c, {{"cmd", "form_submit"}, {"form", "CHANNEL"}, {"name", "P1"}, {"use", "PRIMARY"}});
+    // With no channel table the plan keeps the ports it holds, as a box written
+    // before this rule has them: no call and no form changes them.
+    {
+        Channel held = *A.ops->channels().get("P1");
+        held.ant_rx = held.ant_tx = 2;
+        std::string e;
+        CHECK(A.ops->channels().put(held, &e));
+    }
+    CHECK(ok(api(c, {{"cmd", "channel_put"}, {"name", "P1"}, {"ant_rx", "1"}, {"ant_tx", "1"}})));
+    r = api(c, {{"cmd", "form_submit"}, {"form", "CHANNEL"}, {"name", "P1"}, {"use", "PRIMARY"}, {"ant_tx", "1"}});
     CHECK(ok(r) && A.ops->channels().get("P1")->use == "PRIMARY");
     CHECK(A.ops->channels().get("P1")->ant_tx == 2 && A.ops->channels().get("P1")->ant_rx == 2);
     // A mode is the station controller's: one sent is ignored, never stored.

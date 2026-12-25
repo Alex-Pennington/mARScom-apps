@@ -100,7 +100,7 @@ class FakeCore:
             if svc not in self.TABLES:
                 return {"ok": False, "error": "no table for service `%s`" % svc}
             new = dict(old or self.DEFAULT, service=svc)
-            for k in ("label", "use", "ant_rx", "ant_tx"):
+            for k in ("label", "use"):
                 if k in req:
                     new[k] = req[k]
             self.held[name] = new
@@ -141,7 +141,7 @@ class Base(unittest.TestCase):
     def assertLabelsOnly(self, core):
         """The core keeps labels only: no channel_put carries a frequency, a unit or a mode."""
         for p in core.puts:
-            self.assertEqual(set(p) - {"cmd", "name", "label", "service", "use", "ant_rx", "ant_tx"}, set(), p)
+            self.assertEqual(set(p) - {"cmd", "name", "label", "service", "use"}, set(), p)
             self.assertNoFrequency(json.dumps(p))
 
 
@@ -331,9 +331,9 @@ class Cli(Base):
         self.assertIn("core: message core not running on that port", out)
 
     def test_apply_loads_labels_and_services_only(self):
-        """channel_put takes name, label, service, use and the ports, never a frequency or a
-        mode (the core's docs/api.md, channel_put). With no table of record row, use and the
-        ports stay the core's."""
+        """channel_put takes name, label, service and use, never a frequency, a mode or a port
+        (the core's docs/api.md, channel_put). With no table of record row, use stays the
+        core's."""
         core = FakeCore({"M901": "", "M902": {"service": "", "use": "Net", "ant_tx": 2}})
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
         self.assertEqual(rc, 0, out)
@@ -636,9 +636,9 @@ class TableOfRecord(Base):
         self.assertLabelsOnly(core)
         self.assertNotRegex(out, r"\d{6,}")
 
-    def test_use_and_ports_from_the_table_of_record(self):
-        """A row that carries use, ant_rx or ant_tx sends them; one that does not leaves the
-        core's as it holds them."""
+    def test_use_from_the_table_of_record_and_never_a_port(self):
+        """A row that carries use sends it. A port is never sent, even when the row carries
+        one: the core takes it from the controller's table."""
         cdir = os.path.join(self.d, "channels")
         os.makedirs(cdir)
         os.chmod(cdir, 0o755)
@@ -651,8 +651,9 @@ class TableOfRecord(Base):
         rc, out = run(["--channels-dir", cdir, "--apply", "--core-port", str(core.port)])
         self.assertEqual(rc, 0, out)
         puts = {p["name"]: p for p in core.puts}
-        self.assertEqual((puts["M901"]["use"], puts["M901"]["ant_rx"], puts["M901"]["ant_tx"]), ("Calling", 1, 2))
-        self.assertFalse({"use", "ant_rx", "ant_tx"} & set(puts["M902"]))
+        self.assertEqual(puts["M901"]["use"], "Calling")
+        self.assertFalse({"ant_rx", "ant_tx"} & (set(puts["M901"]) | set(puts["M902"])))
+        self.assertNotIn("use", puts["M902"])
         self.assertEqual((core.held["M902"]["use"], core.held["M902"]["ant_rx"]), ("Net", 2))
         self.assertLabelsOnly(core)
         self.assertNoFrequency(out)

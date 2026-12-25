@@ -156,7 +156,7 @@ bool parse_field(const std::string& rest, Field& f, std::string* error) {
     }
     // A default may have spaces (default=BY VOICE): it runs to the next flag.
     std::vector<std::string> ws;
-    static const std::set<std::string> bare = {"required", "optional", "upper", "secret", "nosend", "fill"};
+    static const std::set<std::string> bare = {"required", "optional", "upper", "secret", "nosend", "fill", "shown"};
     for (auto& w : words(flags)) {
         bool flag = w.find('=') != std::string::npos || bare.count(lower(w));
         if (!flag && !ws.empty() && lower(ws.back()).rfind("default=", 0) == 0) ws.back() += " " + w;
@@ -176,6 +176,7 @@ bool parse_field(const std::string& rest, Field& f, std::string* error) {
         else if (k == "secret") f.secret = true;
         else if (k == "nosend") f.send = false;
         else if (k == "fill") f.fill = true;
+        else if (k == "shown") f.shown = true, f.send = false;
         else if (k == "default") f.def = v;
         else if (k == "again") f.again = v;
         else if (k == "as" && (valid_key(v) || v == "form")) f.as = v;
@@ -348,6 +349,7 @@ void write_field(JsonWriter& w, const Field& f, const std::map<std::string, std:
         .field("multi", f.multi)
         .field("nosend", !f.send)
         .field("fill", f.fill);
+    if (f.shown) w.field("shown", true);
     if (!f.as.empty()) w.field("as", f.as);
     if (!f.check.empty()) w.field("check", f.check);
     if (f.max) w.field("max", f.max);
@@ -627,6 +629,7 @@ std::vector<std::pair<std::string, std::string>> check_values(const Template& t,
                                                               std::vector<std::string>* filled = nullptr) {
     std::vector<std::pair<std::string, std::string>> problems;
     for (auto& f : t.fields) {
+        if (f.shown) continue;
         std::string v = vals.count(f.key) ? vals[f.key] : "";
         if (f.kind != "textblock") v = trim(v);
         if (f.upper || f.kind == "choice" || f.kind == "yesno") v = upper(v);
@@ -641,6 +644,7 @@ std::vector<std::pair<std::string, std::string>> check_values(const Template& t,
         vals[f.key] = v;
     }
     for (auto& f : t.fields) {
+        if (f.shown) continue;
         const std::string& v = vals[f.key];
         auto bad = [&](const std::string& p) { problems.push_back({f.key, p}); };
         if (v.empty()) {

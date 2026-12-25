@@ -203,8 +203,9 @@ on the real scanner today. To try the gate, use the stand-in:
 
 The LDG AT-200PC is greybeard-ale's: its daemon answers on a Unix socket. Given
 that socket, the core forwards the operator's `tuner_*` calls to it, and on
-`tuner_channel` names the channel's antenna ports (docs/api.md, Tuner). Each
-channel's RX and TX ports are on the CHANNEL form, 1 or 2.
+`tuner_channel` names the channel's antenna ports (docs/api.md, Tuner). The
+station's channel table sets each channel's RX and TX ports, 1 or 2. The CHANNEL
+form shows them and cannot change them.
 
     appliance-core --station A ... --tuner-socket /run/user/1000/ldg-tuner/control.sock
 
