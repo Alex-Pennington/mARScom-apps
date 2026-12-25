@@ -26,6 +26,8 @@ jobs:
           git clone -q https://github.com/Alex-Pennington/mARScom-station.git station
           git -C station log --oneline -1
           run() { cp apps/integration/tests/test_core_channels.py station/tests/; python3 -I station/tests/test_core_channels.py > t.log 2>&1; }
+          git clone -q https://github.com/Alex-Pennington/mARScom-web.git web
+          cp -n web/operator/tools/*.py station/tools/ || true
           # before: the new tests on main's tool
           git -C apps checkout -q origin/feat/ports-from-table -- integration/tests/test_core_channels.py
           cp apps/integration/tools/core_channels.py station/tools/
