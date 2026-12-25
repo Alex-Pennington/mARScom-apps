@@ -618,15 +618,13 @@ greybeard-ale's `tools/services.py` refuses it.
   carries them over unchanged when it writes the file, never takes a new value for them and
   never serves them. Before it first writes such a file it keeps a copy beside it,
   `NAME.channels.pre-labels`.
-  - **Departure, for this release: the tuner.** The LDG tuner daemon still learns the channel
-    from the core: gale-rx sends the core `tuner_channel {channel}` after each tune, and the
-    core forwards it to the daemon as `freq_hz` (greybeard-ale `tools/gale_rx.py`
-    `tuner_follow`: "the forward through the core stays until the controller reaches the daemon
-    itself"). So `tuner_channel` and `tuner_recall` keep reading a channel's frequency from that
-    column, to the tuner's local socket only, as before (Tuner, below). Nothing else reads it.
-    It is never taken from a client, so a channel added by label alone has none, and the tuner
-    is not told it (`refused-range`). The departure ends when the station controller tells the
-    tuner daemon the channel itself.
+  - **Departure, for this release: the tuner.** `tuner_channel` and `tuner_recall` read a
+    channel's frequency from that column and send it only to the tuner's local socket (Tuner,
+    below). Nothing else reads it. It is never taken from a client, so a channel added by label
+    alone has none, and the core does not tell the tuner that channel (`refused-range`). The
+    station controller (greybeard-ale `tools/gale_rx.py`) tells the tuner daemon the channel
+    itself, after each tune, from its own channel table. Only with `tuner-via-core = yes` in its
+    settings, for one release, does it send the core `tuner_channel {channel}` instead.
 - **A send's channel.** Channel selection is the link controller's (D.4.2.8.2). The core passes
   the operator's pick down as a requirement and never sets the radio. `compose_send` and `send`
   take `channel`, a label of the message's service. Left out, the send uses the channel the
@@ -1386,7 +1384,9 @@ passes a row's `mode` on for the screen only, and decides nothing by it.
   cleared. `use` is what it is for, never a frequency. `ant_rx` and `ant_tx`
   are the tuner ports the channel receives and transmits on: `1` or `2`,
   blank meaning 1; anything else is refused; left out, each keeps the
-  channel's port, and a new channel is 1 and 1. Returns `name`, `result`
+  channel's port, and a new channel is 1 and 1. For its keys the station
+  controller takes the ports from its own channel table, not from these,
+  unless `tuner-via-core = yes` (Tuner, below). Returns `name`, `result`
   (`added`, `replaced` or `same`), `label`, `service`, `world` (for one
   release), `use`, `ant_rx` and `ant_tx`.
   - **For one release** a `frequency`, `unit` or `mode` sent by an older
@@ -1443,27 +1443,37 @@ request holding `freq_hz` is refused.
   PTT, `tuner_tune`, `tuner_store` (unless `store` is `N`), carrier off,
   `tuner_post_tx`.
 
-The core keys nothing itself: gale-key does (see "Keying: the core asks
-gale-key"). Around every `key` the core sends gale-key, the operator's and the
-standing ones alike, it runs the daemon's sequence:
+The core keys nothing. Except in `tuner_tune`, above, it runs no tuner
+sequence. The station controller runs the sequence around each key (gale-rx;
+greybeard-ale `docs/station-controller.md`, "The tuner"). It keys through gale-key or, on a radio head, draws-send. A tuner is
+fitted when there is a socket at the controller's `tuner-socket` setting
+(gale-rx.conf). The core's `--tuner-socket` does not change this.
+
+The controller takes the channel's ports from its own channel table, 1 and 1
+when the row has none. With `tuner-via-core = yes`, the daemon gets them from
+the core's `tuner_channel`.
+
+For each on-air key it orders (a message's burst, a 5066 frame, an ALE frame,
+the `first_on_air` step):
 
 1. `tuner_pre_tx`, with RF off: the tuner switches to the channel's `ant_tx`.
-2. `key` to gale-key, only when `tuner_pre_tx` answered ok. When it refused,
-   gale-key isn't asked, the burst stays `written`, and the reason
-   (`tuner_pre_tx CODE: why`) is shown: in `key_confirm`'s error for the
-   operator's y, and in the message's log for a standing key, which is tried
-   again 30 s later.
-3. After gale-key's reply, keyed or not, `tuner_post_tx` (back to `ant_rx`),
-   retried on `refused-keyed` with a bounded backoff, each try in the log.
-   gale-key answers a key when it has ended. When its reply came after
-   `--gale-key-timeout-ms` (it was still keying), the core first waits until
-   gale-key's `status` says it is no longer keyed (polling for up to 130 s).
-   When `tuner_post_tx` is never taken, the
-   message's log says the tuner didn't go back to the RX antenna.
+2. The key is ordered only when the daemon answers ok with that port. (With
+   `tuner-via-core = yes` the port is not checked.) A refusal, an error or no
+   answer means no key, also with one port for both. The send is rejected, the
+   ALE frame fails or the step is refused: `the tuner did not confirm the
+   transmit antenna (...): not keyed`.
+3. After the key's answer, `tuner_post_tx` (back to `ant_rx`). On
+   `refused-keyed` or `busy` it is tried 8 times, with a backoff. A return that
+   still fails is logged, shown in the controller's `status.tuner` and asked
+   again every 10 s while no key holds the tuner.
 
-With no tuner daemon set up, or none answering on its socket, gale-key is
-asked exactly as without one. Keying is by CAT or a hardware PTT line only:
-a keyer that keys any other way, VOX above all, is refused.
+The bench step (into the dummy load) sends neither command. It is refused only
+while an earlier return to `ant_rx` is still owed and fails.
+
+With no socket at `tuner-socket`, the controller keys as without a tuner.
+
+Keying is by CAT or a hardware PTT line only: a keyer that keys any other way,
+VOX above all, is refused.
 
 ## Modem decodes: unverified, whole
 
@@ -3480,7 +3490,7 @@ reason, or, for an automatic send, the reason is logged once:
 - EMCON is off.
 
 The controller tells the tuner daemon the channel as part of its sequence. The core is no longer
-in that path.
+in that path, except with `tuner-via-core = yes` (Tuner, above).
 
 ### ACK and orderwire bursts
 
