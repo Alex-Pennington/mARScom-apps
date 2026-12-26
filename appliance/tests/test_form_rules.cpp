@@ -5,6 +5,8 @@
 // link fails if src/ needs anything of the module but built_in_rules().
 #include "../src/acp126.h"
 #include "../src/acp127.h"
+#include "../src/acp201.h"
+#include "../src/cipher_slot.h"
 #include "../src/codress.h"
 #include "../src/compose.h"
 #include "../src/digest.h"
@@ -23,20 +25,7 @@
 
 namespace {
 
-struct AcpOnly : pna::msgform::Rules {
-    bool read(const std::string&, pna::received::Message&, std::string*) const override { return false; }
-    std::string procedure(const pna::received::Message&) const override { return ""; }
-    std::string key_indicator(const std::vector<std::string>&, size_t,
-                              const std::vector<std::string>&) const override {
-        return "";
-    }
-    pna::msgform::Digest digest(const std::string&) const override { return {}; }
-    std::string digest_of(const std::string&) const override { return ""; }
-    bool repeat_request(const pna::received::Message&, const std::string&,
-                        pna::msgform::RepeatRequest&) const override {
-        return false;
-    }
-};
+struct AcpOnly : pna::msgform::Rules {};
 
 std::string message(const std::string& to, const std::string& line3, const std::string& line5,
                     const std::string& after) {
@@ -138,10 +127,11 @@ void writing() {
     a.to = {acp127::Address{"UHBBBBB", "TEST TWO"}};
     CHECK(acp126::build(a, &err).empty());
 
-    // Codress: no key indicator on format line 5 and no digest line.
+    // Codress: the key indicator in the text, not on format line 5, and no
+    // digest line.
     std::string cod;
     CHECK(codress::encipher(r.message, "QXR01", crypto::random_bytes(32), cod, &err));
-    CHECK(!has(cod, "QXR01") && !has(cod, "[DIGEST:"));
+    CHECK(has(cod, "BT\r\r\nQXR01\r\r\n") && !has(cod, "Z NOV 2026 QXR01") && !has(cod, "[DIGEST:"));
 }
 
 // The ACP messages the default rules write, compared with tests/golden-acp.
@@ -377,17 +367,11 @@ void long_messages() {
     const std::string key = crypto::random_bytes(32);
     CHECK(codress::encipher(clear, "QXR01", key, cod, &err));
     CHECK(has(cod, "\r\r\n\n\n\nPAGE 2 UHAAAAA 12\r\r\n"));
-    // The default format line 5 carries no key indicator and decipher() needs
-    // one, so it is put there by hand; the page lines are passed over.
-    const size_t gr = cod.find("\r\r\nGR ");
-    CHECK(gr != std::string::npos);
-    cod.insert(gr, " QXR01");
+    // The key indicator heads the text; the page lines are passed over.
+    CHECK(has(cod, "BT\r\r\nQXR01\r\r\n"));
+    CHECK(codress::is_codress(cod));
     CHECK(codress::decipher(cod, key, back, &err));
     CHECK(back == clear);
-    // More than five pages of cipher text: not sent as one transmission.
-    m.text = lines_of_text(900);
-    CHECK(!codress::encipher(acp127::build(m, &err), "QXR01", key, cod, &err) && has(err, "208.e"));
-
     // ACP 126(C) 409 and 410.
     acp126::Message a;
     a.calls = {"UHBBBBB"};
@@ -438,6 +422,149 @@ void multiple_call() {
     CHECK(secs.size() == 2 && has(secs[0], "NR 016 NR 017") && has(secs[1], "NR 018 NR 019"));
 }
 
+// The default reader: what the default writer makes, and what another station
+// that follows the editions would send.
+pna::received::Message read_as(const std::string& raw, const char* procedure) {
+    using namespace pna;
+    received::Message m;
+    std::string err;
+    const bool ok = received::parse(raw, m, &err);
+    if (!ok) std::cout << "not read: " << err << "\n" << raw << "\n";
+    CHECK(ok);
+    CHECK(received::procedure(m) == procedure);
+    CHECK(received::format_of(raw) == procedure);
+    for (auto& w : m.warnings) std::cout << "warning: " << w << "\n";
+    CHECK(m.warnings.empty());
+    return m;
+}
+
+void reading() {
+    using namespace pna;
+    std::string err;
+    acp127::Message m = sample();
+    m.text = "\nFIRST LINE\n\n  SECOND";
+    received::Message r = read_as(acp127::build(m, &err), "ACP127_PLAINDRESS");
+    CHECK(r.originator == "UHAAAAA" && r.serial == "12" && r.time_filed == "02/0009Z" && r.class_line == "UNCLAS");
+    CHECK(r.channel == "ABC" && r.channel_serial == 7 && r.prec == 'R' && r.has_dtg && r.dtg == m.dtg);
+    CHECK(received::text_of(r) == "FIRST LINE\n\n  SECOND");
+    m.marking = "UNCLAS EFTO";
+    m.automatic = false;
+    CHECK(read_as(acp127::build(m, &err), "ACP127_PLAINDRESS").class_line == "UNCLAS EFTO");
+
+    // ACP 127(G) 145 and example 217: abbreviated plaindress, no FM or TO; a
+    // Julian filing time (115); "GR9".
+    r = read_as(
+        "VZCZCABC008     UU\r\r\nRR UHBBBBB\r\r\nDE UHAAAAA 134 2111145\r\r\nZNR UUUUU\r\r\n"
+        "R 291131Z MAR\r\r\nBT\r\r\nUNCLAS WHAT IS THE TIME OF\r\r\nARRIVAL\r\r\nBT\r\r\n\n\n\nNNNN",
+        "ACP127_PLAINDRESS");
+    CHECK(r.time_filed == "2111145" && r.to.empty() && r.text.size() == 2);
+    // No date-time group and no filing time (405.b).
+    r = read_as("VZCZCABC009     UU\nRR UHBBBBB\nDE UHAAAAA 13\nBT\nUNCLAS SVC ZBO\nBT\nNNNN",
+                "ACP127_PLAINDRESS");
+    CHECK(!r.has_dtg && r.class_line == "UNCLAS SVC" && received::text_of(r) == "ZBO");
+
+    // ACP 126, as the default writer makes it.
+    acp126::Message a;
+    a.calls = {"UHBBBBB"};
+    a.station = "UHAAAAA";
+    a.serial = 6;
+    a.text = "TEST";
+    r = read_as(acp126::build(a, &err), "ACP126_SIMPLE");
+    CHECK(r.originator == "UHAAAAA" && r.serial == "006" && received::text_of(r) == "TEST");
+    a.procedure = acp126::Message::Procedure::Plaindress;
+    a.prec = 'P';
+    a.dtg = sample().dtg;
+    a.from = {"", "TEST ONE"};
+    a.to = {acp127::Address{"", "TEST TWO"}};
+    r = read_as(acp126::build(a, &err), "ACP126_PLAINDRESS");
+    CHECK(r.prec == 'P' && r.from.plain == "TEST ONE" && r.to.size() == 1);
+    // ACP 126(C) 404.e and 404.c: the call serves as the address, no NR; the
+    // prosign against the group.
+    r = read_as("     \r\r\n0735Z\r\r\nUHBBBBB DE UHAAAAA\r\r\nBT\r\r\nUNCLAS\r\r\nTHE CALL SERVES\r\r\nBT\r\r\n0735Z\r\r\n\nNNNN",
+                "ACP126_SIMPLE");
+    CHECK(r.serial.empty() && received::text_of(r) == "THE CALL SERVES");
+    r = read_as("UHBBBBB\nDE UHAAAAA NR 120\nP022320Z MAR\nFM TEST ONE\nTO TEST TWO\nBT\nUNCLAS\nTEXT\nBT\nNNNN",
+                "ACP126_PLAINDRESS");
+    CHECK(r.prec == 'P' && r.has_dtg);
+    received::Message bad;
+    CHECK(!received::parse("UHBBBBB DE UHAAAAA\nBT\nUNCLAS\nCUT OFF", bad, &err));
+    CHECK(!received::parse("JUST SOME WORDS", bad, &err));
+
+    // 208.e to 208.g: sections are recognised, and joined in any order.
+    m = sample();
+    m.text = lines_of_text(260);
+    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::built_in_rules());
+    std::vector<received::Message> got;
+    for (size_t i : {size_t(2), size_t(0), size_t(1)}) got.push_back(read_as(parts[i], "ACP127_PLAINDRESS"));
+    CHECK(got[0].section == 3 && got[0].sections == 3 && got[1].section == 1);
+    CHECK(received::same_message(got[0], got[1]));
+    received::Message whole;
+    CHECK(received::join(got, whole, &err));
+    CHECK("\n" + received::text_of(whole) == m.text && whole.sections == 0);
+    got.pop_back();
+    CHECK(!received::join(got, whole, &err) && has(err, "missing"));
+
+    // ACP 201(A) 313 to 316: chat.
+    acp201::Chat c;
+    CHECK(acp201::parse("All de XJ // Sitreps required by 1200Z// CHA Ack K", c, &err));
+    CHECK(c.from == "XJ" && c.text == "Sitreps required by 1200Z" && c.instructions == "CHA Ack" && c.hour == -1);
+    CHECK(acp201::parse("XJ de CHA // R +", c, &err) && c.text == "R" && c.over);
+    CHECK(acp201::parse("ORS/ANZ de XJ // INT SITREP // 2305Z K", c, &err) && c.hour == 23 && c.minute == 5);
+    CHECK(received::format_of("XJ de CHA // R +") == "ACP201_CHAT");
+    CHECK(!acp201::parse("XJ de CHA // R", c, &err));
+}
+
+std::vector<std::string> ciphered(const std::string& clear, const std::string& key) {
+    std::vector<std::string> out;
+    std::string err;
+    const bool ok = pna::codress::encipher_sections(*pna::cipher::Slot::builtin(), clear, "QXR01", key, out, &err);
+    if (!ok) std::cout << "encipher: " << err << "\n";
+    CHECK(ok);
+    return out;
+}
+
+// Codress and its sections (208.e.(2) and (3)) round-trip with the PN cipher.
+void codress_messages() {
+    using namespace pna;
+    std::string err, back;
+    const std::string key = crypto::random_bytes(32);
+    auto slot = cipher::Slot::builtin();
+    for (int lines : {1, 90, 400, 900, 2500}) {
+        acp127::Message m = sample();
+        m.off_line = true;
+        m.text = lines_of_text(lines);
+        const std::string clear = acp127::build(m, &err);
+        const std::vector<std::string> out = ciphered(clear, key);
+        CHECK((out.size() > 1) == (lines >= 900));
+        std::vector<std::string> shuffled(out.rbegin(), out.rend());
+        for (size_t i = 0; i < out.size(); ++i) {
+            const received::Message r = read_as(out[i], "ACP127_CODRESS");
+            CHECK(r.enciphered && r.key_indicator == "QXR01" && r.from.plain.empty() && r.to.empty());
+            CHECK(r.serial == std::to_string(12 + i) && r.channel_serial == static_cast<int>(7 + i) && r.dtg == m.dtg);
+            CHECK(count(out[i], "PAGE ") <= 5);
+            if (out.size() == 1) continue;
+            CHECK(r.section == static_cast<int>(i) + 1 && r.sections == static_cast<int>(out.size()));
+            CHECK(r.part == r.section && r.parts == r.sections);
+        }
+        CHECK(codress::decipher_sections(*slot, shuffled, key, back, &err));
+        CHECK(back == clear);
+        if (out.size() == 1) {
+            CHECK(codress::decipher(out[0], key, back, &err) && back == clear);
+        } else {
+            CHECK(has(out[0], "BT\r\r\nSECTION 1 OF ") && has(out[0], " PART ONE OF "));
+            CHECK(has(out.back(), "BT\r\r\nFINAL SECTION OF ") && has(out.back(), " FINAL PART OF "));
+            std::string one;
+            CHECK(!codress::encipher(clear, "QXR01", key, one, &err) && has(err, "208.e"));
+            shuffled.pop_back();
+            CHECK(!codress::decipher_sections(*slot, shuffled, key, back, &err));
+        }
+    }
+    // "GRn", as the edition's examples write format line 10.
+    std::string one = ciphered(acp127::build(sample(), &err), key)[0];
+    one.erase(one.find("\r\r\nGR ") + 5, 1);
+    CHECK(codress::decipher(one, key, back, &err) && back == acp127::build(sample(), &err));
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -462,10 +589,6 @@ int main(int argc, char** argv) {
     CHECK(digest::written(message("UHBBBBB", line3, line5, digest_line)).empty());
     // No key indicator on format line 5.
     CHECK(!codress::is_codress("VZCZC\nRR UHBBBBB\n" + line3 + "\n" + line5 + " QXR01\nGR 1\nBT\nABCDEFGH\nBT\nNNNN"));
-    // Nothing else reads a message.
-    received::Message r;
-    CHECK(!received::parse(message("UHBBBBB", line3, line5, ""), r, &err));
-    CHECK(received::format_of(message("UHBBBBB", line3, line5, "")).empty());
 
     writing();
     line1();
@@ -475,6 +598,8 @@ int main(int argc, char** argv) {
     as_written();
     long_messages();
     multiple_call();
+    reading();
+    codress_messages();
     compare_golden(record);
 
     return check::report("test_form_rules");

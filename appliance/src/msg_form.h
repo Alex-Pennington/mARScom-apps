@@ -49,21 +49,38 @@ struct RepeatRequest {
 class Rules : public acp126::WriteRules {
 public:
     // Reads one message in any form the service's stations send (received.h).
-    virtual bool read(const std::string& raw, received::Message& out, std::string* error) const = 0;
+    // As written: ACP 127 plaindress, abbreviated plaindress and codress, and
+    // ACP 126 plaindress and abbreviated plaindress.
+    virtual bool read(const std::string& raw, received::Message& out, std::string* error) const;
     // The template that composed a message read() took.
-    virtual std::string procedure(const received::Message& m) const = 0;
-    // The key indicator of a codress message, from the words of format line 5
-    // (its first dtg_words are the date-time group) and of the line after it;
-    // "" when the message carries none.
-    virtual std::string key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
-                                      const std::vector<std::string>& next) const = 0;
-    // The digest line of a message and its state.
-    virtual Digest digest(const std::string& message) const = 0;
+    virtual std::string procedure(const received::Message& m) const;
+    // The key indicator of a codress message whose format line 5 is
+    // lines[line5] (its first dtg_words words after the prosign's own are the
+    // date-time group); "" when the message carries none. As written (no
+    // publication on file places one): the first group of the text, after any
+    // section and cryptopart designation.
+    virtual std::string key_indicator(const std::vector<std::string>& lines, size_t line5, size_t dtg_words) const;
+    // Whether a codress message carries its key indicator in the text, as
+    // above; else codress_line5 places it.
+    virtual bool indicator_in_text() const { return true; }
+    // The digest line of a message and its state. As written: there is none.
+    virtual Digest digest(const std::string& message) const {
+        (void)message;
+        return {};
+    }
     // The digest a message's text should carry, "" when the rules have none.
-    virtual std::string digest_of(const std::string& message) const = 0;
+    virtual std::string digest_of(const std::string& message) const {
+        (void)message;
+        return "";
+    }
     // The service message to offer for a message whose digest is wrong; false
     // when the rules have none. id names a message that has no serial.
-    virtual bool repeat_request(const received::Message& m, const std::string& id, RepeatRequest& out) const = 0;
+    virtual bool repeat_request(const received::Message& m, const std::string& id, RepeatRequest& out) const {
+        (void)m;
+        (void)id;
+        (void)out;
+        return false;
+    }
 
     // ---- writing ----
 

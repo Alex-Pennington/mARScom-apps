@@ -4,10 +4,18 @@
 
 #include <cctype>
 #include <cstdio>
+#include <sstream>
 
 namespace pna {
 
 namespace {
+
+std::vector<std::string> words_of(const std::string& s) {
+    std::istringstream in(s);
+    std::vector<std::string> w;
+    for (std::string x; in >> x;) w.push_back(x);
+    return w;
+}
 
 bool all_digits(const std::string& s) {
     if (s.empty()) return false;
@@ -181,8 +189,9 @@ bool Rules::closing_line(const std::string& line) const { return starts_with(lin
 // MARS codress puts its key indicator after the date-time group of format
 // line 5 (batch 2 samples 02 and 03), five characters ("QXR01"), and a "GR n"
 // line follows.
-std::string Rules::key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
-                                 const std::vector<std::string>& next) const {
+std::string Rules::key_indicator(const std::vector<std::string>& lines, size_t at, size_t dtg_words) const {
+    if (at + 1 >= lines.size()) return "";
+    const std::vector<std::string> line5 = words_of(lines[at]), next = words_of(lines[at + 1]);
     if (line5.size() != dtg_words + 1 || next.size() != 2 || next[0] != "GR") return "";
     const std::string& k = line5[dtg_words];
     if (k.size() != 5 || !all_digits(k.substr(3))) return "";
@@ -190,6 +199,12 @@ std::string Rules::key_indicator(const std::vector<std::string>& line5, size_t d
         if (k[i] < 'A' || k[i] > 'Z') return "";
     return k;
 }
+
+// MARS codress carries no indicator in the text.
+bool Rules::indicator_in_text() const { return false; }
+
+// MARS chat lines end in the time and K (samples of batch 2).
+bool Rules::chat_needs_time() const { return true; }
 
 // The key indicator goes after the date-time group, as MARS codress has it.
 std::string Rules::codress_line5(const std::string& dtg, const std::string& indicator) const {

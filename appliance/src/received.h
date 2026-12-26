@@ -55,8 +55,21 @@ struct Message {
     std::string digest;              // MSC [DIGEST:...] value, if any
     std::string signature;           // [SIG:CALL:...] value, if any (station.h)
     std::string correction;
+    // A transmission section of a longer message (208.e): which of how many,
+    // and its cryptopart when encrypted; 0 when the message is whole.
+    int section = 0, sections = 0;
+    int part = 0, parts = 0;
     std::vector<std::string> warnings;
 };
+
+// Whether a and b are sections of one message: the same heading, date-time
+// group and filing time (208.f), and number of sections.
+bool same_message(const Message& a, const Message& b);
+
+// The whole message of its sections, given in any order. False with *error
+// when one is missing, or they are not of one message. Enciphered sections go
+// to codress::decipher_sections instead.
+bool join(std::vector<Message> parts, Message& whole, std::string* error);
 
 // The template that composed m, as SOURCES.csv names it (see above).
 std::string procedure(const Message& m, const Service* service = nullptr);

@@ -23,6 +23,7 @@
 // docs/crypto.md and docs/cipher-slot.md have the whole design.
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -44,12 +45,36 @@ inline bool is_codress(const std::string& text, const Service* service = nullptr
     return !indicator_of(text, service).empty();
 }
 
+// What a send gives the transmission sections of a long message.
+struct Sections {
+    // The channel serial and station serial of section i (1 for the second).
+    // Unset: counted on from the heading's.
+    std::function<std::pair<int, int>(size_t i)> numbers;
+    // Signs each cryptopart's plaindress before it is enciphered. Unset: none.
+    std::function<std::string(const std::string&)> sign;
+};
+
+// Enciphers a built plaindress message into as many codress messages as its
+// cipher text needs: one, or where the rules have sections (208.e), one for
+// each, split before encipherment with each section its own cryptopart,
+// designated "SECTION 1 OF 2 PART ONE OF TWO" (208.e.(2) and (3)), its own
+// serials and group count and the same date-time group (208.f, 208.g).
+bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
+                       const std::string& key, std::vector<std::string>& out, std::string* error,
+                       const Service* service = nullptr, const Sections& how = Sections());
+
+// Deciphers the sections of one codress message, given in any order, into the
+// plaindress they were made from.
+bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>& codress, const std::string& key,
+                       std::string& plaindress, std::string* error);
+
 // Enciphers a built plaindress message (start to NNNN, as acp127::build and
 // digest::append make it) with the module in `slot`, under `key` (the tape
 // key) and its indicator. The result is the codress message as the service's
 // rules write it: format line 5 (msgform::Rules::codress_line5) and the seal.
-// The built-in rules put the indicator after the date-time group and add a
-// [DIGEST:] line.
+// As written, the indicator is the first group of the text; the built-in rules
+// put it after the date-time group and add a [DIGEST:] line. Refused when the
+// message needs more than one transmission section (encipher_sections).
 bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
               const std::string& key, std::string& out, std::string* error, const Service* service = nullptr);
 // The same with our built-in cipher.
