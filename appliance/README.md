@@ -311,11 +311,12 @@ scan.
 
 Alex ruled on 2026-12-26 that the distributed program and its own PN cipher
 module follow the ACP standards as written, and that the MSC and MARS
-deviations go into the module of the MARS service. **On sending, that
-separation is not built: today the program sends every difference below, and
-every difference in the ACP 126 table, in every service.** On reading, the
-MARS rules are in `modules/mars/`, behind the interface in `src/msg_form.h`,
-and serve every service.
+deviations go into the module of the MARS service. The MARS rules for reading
+and writing are in `modules/mars/`, behind the interface in `src/msg_form.h`.
+**They serve every service: today the program sends every difference below,
+and every difference in the ACP 126 table, in every service.** Still in `src/`:
+the texts of the templates the traffic samples show, the `[SIG:]` line, and
+parts of the ACP 127 reader.
 
 Each difference has one of these statuses:
 
