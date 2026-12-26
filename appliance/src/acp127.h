@@ -156,6 +156,10 @@ class WriteRules : public ReadRules {
 public:
     // The markings build() writes. UNCLAS first.
     virtual const std::vector<Marking>& markings() const;
+    // What closes format line 1 before its end of line, after VZCZC and any
+    // channel letters. Edition: 138.a, five spaces, then the security warning
+    // prosign where one is used.
+    virtual std::string line1_end(const std::string& prosign) const { return "     " + prosign; }
     // Whether format line 1 may be a bare VZCZC, with no channel letters.
     // Edition: 202.a, every message has a transmission identification.
     virtual bool bare_heading() const { return false; }

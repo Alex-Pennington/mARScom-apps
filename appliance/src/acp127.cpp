@@ -231,7 +231,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         std::snprintf(serial, sizeof serial, "%03d", m.channel_serial);
         fl1 = m.automatic ? "VZCZC" + m.channel + serial : "VV   " + m.channel + serial;
     }
-    if (*outer.line1) fl1 += std::string("     ") + outer.line1;
+    fl1 += rules.line1_end(outer.line1);
     L.push_back(fl1);
 
     // Format line 2 (151, 204).

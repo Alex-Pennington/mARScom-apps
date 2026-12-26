@@ -323,6 +323,9 @@ Each difference has one of these statuses:
 - **MARS deviation**: its source is a MARS traffic sample or MSC practice. It
   moves to the MARS service module.
 - **fault**: its source is neither. It is to be repaired to the paragraph.
+- **repaired**: the default rules (`src/`) follow the paragraph. The built-in
+  rules still send it the other way, so that no byte on the air changes. Where
+  no MARS source shows the difference, whether they keep it is to be decided.
 - **open**: not yet settled.
 - **Alex, 2026-11-29, amateur**: the bare `VZCZC` of the amateur service.
 
@@ -337,7 +340,7 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 114.b, 138.d: twelve letters-shift functions after `NNNN` | Nothing after `NNNN`. No publication on file gives an ASCII form | neither (ASCII text) | open: under study |
 | 131, 202.a: each message has a transmission identification | Bare `VZCZC` in the amateur service, which has no channel letters assigned | neither | Alex, 2026-11-29, amateur |
 | 131, 202.a, outside the amateur service | Bare `VZCZC` when no channel letters are given; the 16L forms give none by default | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | No spaces when line 1 has no prosign: `UNCLAS EFTO` and `UNCLAS FOUO` | neither | fault: to be repaired to the paragraph |
+| 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | Default rules: five spaces, with or without a prosign. MARS rules: no spaces when line 1 has no prosign (`UNCLAS EFTO`, `UNCLAS FOUO`) | neither | repaired; MARS rules keep it, to be decided |
 | 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | No spaces in line 1 of the 16L forms | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 138.g, 202.c.(1): letters and figures shifts in format line 1 and after a Julian date | Not written (ASCII text) | neither | open: under study |
 | 137.e.(1), 151.b: bell signal before `ZZ` | No bell (ASCII text; the bell is a shifted letter sequence) | neither | open: under study |

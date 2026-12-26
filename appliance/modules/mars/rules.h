@@ -15,6 +15,7 @@ public:
     bool closing_line(const std::string& line) const override;
     size_t marking_words(const std::vector<std::string>& words) const override;
     const std::vector<acp127::Marking>& markings() const override;
+    std::string line1_end(const std::string& prosign) const override;
     bool bare_heading() const override;
     Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
     bool service_line3(const std::string& asked) const override;

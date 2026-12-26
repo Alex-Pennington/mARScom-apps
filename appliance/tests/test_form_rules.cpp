@@ -14,6 +14,10 @@
 
 #include "../src/crypto.h"
 
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -140,10 +144,77 @@ void writing() {
     CHECK(!has(cod, "QXR01") && !has(cod, "[DIGEST:"));
 }
 
+// The ACP messages the default rules write, compared with tests/golden-acp.
+// Every call and routing indicator is invented.
+std::map<std::string, std::string> g_golden;
+
+void golden(const std::string& file, const std::string& name, const std::string& bytes) {
+    g_golden[file] += "### " + name + " [" + std::to_string(bytes.size()) + " bytes]\n" + bytes + "\n";
+}
+
+void compare_golden(const char* record) {
+    for (auto& [name, now] : g_golden) {
+        if (record) {
+            std::ofstream(std::string(record) + "/" + name, std::ios::binary) << now;
+            continue;
+        }
+        std::ifstream in(std::string(PNA_SOURCE_DIR) + "/tests/golden-acp/" + name, std::ios::binary);
+        const std::string was(std::istreambuf_iterator<char>(in), {});
+        if (was != now) std::cout << "golden file differs: " << name << "\n";
+        CHECK(was == now);
+    }
+}
+
+pna::acp127::Message sample() {
+    pna::acp127::Message m;
+    m.channel = "ABC";
+    m.channel_serial = 7;
+    m.routing = {"UHBBBBB"};
+    m.originator_ri = "UHAAAAA";
+    m.station_serial = "12";
+    m.filing_day = 2;
+    m.filing_minute = 9;
+    m.dtg = pna::acp127::Dtg{2, 0, 9, 'Z', 11, 2026};
+    m.from.plain = "TEST ONE";
+    m.to = {pna::acp127::Address{"UHBBBBB", "TEST TWO"}};
+    m.text = "TEST MESSAGE";
+    return m;
+}
+
+// The message built with the default rules, checked, read back by the default
+// reader and recorded.
+std::string built(const std::string& file, const std::string& name, const pna::acp127::Message& m,
+                  pna::acp127::Message* back = nullptr) {
+    using namespace pna;
+    std::string err;
+    const std::string out = acp127::build(m, &err);
+    if (out.empty()) std::cout << name << ": " << err << "\n";
+    CHECK(!out.empty());
+    acp127::Message r;
+    const bool read = acp127::parse(out, r, &err);
+    if (!read) std::cout << name << " read back: " << err << "\n";
+    CHECK(read);
+    golden(file, name, out);
+    if (back) *back = r;
+    return out;
+}
+
+// 138.a: five spaces in line 1, with and without a security prosign.
+void line1() {
+    using namespace pna;
+    acp127::Message m = sample();
+    CHECK(has(built("line1.txt", "UNCLAS", m), "VZCZCABC007     UU\r\r\n"));
+    m.marking = "UNCLAS EFTO";
+    CHECK(has(built("line1.txt", "UNCLAS EFTO", m), "VZCZCABC007     \r\r\n"));
+    m.automatic = false;
+    CHECK(has(built("line1.txt", "UNCLAS EFTO, manual", m), "VV   ABC007     \r\r\n"));
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     using namespace pna;
+    const char* record = argc == 3 && std::string(argv[1]) == "--record" ? argv[2] : nullptr;
     const std::string line3 = "DE UHAAAAA 12 02/0009Z", line5 = "R 020009Z NOV 2026";
     acp127::Message m;
     std::string err;
@@ -169,6 +240,8 @@ int main() {
     CHECK(received::format_of(message("UHBBBBB", line3, line5, "")).empty());
 
     writing();
+    line1();
+    compare_golden(record);
 
     return check::report("test_form_rules");
 }

@@ -103,6 +103,10 @@ size_t Rules::marking_words(const std::vector<std::string>& words) const {
     return acp127::WriteRules::marking_words(words);
 }
 
+// The five spaces of 138.a go out only ahead of a prosign, as this project has
+// sent UNCLAS EFTO and UNCLAS FOUO; no MARS source shows either way.
+std::string Rules::line1_end(const std::string& prosign) const { return prosign.empty() ? "" : "     " + prosign; }
+
 // MARS stations send a bare VZCZC, with no transmission identification.
 bool Rules::bare_heading() const { return true; }
 
