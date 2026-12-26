@@ -1,0 +1,47 @@
+# TEMPORARY: verification on a scratch branch. Never part of a pull request.
+name: verify-golden
+on: { push: { branches: [verify/message-golden-1226] } }
+permissions: { contents: read }
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps, fetch-depth: 0, persist-credentials: false }
+      - name: sources at the station pins
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev libssl-dev libexpat1-dev zlib1g-dev codec2 >/dev/null
+          git clone -q https://github.com/Alex-Pennington/mARScom.git suite
+          for r in mARScom-network mARScom-contracts; do
+            git clone -q "https://github.com/Alex-Pennington/$r.git" "$r"
+            git -C "$r" checkout -q "$(awk -v r="$r" '$1 == r {print $2}' suite/station-pins.txt)"
+            echo "$r $(git -C "$r" log --oneline -1)"
+          done
+      - name: record with main's program code
+        run: |
+          cp -a apps apps-main
+          rm -rf apps-main/appliance/src
+          git -C apps-main checkout -q origin/main -- appliance/src
+          git -C apps-main diff --quiet origin/main -- appliance/src
+          python3 -B apps-main/assemble.py mARScom-network mARScom-contracts src-main
+          cmake -S src-main -B build-main -DCMAKE_BUILD_TYPE=Release > cmake-main.log
+          cmake --build build-main -j4 --target test_golden > build-main.log 2>&1 || { grep -B3 -A8 -E 'error' build-main.log | head -80; exit 1; }
+          ./build-main/test_golden --record rec-main || true
+      - uses: actions/upload-artifact@v4
+        with: { name: golden, path: rec-main }
+      - name: build the branch
+        run: |
+          python3 -B apps/assemble.py mARScom-network mARScom-contracts src
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release > cmake.log
+          cmake --build build -j4 > build.log 2>&1 || { grep -B3 -A8 -E 'error' build.log | head -80; exit 1; }
+      - name: record with the branch and compare with main's
+        run: |
+          ./build/test_golden --record rec-branch
+          diff -r rec-main rec-branch && echo "main and the branch give identical bytes"
+          sha256sum rec-branch/*
+      - name: every test
+        run: ctest --test-dir build --output-on-failure --timeout 600
+      - name: the raw bytes test, in full
+        if: always()
+        run: ./build/test_clear_raw
