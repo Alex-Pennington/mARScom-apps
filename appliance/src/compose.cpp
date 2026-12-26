@@ -1842,6 +1842,38 @@ void msgform::Rules::check_channel(compose::Checker& c, const std::string& lette
               "Use other letters where your instructions allow it.");
 }
 
+bool msgform::Rules::codress_pages(std::string& body, const std::vector<std::string>& heading, const std::string& eol,
+                                   std::string* error) const {
+    if (!pages()) return true;
+    auto fail = [&](const char* why) {
+        if (error) *error = why;
+        return false;
+    };
+    std::vector<std::string> groups;
+    for (size_t at = 0, end; (end = body.find(eol, at)) != std::string::npos; at = end + eol.size())
+        groups.push_back(body.substr(at, end - at));
+    const size_t head = 3;  // format line 5, the group count and BT
+    const size_t lines = head + groups.size();
+    if (lines <= acp127::kPageLines) return true;
+    if (lines > (1 + acp127::kTextPages) * acp127::kPageLines)
+        return fail("too long for one transmission: more than five pages of cipher text (208.e)");
+    // 208.c: the originator and serial of format line 3, and no marking.
+    std::string id;
+    for (const std::string& l : heading) {
+        auto w = compose::words(l);
+        if (w.size() >= 3 && w[0] == "DE") id = w[1] + " " + w[2];
+    }
+    if (id.empty()) return fail("no originator to head the pages with");
+    body.clear();
+    size_t page = 1;
+    for (size_t i = 0; i < groups.size(); ++i) {
+        if ((head + i) % acp127::kPageLines == 0)
+            body += (eol == "\r\r\n" ? "\n\n\n" : "") + std::string("PAGE ") + std::to_string(++page) + " " + id + eol;
+        body += groups[i] + eol;
+    }
+    return true;
+}
+
 compose::Field msgform::Rules::wrap_field() const {
     return compose::F("wrap", "Break lines at 69 characters", "yn", false, "Y",
                       "Y breaks long lines at 69 characters, as ACP 127 asks. N sends each line as you write it. A "

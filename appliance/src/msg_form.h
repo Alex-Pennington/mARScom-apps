@@ -118,6 +118,11 @@ public:
         (void)indicator;
         return dtg;
     }
+    // The cipher lines of a codress message in pages (208.a to 208.d), under
+    // heading (format lines 1 to 4). As written: pages where pages() says so.
+    // False with *error when they need more than one transmission (208.e).
+    virtual bool codress_pages(std::string& body, const std::vector<std::string>& heading, const std::string& eol,
+                               std::string* error) const;
     // A built message with the service's closing lines put on it. As written:
     // nothing stands between the closing BT and NNNN but what was built.
     virtual std::string seal(const std::string& message) const { return message; }

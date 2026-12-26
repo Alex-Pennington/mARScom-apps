@@ -1,7 +1,6 @@
 // ACP 127 codress. See codress.h and docs/crypto.md.
 #include "codress.h"
 
-#include "acp127.h"
 #include "cipher_slot.h"
 #include "crypto.h"
 #include "digest.h"
@@ -221,31 +220,9 @@ bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std
     if (ngroups == 0) return fail(error, "the cipher gave no groups");
 
     const msgform::Rules& rules = msgform::rules_for(service);
-    if (rules.pages()) {
-        // 208.a to 208.e: the lines from format line 5 in pages of 20, each
-        // further page headed with the originator and serial of format line 3.
-        const std::vector<std::string> groups = split(body).v;
-        const size_t head = 3;  // format line 5, the group count and BT
-        const size_t lines = head + groups.size() - 1;
-        std::string id;
-        for (size_t i = 0; i < i5; ++i) {
-            auto w = words(L.v[i]);
-            if (w.size() >= 3 && w[0] == "DE") id = w[1] + " " + w[2];
-        }
-        if (lines > (1 + acp127::kTextPages) * acp127::kPageLines)
-            return fail(error, "too long for one transmission: more than five pages of cipher text (208.e)");
-        if (lines > acp127::kPageLines) {
-            if (id.empty()) return fail(error, "no originator to head the pages with");
-            body.clear();
-            size_t page = 1;
-            for (size_t i = 0; i + 1 < groups.size(); ++i) {
-                if ((head + i) % acp127::kPageLines == 0)
-                    body += (L.eol == "\r\r\n" ? "\n\n\n" : "") + std::string("PAGE ") + std::to_string(++page) + " " +
-                            id + L.eol;
-                body += groups[i] + L.eol;
-            }
-        }
-    }
+    std::vector<std::string> heading;
+    for (size_t i = 0; i < i5; ++i) heading.push_back(L.v[i]);
+    if (!rules.codress_pages(body, heading, L.eol, error)) return false;
 
     std::string o;
     for (size_t i = 0; i < i5; ++i) o += L.v[i] + L.eol;

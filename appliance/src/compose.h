@@ -157,7 +157,7 @@ struct Serials {
     int nr = 1;               // ACP 126 NR
     // The further numbers of a message that takes more than one
     // (Result::serial_numbers, channel_numbers), in order.
-    std::vector<int> more_serial, more_channel;
+    std::vector<int> more_serial = {}, more_channel = {};
 };
 
 struct Result {
