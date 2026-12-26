@@ -58,10 +58,34 @@ struct Message {
     bool limit_lines = true;          // wrap at 69 and refuse longer lines (see acp127.h)
 };
 
+// The points where a service's rules may depart from the publication on
+// writing. The defaults are ACP 126(C) as written. Routing indicators and call
+// signs go by acp127::ReadRules::routing_indicator.
+class WriteRules : public acp127::WriteRules {
+public:
+    // The ACP 127 format line 1 before the call. As written: none; 112 keeps
+    // it for work with tape relay nets. line is left empty for none; false
+    // with *error when the message's channel letters or serial are bad.
+    virtual bool line1(const Message& m, std::string& line, std::string* error) const {
+        (void)m;
+        (void)line;
+        (void)error;
+        return true;
+    }
+    // Whether Message::unclas_line false may leave the marking out. As
+    // written (112, line 12) the text starts with the classification or UNCLAS.
+    virtual bool may_omit_marking() const { return false; }
+    // Whether an address may be written "RI/PLAIN". 112 (lines 6 and 7) shows
+    // no such form.
+    virtual bool joins_address() const { return false; }
+};
+
 // Builds the whole message, VZCZC to NNNN. Returns "" and sets *error when a
 // field breaks the form, including FM, TO or a DTG asked of SIMPLE, or any
-// of them missing from PLAINDRESS.
+// of them missing from PLAINDRESS. The station's rules write it (msg_form.h).
 std::string build(const Message& m, std::string* error);
+// The same with the given rules.
+std::string build(const Message& m, std::string* error, const WriteRules& rules);
 
 // "ACP126_PLAINDRESS" or "ACP126_SIMPLE", as SOURCES.csv names them.
 const char* procedure_name(Message::Procedure p);

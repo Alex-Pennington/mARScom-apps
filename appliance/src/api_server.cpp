@@ -246,11 +246,13 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     gmtime_r(&t, &u);
     m.dtg = acp127::Dtg{u.tm_mday, u.tm_hour, u.tm_min, 'Z', u.tm_mon + 1, u.tm_year + 1900};
 
+    const msgform::Rules& rules = msgform::rules_for(
+        core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
     std::string err;
-    if (acp126::build(m, &err).empty()) return error_reply(err);
+    if (acp126::build(m, &err, rules).empty()) return error_reply(err);
     if (!m.channel.empty()) m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
     m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
-    std::string text = acp126::build(m, &err);
+    std::string text = acp126::build(m, &err, rules);
     if (text.empty()) return error_reply(err);
     const std::string format =
         m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";

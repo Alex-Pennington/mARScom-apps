@@ -128,6 +128,29 @@ Rules::Line3 Rules::write_line3(const acp127::Message& m, std::string& line, std
 // MARS form unless the request asks for the edition's.
 bool Rules::service_line3(const std::string& asked) const { return asked != "edition"; }
 
+// MARS stations put the ACP 127 format line 1 before an ACP 126 call (samples
+// 43 to 45), with channel letters or bare.
+bool Rules::line1(const acp126::Message& m, std::string& line, std::string* error) const {
+    if (m.channel.empty()) {
+        line = "VZCZC";
+        return true;
+    }
+    if (m.channel.size() != 3) return refuse(error, "format line 1: channel must be 3 letters");
+    for (char c : m.channel)
+        if (c < 'A' || c > 'Z') return refuse(error, "format line 1: channel must be 3 letters");
+    if (m.channel_serial < 1 || m.channel_serial > 999)
+        return refuse(error, "format line 1: channel serial must be 1 to 999");
+    char b[64];
+    std::snprintf(b, sizeof b, "VZCZC%s%03d", m.channel.c_str(), m.channel_serial);
+    line = b;
+    return true;
+}
+
+// A net roster goes without UNCLAS (sample 44), and an address carries both
+// the routing indicator and the name (sample 43).
+bool Rules::may_omit_marking() const { return true; }
+bool Rules::joins_address() const { return true; }
+
 // MSC stations (and this engine) put a [DIGEST:...] line before NNNN: an error
 // check over the text, not part of ACP 127.
 bool Rules::closing_line(const std::string& line) const { return starts_with(line, "[DIGEST:"); }

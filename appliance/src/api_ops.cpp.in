@@ -9,6 +9,7 @@
 #include "channels.h"
 #include "compose.h"
 #include "mars_import.h"
+#include "msg_form.h"
 #include "services.h"
 #include "table.h"
 
@@ -363,11 +364,13 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         if (!called.empty() && line.size() + 4 + m.station.size() + 7 <= 69) m.calls = called;
         else m.calls = {"NET"};
         m.text = callup_text(*n, called, who == "missing", req["text"]);
-        if (acp126::build(m, &err).empty()) return err_reply(err);
+        const msgform::Rules& rules = msgform::rules_for(
+            core.services() && !svc.empty() ? core.services()->find(svc) : nullptr);
+        if (acp126::build(m, &err, rules).empty()) return err_reply(err);
         if (!m.channel.empty())
             m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
         m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
-        std::string text = acp126::build(m, &err);
+        std::string text = acp126::build(m, &err, rules);
         if (text.empty()) return err_reply(err);
         const std::string format =
             m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";

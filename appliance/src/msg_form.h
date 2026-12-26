@@ -8,6 +8,7 @@
 // The built-in rules serve every service.
 #pragma once
 
+#include "acp126.h"
 #include "acp127.h"
 #include "received.h"
 
@@ -41,9 +42,10 @@ struct RepeatRequest {
     std::string text;
 };
 
-// The rules of one service. The ACP 127 line rules come from
-// acp127::ReadRules and WriteRules, whose defaults are the edition as written.
-class Rules : public acp127::WriteRules {
+// The rules of one service. The line rules come from acp127::ReadRules,
+// acp127::WriteRules and acp126::WriteRules, whose defaults are the
+// publications as written.
+class Rules : public acp126::WriteRules {
 public:
     // Reads one message in any form the service's stations send (received.h).
     virtual bool read(const std::string& raw, received::Message& out, std::string* error) const = 0;

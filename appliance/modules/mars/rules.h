@@ -18,6 +18,9 @@ public:
     bool bare_heading() const override;
     Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
     bool service_line3(const std::string& asked) const override;
+    bool line1(const acp126::Message& m, std::string& line, std::string* error) const override;
+    bool may_omit_marking() const override;
+    bool joins_address() const override;
     bool read(const std::string& raw, received::Message& out, std::string* error) const override;
     std::string procedure(const received::Message& m) const override;
     std::string key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
