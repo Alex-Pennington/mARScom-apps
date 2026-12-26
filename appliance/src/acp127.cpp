@@ -199,6 +199,61 @@ size_t ReadRules::marking_words(const std::vector<std::string>& words) const {
     return 0;
 }
 
+bool chat_needs_time() { return msgform::rules_for(nullptr).chat_needs_time(); }
+
+namespace {
+
+const char* kUnits[] = {"ZERO",    "ONE",     "TWO",       "THREE",    "FOUR",     "FIVE",    "SIX",
+                        "SEVEN",   "EIGHT",   "NINE",      "TEN",      "ELEVEN",   "TWELVE",  "THIRTEEN",
+                        "FOURTEEN", "FIFTEEN", "SIXTEEN",  "SEVENTEEN", "EIGHTEEN", "NINETEEN"};
+const char* kTens[] = {"TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"};
+
+std::string number_words(int n) {
+    if (n < 20) return kUnits[n];
+    std::string s = kTens[n / 10 - 2];
+    return n % 10 ? s + "-" + kUnits[n % 10] : s;
+}
+
+// A count in digits or words, 1 to 999; 0 when it is neither.
+int number_of(const std::string& w) {
+    if (all_digits(w)) return w.size() <= 3 ? std::stoi(w) : 0;
+    for (int n = 1; n < 100; ++n)
+        if (w == number_words(n)) return n;
+    return 0;
+}
+
+}  // namespace
+
+std::string section_designation(int section, int sections) {
+    return (section < sections ? "SECTION " + std::to_string(section) + " OF " : "FINAL SECTION OF ") +
+           std::to_string(sections);
+}
+
+std::string cryptopart_designation(int part, int parts) {
+    return (part < parts ? "PART " + number_words(part) + " OF " : "FINAL PART OF ") + number_words(parts);
+}
+
+size_t read_designation(const std::vector<std::string>& w, size_t at, Designation& d) {
+    // "<name> n OF m" or "FINAL <name> OF m".
+    auto one = [&](size_t i, const char* name, int& n, int& of) -> size_t {
+        if (i + 3 >= w.size()) return 0;
+        const bool last = w[i] == "FINAL" && w[i + 1] == name;
+        if ((!last && w[i] != name) || w[i + 2] != "OF") return 0;
+        const int m = number_of(w[i + 3]);
+        const int k = last ? m : number_of(w[i + 1]);
+        if (!m || !k || k > m) return 0;
+        n = k;
+        of = m;
+        return 4;
+    };
+    Designation got;
+    const size_t a = one(at, "SECTION", got.section, got.sections);
+    if (!a) return 0;
+    const size_t b = one(at + a, "PART", got.part, got.parts);
+    d = got;
+    return a + b;
+}
+
 bool wrap_as_written(const std::string& line, bool limit, std::vector<std::string>& out) {
     std::string rest = line;
     auto trim_end = [](std::string& s) {
@@ -479,7 +534,13 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
                                                size_t head_lines) {
     // A page with part of the heading on it is not a page of text (208.e).
     const size_t capacity = ((head_lines + kPageLines - 1) / kPageLines + kTextPages) * kPageLines - head_lines;
-    if (text.size() <= capacity) return {text};
+    // A section is also one message on the station's link, 8192 bytes at most
+    // (frame.h): full lines end it before the fifth page does, the text cut
+    // at a point of 208.e.(1) all the same. The rest is room for the heading.
+    constexpr size_t kSectionBytes = 7000;
+    size_t bytes = 0;
+    for (const std::string& l : text) bytes += l.size() + 3;
+    if (text.size() <= capacity && bytes <= kSectionBytes) return {text};
     // The label goes after the marking, and after SVC, on the first line.
     std::string lead = marking;
     std::vector<std::string> body = text;
@@ -496,6 +557,13 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
     const size_t room = capacity - 1;
     for (size_t at = 0; at < body.size();) {
         size_t n = std::min(room, body.size() - at);
+        for (size_t k = 0, used = 0; k < n; ++k) {
+            used += body[at + k].size() + 3;
+            if (used > kSectionBytes && k) {
+                n = k;
+                break;
+            }
+        }
         // 208.e.(1): end at the end of a sentence where one is near enough.
         if (at + n < body.size())
             for (size_t k = n; k > room / 2; --k) {
@@ -509,8 +577,7 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
         at += n;
     }
     for (size_t i = 0; i < out.size(); ++i) {
-        std::string label = i + 1 < out.size() ? "SECTION " + std::to_string(i + 1) + " OF " : "FINAL SECTION OF ";
-        label += std::to_string(out.size());
+        const std::string label = section_designation(static_cast<int>(i) + 1, static_cast<int>(out.size()));
         out[i].insert(out[i].begin(), lead.empty() ? label : lead + " " + label);
     }
     return out;
@@ -629,6 +696,8 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
     }
     // A bare VZCZC (no TI letters, see build()): nothing, or spaces, after it.
     const bool bare = m.automatic && (ti.empty() || ti[0] == ' ');
+    if (bare && !rules.bare_heading())
+        return fail(error, "format line 1: channel letters are needed (202.a)");
     if (!bare) {
         if (ti.size() < 6 || !all_upper(ti.substr(0, 3)) || !all_digits(ti.substr(3, 3)))
             return fail(error, "format line 1: transmission identification must be 3 letters and 3 digits");

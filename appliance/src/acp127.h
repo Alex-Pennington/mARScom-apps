@@ -162,6 +162,13 @@ public:
     // Whether a long message goes, and is read, in pages (208.a to 208.d) and
     // transmission sections (208.e to 208.g).
     virtual bool pages() const { return true; }
+    // Whether format line 1 may be a bare VZCZC, with no channel letters, on
+    // writing and reading. Edition: 202.a, every message has a transmission
+    // identification.
+    virtual bool bare_heading() const { return false; }
+    // Whether a chat line's ending must carry the time. ACP 201(A) 316.a: not
+    // where the application appends it; 316.c: K, AR or "+" ends it.
+    virtual bool chat_needs_time() const { return false; }
     // marking_words(). The default takes no form outside ACP 127 and its US
     // supplement.
     virtual size_t marking_words(const std::vector<std::string>& words) const;
@@ -185,9 +192,6 @@ public:
     // language designators together with call signs. Edition: 205.a, it may
     // not.
     virtual bool mixes_designators() const { return false; }
-    // Whether format line 1 may be a bare VZCZC, with no channel letters.
-    // Edition: 202.a, every message has a transmission identification.
-    virtual bool bare_heading() const { return false; }
     // Format line 3 in another form than "serial DD/HHMMZ". Edition: write
     // the edition's; Taken: line is it; Refused: *error says why.
     virtual Line3 write_line3(const Message& m, std::string& line, std::string* error) const {
@@ -236,6 +240,20 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
 
 // Reads the words of a date-time group, DDHHMMZ MON [YYYY], from words[i].
 bool parse_dtg(const std::vector<std::string>& words, size_t i, Dtg& d, std::string* error);
+
+// What heads the text of a transmission section (208.e.(2)) and, in an
+// encrypted message, names its cryptopart (208.e.(3)): "SECTION 1 OF 2 PART
+// ONE OF TWO", "FINAL SECTION OF 2 FINAL PART OF TWO" (example 223.b).
+struct Designation {
+    int section = 0, sections = 0;  // 0 when not named
+    int part = 0, parts = 0;
+};
+std::string section_designation(int section, int sections);
+std::string cryptopart_designation(int part, int parts);  // parts up to 99
+// Reads a designation at words[at]: the number of words it takes, 0 for none.
+size_t read_designation(const std::vector<std::string>& words, size_t at, Designation& d);
+// ReadRules::chat_needs_time of the station's rules (msg_form.h).
+bool chat_needs_time();
 
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);

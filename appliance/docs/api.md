@@ -2759,6 +2759,11 @@ the log is off.
 `{"cmd":"overdue"}` → `{"ok":true,"ids":["STA-A-12"]}`: messages past their
 handling time and still queued, held or unacked.
 
+Under rules that send transmission sections (ACP 127 208.e, ACP 126 410),
+`send_acp127`, `send_file`, `send_acp126` and `net_callup` queue one message a
+section and add `ids`, the id of each, when there is more than one;
+`parse_traffic` adds `section` and `sections`. The MARS rules send none.
+
 `send_file` takes the same fields as `send_acp127`, plus `file_name` (1 to
 40 bytes, no slash) and `file_b64` (the file, base64). Any `text` goes
 before the file. The reply is `send_acp127`'s.

@@ -49,7 +49,9 @@ struct Message {
     enum class Procedure { Simple, Plaindress };
     Procedure procedure = Procedure::Simple;
     char prec = 'R';                  // PLAINDRESS: the DTG line's precedence
-    acp127::Dtg dtg;                  // PLAINDRESS only
+    // The DTG of PLAINDRESS; its hour and minute are also the time the
+    // transmission starts (302), in ZULU, for either form.
+    acp127::Dtg dtg;
     acp127::Address from;             // PLAINDRESS only, required
     std::vector<acp127::Address> to;  // PLAINDRESS only, at least one
     bool unclas_line = true;          // start the text with the marking
@@ -68,6 +70,10 @@ struct Message {
 // signs go by acp127::ReadRules::routing_indicator.
 class WriteRules : public acp127::WriteRules {
 public:
+    // Whether each transmission opens with five spaces, two carriage returns
+    // and a line feed (104.a) and, on a line before the call, its time group
+    // "1234Z" (302). As written: it does.
+    virtual bool opens_transmission() const { return true; }
     // The ACP 127 format line 1 before the call. As written: none; 112 keeps
     // it for work with tape relay nets. line is left empty for none; false
     // with *error when the message's channel letters or serial are bad.

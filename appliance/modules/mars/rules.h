@@ -25,12 +25,15 @@ public:
     bool service_line3(const std::string& asked) const override;
     bool line1(const acp126::Message& m, std::string& line, std::string* error) const override;
     bool one_serial_for_all_calls() const override;
+    bool opens_transmission() const override;
     bool may_omit_marking() const override;
     bool joins_address() const override;
     bool read(const std::string& raw, received::Message& out, std::string* error) const override;
     std::string procedure(const received::Message& m) const override;
-    std::string key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
-                              const std::vector<std::string>& next) const override;
+    std::string key_indicator(const std::vector<std::string>& lines, size_t line5,
+                              size_t dtg_words) const override;
+    bool indicator_in_text() const override;
+    bool chat_needs_time() const override;
     msgform::Digest digest(const std::string& message) const override;
     std::string digest_of(const std::string& message) const override;
     bool repeat_request(const received::Message& m, const std::string& id,

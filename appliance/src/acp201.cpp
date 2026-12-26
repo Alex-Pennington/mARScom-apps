@@ -1,6 +1,8 @@
 // See acp201.h.
 #include "acp201.h"
 
+#include "acp127.h"
+
 #include <cstdio>
 #include <ctime>
 #include <sstream>
@@ -167,23 +169,57 @@ bool parse(const std::string& raw, Chat& c, std::string* error) {
     size_t first = line.find("//");
     if (first == std::string::npos) return fail(error, "chat: no \"//\" after the call-up");
     size_t last = line.rfind("//");
-    if (last == first) return fail(error, "chat: only one \"//\"; the time needs a second");
+    // As written (ACP 201(A) 313 to 316) the time may be left to the
+    // application, and one "//" may set the text off from the heading.
+    const bool timed = acp127::chat_needs_time();
+    if (last == first && timed) return fail(error, "chat: only one \"//\"; the time needs a second");
 
     auto head = words(line.substr(0, first));
     size_t de = head.size();
     for (size_t i = 0; i < head.size(); ++i)
-        if (head[i] == "DE") de = i;
+        if (head[i] == "DE" || (!timed && upper(head[i]) == "DE")) de = i;
     if (de == head.size() || de == 0) return fail(error, "chat: no \"<to> DE <from>\" before the first \"//\"");
     if (de + 2 != head.size()) return fail(error, "chat: one calling station after DE");
     for (size_t i = 0; i < de; ++i) c.to += (i ? " " : "") + head[i];
     c.from = head[de + 1];
     if (upper(c.to) != c.to || upper(c.from) != c.from) c.warnings.push_back("lower-case station");
 
-    c.text = trim(line.substr(first + 2, last - first - 2));
+    c.text = last == first ? std::string() : trim(line.substr(first + 2, last - first - 2));
 
     // CP's "// <instructions> K DD-HHMMZ".
     if (cp_ending(words(line.substr(last + 2)), c)) {
         if (c.hour > 23 || c.minute > 59) return fail(error, "chat: time out of range");
+        classify(c);
+        if (error) error->clear();
+        return true;
+    }
+    // 316: [time] [final instructions], then K, AR or "+".
+    if (!timed) {
+        std::vector<std::string> end = words(line.substr(last + 2));
+        if (end.empty()) return fail(error, "chat: no K or AR at the end");
+        // "2339K": the time and K written together.
+        const std::string final = end.back();
+        if (final.size() > 1 && final.back() == 'K' && all_digits(final.substr(0, 4))) {
+            end.back() = final.substr(0, final.size() - 1);
+            end.push_back("K");
+        }
+        const std::string k = end.back();
+        if (k != "K" && k != "AR" && k != "+") return fail(error, "chat: no K or AR at the end");
+        c.over = k != "K";
+        end.pop_back();
+        for (size_t i = 0; i < end.size(); ++i) {
+            const std::string& t = end[i];
+            if ((t.size() != 4 && !(t.size() == 5 && t[4] == 'Z')) || !all_digits(t.substr(0, 4))) continue;
+            c.hour = std::stoi(t.substr(0, 2));
+            c.minute = std::stoi(t.substr(2, 2));
+            c.zulu = t.size() == 5;
+            if (c.hour > 23 || c.minute > 59) return fail(error, "chat: time out of range");
+            end.erase(end.begin() + static_cast<long>(i));
+            break;
+        }
+        std::string rest;
+        for (const std::string& w : end) rest += (rest.empty() ? "" : " ") + w;
+        (last == first ? c.text : c.instructions) = rest;
         classify(c);
         if (error) error->clear();
         return true;

@@ -215,11 +215,49 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     // Check every field before a serial number is used up.
     std::string err;
     std::string text;
-    std::string id = core.submit_acp127(req["to_station"], m, text, &err,
-                                        SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS"));
-    if (id.empty()) return error_reply(err);
+    const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS");
+    const msgform::Rules& rules = msgform::rules_for(
+        core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
+    m.channel_serial = 1;
+    m.station_serial = "1";
+    const size_t sections = acp127::build_sections(m, &err, rules).size();
+    std::vector<std::string> ids;
+    if (sections > 1) {
+        // 208.f: each transmission section its own serials, the same
+        // date-time group and filing time.
+        for (size_t i = 0; i < sections; ++i) {
+            const auto n = core.next_acp127_serials(m.channel, m.originator_ri);
+            if (!i) {
+                m.channel_serial = n.first;
+                m.station_serial = std::to_string(n.second);
+            } else {
+                m.more_channel_serials.push_back(n.first);
+                m.more_serials.push_back(std::to_string(n.second));
+            }
+        }
+        const std::vector<std::string> parts = acp127::build_sections(m, &err, rules);
+        if (parts.empty()) return error_reply(err);
+        for (const std::string& part : parts) {
+            const std::string id = core.submit(req["to_station"], m.prec, part, &err, options);
+            if (id.empty())
+                return error_reply(err + " (" + std::to_string(ids.size()) + " of " + std::to_string(parts.size()) +
+                                   " sections were queued before this)");
+            ids.push_back(id);
+        }
+        text = parts[0];
+    } else {
+        const std::string id = core.submit_acp127(req["to_station"], m, text, &err, options);
+        if (id.empty()) return error_reply(err);
+        ids.push_back(id);
+    }
     JsonWriter w;
-    w.begin_object().field("ok", true).field("id", id).field("edition", acp127::kEdition).field("message", text).end_object();
+    w.begin_object().field("ok", true).field("id", ids[0]).field("edition", acp127::kEdition).field("message", text);
+    if (ids.size() > 1) {
+        w.begin_array("ids");
+        for (auto& i : ids) w.field("", i);
+        w.end_array();
+    }
+    w.end_object();
     return w.str();
 }
 
@@ -249,21 +287,44 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     const msgform::Rules& rules = msgform::rules_for(
         core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
     std::string err;
-    if (acp126::build(m, &err, rules).empty()) return error_reply(err);
-    if (!m.channel.empty()) m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
-    m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
-    for (size_t i = 1; !rules.one_serial_for_all_calls() && i < m.calls.size(); ++i)
-        m.more_serials.push_back(static_cast<int>(core.next_counter("acp126.nr." + m.station, 999)));
-    std::string text = acp126::build(m, &err, rules);
-    if (text.empty()) return error_reply(err);
+    const size_t sections = acp126::build_sections(m, &err, rules).size();
+    if (!sections) return error_reply(err);
+    // 410: each transmission section its own serials, one NR for each called
+    // station (202.x(2)).
+    const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
+    for (size_t i = 0; !m.channel.empty() && i < sections; ++i) {
+        const int n = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
+        if (!i) m.channel_serial = n;
+        else m.more_channel_serials.push_back(n);
+    }
+    for (size_t i = 0; i < sections * per; ++i) {
+        const int n = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
+        if (!i) m.serial = n;
+        else m.more_serials.push_back(n);
+    }
+    const std::vector<std::string> parts = acp126::build_sections(m, &err, rules);
+    if (parts.empty()) return error_reply(err);
     const std::string format =
         m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
-    std::string id =
-        core.submit(req["to_station"], m.prec, text, &err, SendOpts::in(req["service"], req["radio_channel"], format));
-    if (id.empty()) return error_reply(err);
+    std::vector<std::string> ids;
+    for (const std::string& part : parts) {
+        const std::string id = core.submit(req["to_station"], m.prec, part, &err,
+                                           SendOpts::in(req["service"], req["radio_channel"], format));
+        if (id.empty())
+            return error_reply(ids.empty() ? err
+                                           : err + " (" + std::to_string(ids.size()) + " of " +
+                                                 std::to_string(parts.size()) + " sections were queued before this)");
+        ids.push_back(id);
+    }
     JsonWriter w;
-    w.begin_object().field("ok", true).field("id", id).field("source", acp126::kSource)
-        .field("procedure", acp126::procedure_name(m.procedure)).field("message", text).end_object();
+    w.begin_object().field("ok", true).field("id", ids[0]).field("source", acp126::kSource)
+        .field("procedure", acp126::procedure_name(m.procedure)).field("message", parts[0]);
+    if (ids.size() > 1) {
+        w.begin_array("ids");
+        for (auto& i : ids) w.field("", i);
+        w.end_array();
+    }
+    w.end_object();
     return w.str();
 }
 
@@ -583,9 +644,25 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     const bool signed_msg = would_sign && mismatch.empty();
     // A long message's transmission sections go one after another, each signed.
     std::vector<std::string> parts = r.sections.empty() ? std::vector<std::string>{r.message} : r.sections;
+    codress::Sections cipher_how;
+    // Codress is signed as it is cut into cryptoparts, each as it deciphers.
+    if (signed_msg) cipher_how.sign = [&core](const std::string& p) { return station::sign(p, *core.identity()); };
+    const std::vector<std::string> unsigned_parts = parts;
     if (signed_msg)
         for (std::string& p : parts) p = station::sign(p, *core.identity());
     r.message = parts[0];
+    // Further codress sections (208.f) take serials of their own, the same
+    // for every copy.
+    std::map<size_t, std::pair<int, int>> section_numbers;
+    cipher_how.numbers = [&](size_t i) {
+        auto at = section_numbers.find(i);
+        if (at != section_numbers.end()) return at->second;
+        std::pair<int, int> n{0, 0};
+        if (!r.channel_counter.empty()) n.first = static_cast<int>(core.next_counter(r.channel_counter, 999));
+        if (!r.serial_counter.empty())
+            n.second = static_cast<int>(core.next_counter(r.serial_counter, r.serial_wrap));
+        return section_numbers[i] = n;
+    };
     // One copy for each station: a collective from the station book fans out.
     std::string err;
     std::vector<std::string> ids, refused;
@@ -598,7 +675,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     }
     std::string sent_text = r.message;
     for (auto& t : r.to_targets)
-    for (const std::string& part : parts) {
+    for (size_t k = 0; k < parts.size(); ++k) {
+        const std::string& part = parts[k];
         std::string e, id;
         if (!codress_key.empty()) {
             // ---- CIPHER HAND-OFF (send) ------------------------------------
@@ -609,19 +687,29 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             // and compression. None of that is built here. Our own cipher
             // fills the slot; docs/cp-link.md, "The cipher hand-off".
             // ------------------------------------------------------------------
-            std::string out;
-            if (!codress::encipher(*core.cipher(), part, r.codress_key, codress_key, out, &e,
-                                   core.services() ? core.services()->find(msg_service) : nullptr)) {
+            std::vector<std::string> out;
+            if (!codress::encipher_sections(*core.cipher(), unsigned_parts[k], r.codress_key, codress_key, out, &e,
+                                            core.services() ? core.services()->find(msg_service) : nullptr,
+                                            cipher_how)) {
                 refused.push_back(t + ": " + e);
                 err = e;
                 continue;
             }
-            sent_text = out;
-            SendOpts opts = SendOpts::in(service, radio_channel, r.procedure);
-            opts.payload_mode = payload_mode;
-            opts.transport = transport;
-            id = core.submit_codress(t, r.prec, out, part, r.codress_key, &e,
-                                     opts);
+            for (const std::string& air : out) {
+                SendOpts opts = SendOpts::in(service, radio_channel, r.procedure);
+                opts.payload_mode = payload_mode;
+                opts.transport = transport;
+                if (&air == &out[0]) sent_text = air;
+                id = core.submit_codress(t, r.prec, air, part, r.codress_key, &e, opts);
+                if (id.empty()) break;
+                ids.push_back(id);
+                if (!unsigned_why.empty()) core.note_on(id, unsigned_why);
+            }
+            if (id.empty()) {
+                refused.push_back(t + ": " + e);
+                err = e;
+            }
+            continue;
         } else {
             SendOpts o = SendOpts::in(service, radio_channel, r.procedure);
             o.held = req["hold"] == "Y";
@@ -776,6 +864,9 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         .field("text", received::text_of(m))
         .field("warnings", warnings)
         .field("digest", digest::check_name(air));
+    // A transmission section of a longer message (208.e).
+    if (m.sections)
+        w.field("section", m.section).field("sections", m.sections);
     // A station signature (station.h): on the plain copy for codress.
     station::SigCheck sc =
         station::check_signature(text_in, [&](const std::string& c) { return core.card_for(c); });
@@ -3053,7 +3144,31 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         bool present = false;
         filemsg::File f;
         std::string err;
-        if (!filemsg::find(m->body, &present, f, &err)) return error_reply(err);
+        if (!filemsg::find(m->body, &present, f, &err)) {
+            // A file long enough to go in transmission sections (208.e): read
+            // from all of them.
+            received::Message one, whole;
+            if (!received::parse(m->body, one, nullptr) || !one.sections) return error_reply(err);
+            // Two long messages can share a heading and date-time group, so of
+            // each section take the one whose serial is nearest its place.
+            auto serial = [](const received::Message& x) { return std::atoi(x.serial.c_str()); };
+            std::map<int, received::Message> nearest{{one.section, one}};
+            for (auto& other : core.list(10000)) {
+                received::Message o;
+                if (!received::parse(other.body, o, nullptr) || !received::same_message(one, o) ||
+                    o.section == one.section)
+                    continue;
+                const int place = serial(one) + o.section - one.section;
+                auto at = nearest.find(o.section);
+                if (at == nearest.end()) nearest.emplace(o.section, o);
+                else if (std::abs(serial(o) - place) < std::abs(serial(at->second) - place)) at->second = o;
+            }
+            std::vector<received::Message> parts;
+            for (auto& kv : nearest) parts.push_back(kv.second);
+            std::string why;
+            if (!received::join(parts, whole, &why)) return error_reply(why);
+            if (!filemsg::find(received::text_of(whole), &present, f, &err)) return error_reply(err);
+        }
         JsonWriter w;
         w.begin_object().field("ok", true).field("name", f.name).field("size", static_cast<long long>(f.data.size()))
             .field("file_b64", filemsg::base64(f.data)).end_object();
