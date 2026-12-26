@@ -81,7 +81,7 @@ std::string status_reply(AleHost& host) {
         .field("station", s.station)
         .field("modem", s.modem)
         .field("modem_ready", s.modem_ready)
-        .field("modem_busy", s.modem_busy)
+        .field("modem_is_busy", s.modem_busy)
         .field("sending", s.sending)
         .field("queued", s.queued)
         .field("sent", s.sent)
