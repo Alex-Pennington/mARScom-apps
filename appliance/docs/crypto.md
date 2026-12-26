@@ -54,9 +54,13 @@ sent it. Signatures do that.
 ## Codress
 
 A codress message keeps format lines 1 to 4 in the clear, so it can be relayed
-like any other. Format line 5 is the date-time group and the key indicator, for
-example `231040Z NOV 2026 QXR01`. Then come `GR n`, BT, the cipher groups, BT,
-the outer digest and NNNN.
+like any other. Under the MARS rules, which the program uses today, format line
+5 is the date-time group and the key indicator, for example
+`231040Z NOV 2026 QXR01`. Then come `GR n`, BT, the cipher groups, BT, the
+outer digest and NNNN. Under the default rules format line 5 is the date-time
+group alone, the key indicator is the first group of the text, there is no
+digest line, and a long message goes as transmission sections, each enciphered
+on its own (ACP 127(G) 208.e).
 
 - The key for each message is drawn with HKDF-SHA256 from the tape key and a
   fresh random 12-byte nonce, so no key and nonce pair is ever used twice.

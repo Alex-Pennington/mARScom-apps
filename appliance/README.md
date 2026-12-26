@@ -351,14 +351,16 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 203.e: avoid `H` and `U` in the transmission identification where practicable | Default rules: a tip on `H` or `U` in the channel letters, never a refusal. MARS rules: no advice | neither | repaired; MARS rules keep it, to be decided |
 | 203.a with US SUPP-1(K) Correction 1-1: `ZNY EEEEE` is for unclassified encrypt-for-transmission traffic, normally not sent in the clear | `UNCLAS EFTO` is sent as the operator's marking, with no encryption added | neither | open: under study |
 | 124.b, 203.a: no `UNCLAS FOUO` form | `ZNY EEEEE` and `UNCLAS FOUO` (from the 2014 training guidance, not ACP 127) | MARS samples (`ZNY EEEEE`) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| Format line 5: date-time group and operating signals | CODRESS adds its key indicator after the date-time group | MARS samples (batch 2, 02 and 03) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+| Format line 5: date-time group and operating signals | MARS rules: CODRESS adds its key indicator after the date-time group. Default rules: nothing is added | MARS samples (batch 2, 02 and 03) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 204.a: only ACP 117 routing indicators | Call signs, tactical calls, collectives and suffixed indicators in lines 2, 3 and 6 to 9 | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+| 204.b: the routing indicators of one relay station are grouped together in format line 2 | Not done: the program holds no data on which routing indicators belong to one relay station. The indicators go in the order written | neither | open: no relay station data |
+| No publication on file places the key or system indicator of a CODRESS message (ACP 127(G), ACP 121(I), ACP 126(C)) | Default rules: the first group of format line 12, after any section and cryptopart designation, counted in `GR`. ACP 127(G) examples 218, 219 and 223.b show a leading group there | this project | no standard on file |
 | 204.c: a routing indicator appears once in format line 2 | Default rules: each indicator once, in the order first written. MARS rules: as the operator wrote them | neither | repaired; MARS rules keep it, to be decided |
 | 205.a: plain language addresses are not used with call signs in one address component | Default rules: a message that mixes them in format lines 6 to 9 is refused. A call sign is one group of letters and digits. MARS rules: not checked | neither | repaired; MARS rules keep it, to be decided |
 | 201.b, 138.e, 210.a: text exactly as written, tables kept | Default rules: as written, with runs of spaces, empty lines and tables; only a line over 69 characters is cut, at a space. MARS rules: in ACP127 plaindress and CODRESS runs of spaces become one and empty lines go. A broken 16L line loses its extra spaces | neither | repaired; MARS rules keep it, to be decided |
 | 134.b, 140: only the listed characters | 16L: characters are not checked, and lower case goes as typed | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | Default rules: pages of 20 lines from format line 5, each further page headed with page number, originator, station serial and marking; CODRESS is paged after encipherment, without the marking. The default reader takes the page lines off. MARS rules: no pages | neither (MSC samples have pages) | repaired; MARS rules keep it, to be decided |
-| 208.e to 208.g: more than five pages are sent as transmission sections | Default rules: more than five pages of text go as transmission sections, `SECTION 1 OF n` to `FINAL SECTION OF n`, each with its own station serial and group count. `send_acp127` and `send_acp126` refuse such a text, and CODRESS refuses more than five pages of cipher text. MARS rules: no sections | neither | repaired except CODRESS; MARS rules keep it, to be decided |
+| 208.e to 208.g: more than five pages are sent as transmission sections | Default rules: more than five pages of text go as transmission sections, `SECTION 1 OF n` to `FINAL SECTION OF n`, each with its own serials and group count, from every send path. CODRESS is split before encipherment, each section its own cryptopart (`PART ONE OF TWO`, 208.e.(3)). MARS rules: no sections | neither | repaired; MARS rules keep it, to be decided |
 | 405.a, 405.c: a service message is abbreviated plaindress with its security warning | The `SVC` template is offered in 16L forms only, with no line 4 and no line 1 prosign | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 134.b, 140: `#` is not an authorized character | The `SVC` template and the repeat request name a message as `#147` in the text | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 
@@ -437,7 +439,8 @@ format lines 4, 8, 9, 10, 14 or 15.
 
 ### What the reader does not take
 
-`received::parse()` reads the forms above. It does not read all of ACP 126(C):
+With the MARS rules, `received::parse()` reads the forms above. It does not
+read all of ACP 126(C):
 
 - a message without `VZCZC` (112, line 1) is refused;
 - a time group before the call (302) is taken as a called station;
@@ -446,6 +449,22 @@ format lines 4, 8, 9, 10, 14 or 15.
 - several serial numbers in a multiple call (202.x(2)) are not read;
 - an ACP 126 page line with `NR` (409.e) stays in the text.
 
+With the default rules, `received::parse()` reads ACP 127(G) plaindress,
+abbreviated plaindress (145) and CODRESS, and ACP 126(C) plaindress and
+abbreviated plaindress (107), with pages and transmission sections.
+`received::join` puts the sections of one message together, in any order of
+arrival; `get_file` uses it. It does not read:
+
+- ACP 126(C) CODRESS (406);
+- dual precedence (152), or a readdressal (ACP 127 chapter 5);
+- a serial number without `NR` (ACP 126 202.x(1));
+- more than one message in one string.
+
+Sections carry no common identifier in ACP 127 or ACP 126: they are matched by
+originator, heading, date-time group, filing time and number of sections, and
+`get_file` takes the serial nearest each section's place. The inbox shows each
+section as a message of its own.
+
 ## Chat lines (ACP 201 style)
 
 `src/acp201.h` reads and builds the chat lines that run over the same modem
@@ -453,7 +472,9 @@ path as traffic: `KAPPA71-CM DE AAR4XX // QRU U,A // 2001Z K`. It names VER,
 `QRU U,A` (and `[COMP]`), `ZEE n`, `QSL n`, `TRAFFIC COMPLETE`, MSC's
 automatic receipt (`QSL _R_<RI> #0025 3051616/<calls>`) and remote SQL
 queries, which it reads and never runs. Text may hold `//` (a status strip
-ends in it). Drawn from the batch 2 samples; no ACP 201 edition was read.
+ends in it). Those kinds are drawn from the batch 2 samples. With the default
+rules a line also reads as ACP 201(A) 313 to 316 has it: `de` in either case,
+one `//` or two, the time left out, final instructions, and `K`, `AR` or `+`.
 
     {"cmd":"send_chat","to_station":"B","call":"KAPPA71-CM","station":"AAR4XX","text":"QRU U,A"}
 
