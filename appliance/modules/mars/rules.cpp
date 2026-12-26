@@ -57,6 +57,14 @@ bool Rules::routing_indicator(const std::string& s) const {
     return letter;
 }
 
+// Runs of spaces go as one and empty lines are left out, as this project has
+// sent its plaindress and CODRESS; no MARS source shows either way.
+bool Rules::text_as_written() const { return false; }
+
+// No pages and no transmission sections: MSC samples have pages, but this
+// project has sent none.
+bool Rules::pages() const { return false; }
+
 // "DE RI #0134 0330009": the serial as four digits after '#' and the time
 // filed as Julian day, hour and minute.
 Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, acp127::Message& m,
@@ -103,6 +111,18 @@ size_t Rules::marking_words(const std::vector<std::string>& words) const {
     return acp127::WriteRules::marking_words(words);
 }
 
+// The five spaces of 138.a go out only ahead of a prosign, as this project has
+// sent UNCLAS EFTO and UNCLAS FOUO; no MARS source shows either way.
+std::string Rules::line1_end(const std::string& prosign) const { return prosign.empty() ? "" : "     " + prosign; }
+
+// A routing indicator goes in format line 2 as often as the operator wrote it:
+// no MARS source shows either way.
+bool Rules::repeats_routing() const { return true; }
+
+// FM and TO go as the operator wrote them, call signs beside plain language: no
+// MARS source shows either way.
+bool Rules::mixes_designators() const { return true; }
+
 // MARS stations send a bare VZCZC, with no transmission identification.
 bool Rules::bare_heading() const { return true; }
 
@@ -145,6 +165,9 @@ bool Rules::line1(const acp126::Message& m, std::string& line, std::string* erro
     line = b;
     return true;
 }
+
+// One NR for every called station: no MARS source shows either way.
+bool Rules::one_serial_for_all_calls() const { return true; }
 
 // A net roster goes without UNCLAS (sample 44), and an address carries both
 // the routing indicator and the name (sample 43).

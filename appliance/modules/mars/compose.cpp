@@ -133,6 +133,9 @@ std::string Rules::message_procedure() const { return "16L_P2P_FULL"; }
 std::string Rules::characters_hint() const { return "; or send it as 16L, which carries them"; }
 std::string Rules::build_hint() const { return ", or send it as 16L, which is less strict"; }
 
+// No advice on H and U in the channel letters: no MARS source shows either way.
+void Rules::check_channel(compose::Checker&, const std::string&) const {}
+
 void Rules::check_stations(compose::Checker& c, const Field& f, const std::vector<std::string>& stations,
                            const ProcInfo& pi) const {
     if (!is_ri(pi)) return;

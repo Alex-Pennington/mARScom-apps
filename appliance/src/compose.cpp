@@ -1503,6 +1503,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
                   "a bare VZCZC.",
                   ctx.channel_designator.empty() ? "ABC" : ctx.channel_designator);
     }
+    // 203.e is of the tape relay TI: the ACP 127 forms.
+    if ((pi->env == Env::Acp127 || pi->env == Env::Codress) && !val["channel"].empty())
+        rules.check_channel(c, val["channel"]);
     if (pi->env == Env::Chat) {
         Body b0 = def->render(val, RenderCtx{"1"});
         if (b0.lines.size() > 1)
@@ -1583,6 +1586,8 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     // Build.
     std::tm u = utc(ctx);
     std::string msg;
+    std::vector<std::string> parts;  // the transmissions of an ACP 126 or 127 form
+    size_t calls = 1;                // serial numbers to each transmission (202.x(2))
     switch (pi->env) {
         case Env::Codress:
             r.codress_key = val["key"];
@@ -1611,7 +1616,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.limit_lines = limit;
             m.marking = val["class"];
             m.off_line = pi->env == Env::Codress;
-            msg = acp127::build(m, &err, rules);
+            for (int n : serials.more_serial) m.more_serials.push_back(std::to_string(n));
+            m.more_channel_serials = serials.more_channel;
+            parts = acp127::build_sections(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp127.station." + m.originator_ri;
             r.serial_wrap = 9999;
@@ -1640,10 +1647,13 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.text = join(b.lines, "\n");
             m.limit_lines = limit;
             m.marking = val["class"];
-            msg = acp126::build(m, &err, rules);
+            m.more_serials = serials.more_serial;
+            m.more_channel_serials = serials.more_channel;
+            parts = acp126::build_sections(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp126.nr." + m.station;
             r.serial_wrap = 999;
+            if (!rules.one_serial_for_all_calls()) calls = m.calls.size();
             break;
         }
         case Env::Chat: {
@@ -1666,8 +1676,18 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             break;
         }
     }
+    if (!parts.empty()) msg = parts[0];
     // Every message but a chat line and PLAIN is sealed by the service's rules.
     if (!msg.empty() && pi->env != Env::Chat && pi->env != Env::Plain) msg = rules.seal(msg);
+    if (!parts.empty()) r.serial_numbers = static_cast<int>(parts.size() * calls);
+    if (parts.size() > 1) {
+        for (const std::string& p : parts) r.sections.push_back(rules.seal(p));
+        if (!r.channel_counter.empty()) r.channel_numbers = static_cast<int>(parts.size());
+        c.add("", "tip",
+              "The text is long: it goes as " + std::to_string(parts.size()) +
+                  " transmission sections, each with its own serial number.",
+              "Nothing to do.");
+    }
     if (msg.empty()) {
         c.add("", "error", plain_error(err), "Check the fields marked above" + rules.build_hint() + ".");
         r.issues = c.issues;
@@ -1814,6 +1834,45 @@ std::string builtin_advice(const AdviceRequest& req, const Context& ctx) {
 }  // namespace compose
 
 // ---------------------------------------------------------------- ACP's forms (msg_form.h)
+
+void msgform::Rules::check_channel(compose::Checker& c, const std::string& letters) const {
+    if (letters.find_first_of("HU") != std::string::npos)
+        c.add("channel", "tip",
+              "Channel letters " + letters + " hold H or U, which are best kept out of a transmission identification.",
+              "Use other letters where your instructions allow it.");
+}
+
+bool msgform::Rules::codress_pages(std::string& body, const std::vector<std::string>& heading, const std::string& eol,
+                                   std::string* error) const {
+    if (!pages()) return true;
+    auto fail = [&](const char* why) {
+        if (error) *error = why;
+        return false;
+    };
+    std::vector<std::string> groups;
+    for (size_t at = 0, end; (end = body.find(eol, at)) != std::string::npos; at = end + eol.size())
+        groups.push_back(body.substr(at, end - at));
+    const size_t head = 3;  // format line 5, the group count and BT
+    const size_t lines = head + groups.size();
+    if (lines <= acp127::kPageLines) return true;
+    if (lines > (1 + acp127::kTextPages) * acp127::kPageLines)
+        return fail("too long for one transmission: more than five pages of cipher text (208.e)");
+    // 208.c: the originator and serial of format line 3, and no marking.
+    std::string id;
+    for (const std::string& l : heading) {
+        auto w = compose::words(l);
+        if (w.size() >= 3 && w[0] == "DE") id = w[1] + " " + w[2];
+    }
+    if (id.empty()) return fail("no originator to head the pages with");
+    body.clear();
+    size_t page = 1;
+    for (size_t i = 0; i < groups.size(); ++i) {
+        if ((head + i) % acp127::kPageLines == 0)
+            body += (eol == "\r\r\n" ? "\n\n\n" : "") + std::string("PAGE ") + std::to_string(++page) + " " + id + eol;
+        body += groups[i] + eol;
+    }
+    return true;
+}
 
 compose::Field msgform::Rules::wrap_field() const {
     return compose::F("wrap", "Break lines at 69 characters", "yn", false, "Y",

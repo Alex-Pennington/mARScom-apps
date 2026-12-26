@@ -323,6 +323,9 @@ Each difference has one of these statuses:
 - **MARS deviation**: its source is a MARS traffic sample or MSC practice. It
   moves to the MARS service module.
 - **fault**: its source is neither. It is to be repaired to the paragraph.
+- **repaired**: the default rules (`src/`) follow the paragraph. The built-in
+  rules still send it the other way, so that no byte on the air changes. Where
+  no MARS source shows the difference, whether they keep it is to be decided.
 - **open**: not yet settled.
 - **Alex, 2026-11-29, amateur**: the bare `VZCZC` of the amateur service.
 
@@ -337,7 +340,7 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 114.b, 138.d: twelve letters-shift functions after `NNNN` | Nothing after `NNNN`. No publication on file gives an ASCII form | neither (ASCII text) | open: under study |
 | 131, 202.a: each message has a transmission identification | Bare `VZCZC` in the amateur service, which has no channel letters assigned | neither | Alex, 2026-11-29, amateur |
 | 131, 202.a, outside the amateur service | Bare `VZCZC` when no channel letters are given; the 16L forms give none by default | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | No spaces when line 1 has no prosign: `UNCLAS EFTO` and `UNCLAS FOUO` | neither | fault: to be repaired to the paragraph |
+| 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | Default rules: five spaces, with or without a prosign. MARS rules: no spaces when line 1 has no prosign (`UNCLAS EFTO`, `UNCLAS FOUO`) | neither | repaired; MARS rules keep it, to be decided |
 | 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | No spaces in line 1 of the 16L forms | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 138.g, 202.c.(1): letters and figures shifts in format line 1 and after a Julian date | Not written (ASCII text) | neither | open: under study |
 | 137.e.(1), 151.b: bell signal before `ZZ` | No bell (ASCII text; the bell is a shifted letter sequence) | neither | open: under study |
@@ -345,20 +348,26 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 115, 129, 134, 140, format line 3: station serial number is a number; `#` is not an authorized character | `#0038`: a `#` and four digits, from `send_acp127`, `compose_send` and in 16L (only `send_acp127` with `"fl3":"edition"` leaves it off) | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 151.a: precedence in the routing line and in format line 5 | No 16L form has format line 5; 16L SIMPLE has no precedence prosign at all | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 124, 203.b: a security warning in line 1 or line 4; without one the message needs an approved channel | 16L: no `UU`/`HH` and no `ZNR`/`ZNY`, also for a classified marking | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 203.e: avoid `H` and `U` in the transmission identification where practicable | Channel letters are not checked for them | neither | fault: to be repaired to the paragraph |
+| 203.e: avoid `H` and `U` in the transmission identification where practicable | Default rules: a tip on `H` or `U` in the channel letters, never a refusal. MARS rules: no advice | neither | repaired; MARS rules keep it, to be decided |
 | 203.a with US SUPP-1(K) Correction 1-1: `ZNY EEEEE` is for unclassified encrypt-for-transmission traffic, normally not sent in the clear | `UNCLAS EFTO` is sent as the operator's marking, with no encryption added | neither | open: under study |
 | 124.b, 203.a: no `UNCLAS FOUO` form | `ZNY EEEEE` and `UNCLAS FOUO` (from the 2014 training guidance, not ACP 127) | MARS samples (`ZNY EEEEE`) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | Format line 5: date-time group and operating signals | CODRESS adds its key indicator after the date-time group | MARS samples (batch 2, 02 and 03) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 204.a: only ACP 117 routing indicators | Call signs, tactical calls, collectives and suffixed indicators in lines 2, 3 and 6 to 9 | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 204.c: a routing indicator appears once in format line 2 | Repeated indicators are not removed | neither | fault: to be repaired to the paragraph |
-| 205.a: plain language addresses are not used with call signs in one address component | Not checked: `FM` and `TO` may mix them | neither | fault: to be repaired to the paragraph |
-| 201.b, 138.e, 210.a: text exactly as written, tables kept | ACP127 plaindress and CODRESS: runs of spaces become one space and empty lines are dropped. A broken 16L line loses its extra spaces | neither | fault: to be repaired to the paragraph |
-| 201.b: text exactly as written | Plaindress forms put lower case into capitals, with a tip to the operator | neither (the character set has no lower case) | fault: to be repaired to the paragraph |
+| 204.c: a routing indicator appears once in format line 2 | Default rules: each indicator once, in the order first written. MARS rules: as the operator wrote them | neither | repaired; MARS rules keep it, to be decided |
+| 205.a: plain language addresses are not used with call signs in one address component | Default rules: a message that mixes them in format lines 6 to 9 is refused. A call sign is one group of letters and digits. MARS rules: not checked | neither | repaired; MARS rules keep it, to be decided |
+| 201.b, 138.e, 210.a: text exactly as written, tables kept | Default rules: as written, with runs of spaces, empty lines and tables; only a line over 69 characters is cut, at a space. MARS rules: in ACP127 plaindress and CODRESS runs of spaces become one and empty lines go. A broken 16L line loses its extra spaces | neither | repaired; MARS rules keep it, to be decided |
 | 134.b, 140: only the listed characters | 16L: characters are not checked, and lower case goes as typed | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | No pages | neither (MSC samples have pages) | fault: to be repaired to the paragraph |
-| 208.e to 208.g: more than five pages are sent as transmission sections | No sections | neither | fault: to be repaired to the paragraph |
+| 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | Default rules: pages of 20 lines from format line 5, each further page headed with page number, originator, station serial and marking; CODRESS is paged after encipherment, without the marking. The default reader takes the page lines off. MARS rules: no pages | neither (MSC samples have pages) | repaired; MARS rules keep it, to be decided |
+| 208.e to 208.g: more than five pages are sent as transmission sections | Default rules: more than five pages of text go as transmission sections, `SECTION 1 OF n` to `FINAL SECTION OF n`, each with its own station serial and group count. `send_acp127` and `send_acp126` refuse such a text, and CODRESS refuses more than five pages of cipher text. MARS rules: no sections | neither | repaired except CODRESS; MARS rules keep it, to be decided |
 | 405.a, 405.c: a service message is abbreviated plaindress with its security warning | The `SVC` template is offered in 16L forms only, with no line 4 and no line 1 prosign | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 134.b, 140: `#` is not an authorized character | The `SVC` template and the repeat request name a message as `#147` in the text | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+
+**Lower case is not a difference.** The code of ACP 127(G) 140 (International
+Telegraph Alphabet No 2) has one alphabet: its two cases are letters and
+figures (137.a). A letter has one form on the circuit, so writing it in capitals
+alters nothing of 201.b, or of ACP 126(C) 401.a. The plaindress and ACP 126
+forms put lower case into capitals and tell the operator; `send_acp127` and
+`send_acp126` refuse it.
 
 ## Message format: ACP 126
 
@@ -416,11 +425,10 @@ these in every service today.
 | 112 (line 12), 404: the text starts with the classification or `UNCLAS` | Omitted when `unclas` is false, the default for a net call-up | MARS samples (44, 45) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): only the time group and corrections stand between the closing `BT` and `NNNN` | The core adds `[DIGEST:...]` | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): the same | `[SIG:...]` on a signed message | this project | open: place to be decided |
-| 202.x(2): in a multiple call, one serial number for each called station | One `NR` for all of them | neither | fault: to be repaired to the paragraph |
-| 401.a: the text goes as written | Runs of spaces become one space, empty lines are dropped, long lines are broken where the 69-character limit is on | neither | fault: to be repaired to the paragraph |
-| 401.a: the text goes as written | `compose_send` puts lower case into capitals, with a tip to the operator | neither | fault: to be repaired to the paragraph |
+| 202.x(2): in a multiple call, one serial number for each called station | Default rules: an `NR` for each called station, in the order of the call, drawn from the calling station's one sequence. MARS rules: one `NR` for all of them | neither | repaired; MARS rules keep it, to be decided |
+| 401.a: the text goes as written | Default rules: as written; a line is cut only where the 69-character limit is on. MARS rules: runs of spaces become one and empty lines go | neither | repaired; MARS rules keep it, to be decided |
 | 104.f, 403.a: no line over 69 characters unless separate instructions allow it | `compose_send` sends long lines as written unless `wrap` is `Y` (default `N`) | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 409: more than 20 lines of heading and text are sent in pages | No pages | neither | fault: to be repaired to the paragraph |
+| 409: more than 20 lines of heading and text are sent in pages | Default rules: pages, and transmission sections past five pages of text (410). MARS rules: neither | neither | repaired; MARS rules keep it, to be decided |
 | 112 (lines 6 and 7): no `RI/PLAIN` address form is shown | An address with both is sent as `RI/PLAIN` | MARS samples (43) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 
 The publication does not set a width or a top value for the serial number.

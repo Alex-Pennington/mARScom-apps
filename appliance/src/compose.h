@@ -155,6 +155,9 @@ struct Serials {
     int channel_serial = 1;   // VZCZCABC001
     int station_serial = 1;   // #0001 and the MSGID serial (kept the same)
     int nr = 1;               // ACP 126 NR
+    // The further numbers of a message that takes more than one
+    // (Result::serial_numbers, channel_numbers), in order.
+    std::vector<int> more_serial = {}, more_channel = {};
 };
 
 struct Result {
@@ -170,6 +173,10 @@ struct Result {
     // the plaindress before it is enciphered (the sender enciphers it with
     // codress_key, a fresh nonce for each copy: codress.h).
     std::string message;
+    // The transmissions of a message sent in sections (208.e), each sealed;
+    // message is the first. Empty when it goes as one.
+    std::vector<std::string> sections;
+    int serial_numbers = 1, channel_numbers = 1;  // how many it takes of each
     std::string codress_key;         // the key indicator, for ACP127_CODRESS
     // The core counters the serials come from, so the sender can take them:
     std::string channel_counter;     // "acp127.channel.ABC" (wraps at 999); "" for bare VZCZC or chat

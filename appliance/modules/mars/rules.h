@@ -10,15 +10,21 @@ namespace mars {
 class Rules : public msgform::Rules {
 public:
     bool routing_indicator(const std::string& s) const override;
+    bool text_as_written() const override;
+    bool pages() const override;
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,
                 std::string* error) const override;
     bool closing_line(const std::string& line) const override;
     size_t marking_words(const std::vector<std::string>& words) const override;
     const std::vector<acp127::Marking>& markings() const override;
+    std::string line1_end(const std::string& prosign) const override;
+    bool repeats_routing() const override;
+    bool mixes_designators() const override;
     bool bare_heading() const override;
     Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
     bool service_line3(const std::string& asked) const override;
     bool line1(const acp126::Message& m, std::string& line, std::string* error) const override;
+    bool one_serial_for_all_calls() const override;
     bool may_omit_marking() const override;
     bool joins_address() const override;
     bool read(const std::string& raw, received::Message& out, std::string* error) const override;
@@ -36,6 +42,7 @@ public:
     std::string message_procedure() const override;
     std::string characters_hint() const override;
     std::string build_hint() const override;
+    void check_channel(compose::Checker& c, const std::string& letters) const override;
     void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
                         const compose::ProcInfo& proc) const override;
     void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,

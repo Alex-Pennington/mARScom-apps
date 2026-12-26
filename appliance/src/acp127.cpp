@@ -3,8 +3,10 @@
 
 #include "msg_form.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <sstream>
 
 namespace pna {
@@ -86,24 +88,21 @@ std::vector<std::string> split_ws(const std::string& s) {
 
 bool starts_with(const std::string& s, const std::string& p) { return s.compare(0, p.size(), p) == 0; }
 
-bool parse_dtg(const std::vector<std::string>& t, size_t i, Dtg& d, std::string* error) {
-    if (i + 1 >= t.size()) return fail(error, "format line 5: date-time group needs DDHHMMZ and month");
-    const std::string& g = t[i];
-    if (g.size() != 7 || !all_digits(g.substr(0, 6)) || g[6] < 'A' || g[6] > 'Z' || g[6] == 'J')
-        return fail(error, "format line 5: date-time group must be DDHHMM and a zone letter");
-    d.day = std::stoi(g.substr(0, 2));
-    d.hour = std::stoi(g.substr(2, 2));
-    d.minute = std::stoi(g.substr(4, 2));
-    d.zone = g[6];
-    d.month = 0;
-    for (int m = 0; m < 12; ++m)
-        if (t[i + 1] == kMonths[m]) d.month = m + 1;
-    if (!d.month) return fail(error, "format line 5: month must be JAN to DEC");
-    d.year = 0;
-    if (i + 2 < t.size() && t[i + 2].size() == 4 && all_digits(t[i + 2])) d.year = std::stoi(t[i + 2]);
-    if (d.day < 1 || d.day > 31 || d.hour > 23 || d.minute > 59)
-        return fail(error, "format line 5: date-time group out of range");
-    return true;
+}  // namespace
+
+namespace {
+
+// A call sign: one group of 3 to 12 letters and digits (and '-') with at least
+// one of each. A designation in words or in letters alone is plain language.
+bool call_sign(const std::string& s) {
+    if (s.size() < 3 || s.size() > 12) return false;
+    bool letter = false, digit = false;
+    for (char c : s) {
+        if (c >= 'A' && c <= 'Z') letter = true;
+        else if (c >= '0' && c <= '9') digit = true;
+        else if (c != '-') return false;
+    }
+    return letter && digit;
 }
 
 }  // namespace
@@ -200,13 +199,62 @@ size_t ReadRules::marking_words(const std::vector<std::string>& words) const {
     return 0;
 }
 
+bool wrap_as_written(const std::string& line, bool limit, std::vector<std::string>& out) {
+    std::string rest = line;
+    auto trim_end = [](std::string& s) {
+        while (!s.empty() && s.back() == ' ') s.pop_back();
+    };
+    trim_end(rest);
+    while (limit && rest.size() > kMaxLine) {
+        // The last space that leaves something before it on the line.
+        const size_t first = rest.find_first_not_of(' ');
+        const size_t cut = rest.rfind(' ', kMaxLine);
+        if (cut == std::string::npos || cut <= first) return false;
+        std::string head = rest.substr(0, cut);
+        trim_end(head);
+        out.push_back(head);
+        rest.erase(0, rest.find_first_not_of(' ', cut));
+    }
+    out.push_back(rest);
+    return true;
+}
+
+bool parse_dtg(const std::vector<std::string>& t, size_t i, Dtg& d, std::string* error) {
+    if (i + 1 >= t.size()) return fail(error, "format line 5: date-time group needs DDHHMMZ and month");
+    const std::string& g = t[i];
+    if (g.size() != 7 || !all_digits(g.substr(0, 6)) || g[6] < 'A' || g[6] > 'Z' || g[6] == 'J')
+        return fail(error, "format line 5: date-time group must be DDHHMM and a zone letter");
+    d.day = std::stoi(g.substr(0, 2));
+    d.hour = std::stoi(g.substr(2, 2));
+    d.minute = std::stoi(g.substr(4, 2));
+    d.zone = g[6];
+    d.month = 0;
+    for (int m = 0; m < 12; ++m)
+        if (t[i + 1] == kMonths[m]) d.month = m + 1;
+    if (!d.month) return fail(error, "format line 5: month must be JAN to DEC");
+    d.year = 0;
+    if (i + 2 < t.size() && t[i + 2].size() == 4 && all_digits(t[i + 2])) d.year = std::stoi(t[i + 2]);
+    if (d.day < 1 || d.day > 31 || d.hour > 23 || d.minute > 59)
+        return fail(error, "format line 5: date-time group out of range");
+    return true;
+}
+
 std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
 
-std::string build(const Message& m, std::string* error, const WriteRules& rules) {
+namespace {
+
+// The lines of one transmission: the heading to the BT of format line 11, the
+// text, and what closes it.
+struct Parts {
+    std::vector<std::string> head, text, tail;
+    size_t fl5 = 0;  // where format line 5 is in head
+};
+
+bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string* error) {
     std::string err;
     auto bad = [&](const std::string& why) {
         if (error) *error = why;
-        return std::string();
+        return false;
     };
     std::vector<std::string> L;
 
@@ -231,14 +279,17 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         std::snprintf(serial, sizeof serial, "%03d", m.channel_serial);
         fl1 = m.automatic ? "VZCZC" + m.channel + serial : "VV   " + m.channel + serial;
     }
-    if (*outer.line1) fl1 += std::string("     ") + outer.line1;
+    fl1 += rules.line1_end(outer.line1);
     L.push_back(fl1);
 
     // Format line 2 (151, 204).
     if (m.routing.empty()) return bad("format line 2: at least one routing indicator");
     std::string fl2(2, m.prec);
-    for (auto& ri : m.routing) {
+    for (size_t i = 0; i < m.routing.size(); ++i) {
+        const std::string& ri = m.routing[i];
         if (!rules.routing_indicator(ri)) return bad("format line 2: routing indicator '" + ri + "' must be 3 to 12 of A-Z, 0-9 and -");
+        const auto first = std::find(m.routing.begin(), m.routing.end(), ri);
+        if (!rules.repeats_routing() && first != m.routing.begin() + static_cast<long>(i)) continue;
         fl2 += " " + ri;
     }
     L.push_back(fl2);
@@ -282,6 +333,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     std::string fl5 = std::string(1, m.prec) + " " + two(d.day) + two(d.hour) + two(d.minute) + d.zone + " " +
                       kMonths[d.month - 1];
     if (d.year) fl5 += " " + std::to_string(d.year);
+    out.fl5 = L.size();
     L.push_back(fl5);
 
     // Format lines 6 to 9. Further addressees of one kind follow on lines of their own.
@@ -299,6 +351,22 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         !put("XMT", m.xmt, "format line 9 (XMT)"))
         return bad(err);
 
+    // 205.a: the designator of an address is its plain language part, or its
+    // routing indicator when that stands alone.
+    if (!rules.mixes_designators()) {
+        std::vector<Address> all = m.to;
+        all.push_back(m.from);
+        all.insert(all.end(), m.info.begin(), m.info.end());
+        all.insert(all.end(), m.xmt.begin(), m.xmt.end());
+        bool calls = false, plain = false;
+        for (const Address& a : all) {
+            if (call_sign(a.plain.empty() ? a.ri : a.plain)) calls = true;
+            else if (!a.plain.empty()) plain = true;
+        }
+        if (calls && plain)
+            return bad("format lines 6 to 9: plain language addresses and call signs can't go together (205.a)");
+    }
+
     // Format line 10: group count only (see parse()).
     if (!m.line10.empty()) {
         auto t = split_ws(m.line10);
@@ -309,12 +377,32 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
 
     // Format lines 11 to 13 (214, 209.c).
     L.push_back("BT");
+    const size_t text_start = L.size();
     std::string text;
-    for (char c : m.text) text += c == '\r' ? ' ' : c;
+    for (char c : m.text) text += c == '\r' || c == '\t' ? ' ' : c;
     std::istringstream paras(text);
     bool first = true;
     size_t text_lines = 0;
+    const bool exact = rules.text_as_written();
     for (std::string para; std::getline(paras, para);) {
+        if (exact) {
+            char c = 0;
+            if (!valid_chars(para, &c))
+                return bad("format line 12: character '" + std::string(1, c) +
+                           "' not allowed (write PARA, QUOTE or UNQUOTE instead of other punctuation)");
+            // The first line of text follows the marking on its line.
+            const bool blank = para.find_first_not_of(' ') == std::string::npos;
+            const std::string line = !first ? para : std::string(marking->text) + (blank ? "" : " " + para);
+            std::vector<std::string> cut;
+            if (!wrap_as_written(line, m.limit_lines, cut))
+                return bad("format line 12: a word is longer than 69 characters");
+            for (const std::string& l : cut) {
+                L.push_back(l);
+                if (!l.empty()) ++text_lines;
+            }
+            first = false;
+            continue;
+        }
         std::string line = first ? std::string(marking->text) : std::string();
         auto words = split_ws(para);
         if (words.empty() && !first) continue;
@@ -339,26 +427,174 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         first = false;
     }
     if (first || text_lines == 0 || (text_lines == 1 && L.back() == marking->text)) return bad("format line 12: no text");
-    L.push_back("BT");
+    // As written, empty lines may end the text: the marking alone is no text.
+    if (exact && text_lines == 1) {
+        for (size_t i = L.size(); i > 0; --i)
+            if (!L[i - 1].empty()) {
+                if (L[i - 1] == marking->text) return bad("format line 12: no text");
+                break;
+            }
+    }
+    out.head.assign(L.begin(), L.begin() + static_cast<long>(text_start));
+    out.text.assign(L.begin() + static_cast<long>(text_start), L.end());
+    out.tail = {"BT"};
 
     // Format line 15 (211.c).
     if (!m.correction.empty()) {
         char c = 0;
         if (!starts_with(m.correction, "C ")) return bad("format line 15: a correction starts with C");
         if (!valid_chars(m.correction, &c)) return bad("format line 15: character '" + std::string(1, c) + "' not allowed");
+        out.tail.push_back(m.correction);
         L.push_back(m.correction);
     }
 
     for (auto& line : L)
         if (m.limit_lines && line.size() > kMaxLine) return bad("line over 69 characters: " + line.substr(0, 20) + "...");
+    return true;
+}
 
-    // Each line ends 2CR 1LF; the last before NNNN ends 2CR 8LF (138.b, 138.d).
+// The serial of section i, counted on from the first when none was given.
+std::string section_serial(const Message& m, size_t i) {
+    if (!i) return m.station_serial;
+    if (i <= m.more_serials.size()) return m.more_serials[i - 1];
+    return std::to_string((std::atoi(m.station_serial.c_str()) + static_cast<int>(i) - 1) % 9999 + 1);
+}
+
+}  // namespace
+
+std::string joined(const std::vector<std::string>& lines, size_t first, size_t end, const std::string& page_id) {
+    // Each line ends 2CR 1LF; 2CR 4LF between pages (208.d); the last before
+    // NNNN ends 2CR 8LF.
     std::string out;
-    for (size_t i = 0; i < L.size(); ++i)
-        out += L[i] + (i + 1 < L.size() ? "\r\r\n" : "\r\r\n\n\n\n\n\n\n\n");
-    out += "NNNN";
+    size_t page = 1;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        if (!page_id.empty() && i > first && i < end && (i - first) % kPageLines == 0)
+            out += "\n\n\nPAGE " + std::to_string(++page) + " " + page_id + "\r\r\n";
+        out += lines[i] + (i + 1 < lines.size() ? "\r\r\n" : "\r\r\n\n\n\n\n\n\n\n");
+    }
+    return out + "NNNN";
+}
+
+std::vector<std::vector<std::string>> sections(const std::vector<std::string>& text, const std::string& marking,
+                                               size_t head_lines) {
+    // A page with part of the heading on it is not a page of text (208.e).
+    const size_t capacity = ((head_lines + kPageLines - 1) / kPageLines + kTextPages) * kPageLines - head_lines;
+    if (text.size() <= capacity) return {text};
+    // The label goes after the marking, and after SVC, on the first line.
+    std::string lead = marking;
+    std::vector<std::string> body = text;
+    if (!marking.empty() && !body.empty() && body[0].compare(0, marking.size(), marking) == 0) {
+        std::string rest = body[0].substr(std::min(body[0].size(), marking.size() + 1));
+        if (rest == "SVC") {
+            lead += " SVC";
+            rest.clear();
+        }
+        if (rest.empty()) body.erase(body.begin());
+        else body[0] = rest;
+    }
+    std::vector<std::vector<std::string>> out;
+    const size_t room = capacity - 1;
+    for (size_t at = 0; at < body.size();) {
+        size_t n = std::min(room, body.size() - at);
+        // 208.e.(1): end at the end of a sentence where one is near enough.
+        if (at + n < body.size())
+            for (size_t k = n; k > room / 2; --k) {
+                const std::string& l = body[at + k - 1];
+                if (!l.empty() && (l.back() == '.' || l.back() == '?')) {
+                    n = k;
+                    break;
+                }
+            }
+        out.emplace_back(body.begin() + static_cast<long>(at), body.begin() + static_cast<long>(at + n));
+        at += n;
+    }
+    for (size_t i = 0; i < out.size(); ++i) {
+        std::string label = i + 1 < out.size() ? "SECTION " + std::to_string(i + 1) + " OF " : "FINAL SECTION OF ";
+        label += std::to_string(out.size());
+        out[i].insert(out[i].begin(), lead.empty() ? label : lead + " " + label);
+    }
+    return out;
+}
+
+std::vector<std::string> build_sections(const Message& m, std::string* error, const WriteRules& rules) {
+    Parts first;
+    if (!parts_of(m, rules, first, error)) return {};
+    const Marking* marking = find_marking(m.marking, rules);
+    // Off-line text is paged after it is enciphered (codress.cpp).
+    const bool paged = rules.pages() && !m.off_line;
+    const size_t head_lines = first.head.size() - first.fl5;
+    const std::vector<std::vector<std::string>> texts =
+        paged ? sections(first.text, marking->text, head_lines)
+              : std::vector<std::vector<std::string>>{first.text};
+    std::vector<std::string> out;
+    for (size_t i = 0; i < texts.size(); ++i) {
+        // 208.f: each section its own station serial, the same date-time group
+        // and filing time. 208.g: its own group count.
+        Message s = m;
+        s.station_serial = section_serial(m, i);
+        if (i)
+            s.channel_serial = i <= m.more_channel_serials.size()
+                                   ? m.more_channel_serials[i - 1]
+                                   : (m.channel_serial + static_cast<int>(i) - 1) % 999 + 1;
+        if (i + 1 < texts.size()) s.correction.clear();
+        if (texts.size() > 1 && !m.line10.empty()) {
+            size_t groups = 0;
+            for (size_t k = 1; k < texts[i].size(); ++k) groups += split_ws(texts[i][k]).size();
+            s.line10 = "GR " + std::to_string(groups);
+        }
+        Parts p;
+        if (!parts_of(s, rules, p, error)) return {};
+        std::vector<std::string> L = p.head;
+        L.insert(L.end(), texts[i].begin(), texts[i].end());
+        const size_t end = L.size();
+        L.insert(L.end(), p.tail.begin(), p.tail.end());
+        // 208.c: page, originator, serial, and the marking of plain text.
+        const std::string id = paged && end - p.fl5 > kPageLines
+                                   ? s.originator_ri + " " + s.station_serial + " " + marking->text
+                                   : std::string();
+        out.push_back(joined(L, p.fl5, end, id));
+    }
     if (error) error->clear();
     return out;
+}
+
+std::string build(const Message& m, std::string* error, const WriteRules& rules) {
+    const std::vector<std::string> out = build_sections(m, error, rules);
+    if (out.size() > 1 && error)
+        *error = "the text needs " + std::to_string(out.size()) + " transmission sections (208.e)";
+    return out.size() == 1 ? out[0] : std::string();
+}
+
+void received_lines(const std::string& raw, std::vector<std::string>& L, std::vector<size_t>& gap) {
+    // gap[i] counts the empty lines of text before L[i]. An empty line of text
+    // ends 2CR 1LF like any line; a bare LF of a machine function does not,
+    // unless the whole message is sent with LF alone.
+    L.clear();
+    gap.clear();
+    {
+        std::string cur;
+        const bool crs = raw.find('\r') != std::string::npos;
+        bool cr = false;
+        size_t empty = 0;
+        auto flush = [&] {
+            while (!cur.empty() && cur.back() == ' ') cur.pop_back();
+            if (!cur.empty()) {
+                L.push_back(cur);
+                gap.push_back(empty);
+                empty = 0;
+            } else if (cr || !crs) {
+                ++empty;
+            }
+            cur.clear();
+            cr = false;
+        };
+        for (char c : raw) {
+            if (c == '\n') flush();
+            else if (c == '\r') cr = true;
+            else if (c != '\a') cur += c;
+        }
+        flush();
+    }
 }
 
 bool parse(const std::string& raw, Message& m, std::string* error) {
@@ -369,19 +605,8 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
     m = Message();
     // Lines, with machine functions removed: CRs, BELs, blank lines (the 8 LFs).
     std::vector<std::string> L;
-    {
-        std::string cur;
-        auto flush = [&] {
-            while (!cur.empty() && cur.back() == ' ') cur.pop_back();
-            if (!cur.empty()) L.push_back(cur);
-            cur.clear();
-        };
-        for (char c : raw) {
-            if (c == '\n') flush();
-            else if (c != '\r' && c != '\a') cur += c;
-        }
-        flush();
-    }
+    std::vector<size_t> gap;
+    received_lines(raw, L, gap);
     size_t i = 0;
     auto at = [&](size_t k) -> const std::string& {
         static const std::string empty;
@@ -450,6 +675,19 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
         m.filing_minute = std::stoi(ft.substr(5, 2));
     }
 
+    // Page identification (208.c) is no part of the message.
+    if (rules.pages())
+        for (size_t k = i; k < L.size();) {
+            auto w = split_ws(L[k]);
+            if (w.size() >= 4 && w[0] == "PAGE" && all_digits(w[1]) && w[2] == m.originator_ri &&
+                w[3] == m.station_serial) {
+                L.erase(L.begin() + static_cast<long>(k));
+                gap.erase(gap.begin() + static_cast<long>(k));
+            } else {
+                ++k;
+            }
+        }
+
     // Format line 4 (optional).
     m.security_line = false;
     if (starts_with(at(i), "ZNR ") || starts_with(at(i), "ZNY ")) {
@@ -501,7 +739,11 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
     for (;; ++i) {
         if (i >= L.size()) return fail(error, "format line 13: closing BT missing");
         const std::string& l = at(i);
-        if (l == "BT") break;
+        const std::string empty_lines(rules.text_as_written() ? gap[i] : 0, '\n');
+        if (l == "BT") {
+            text += empty_lines;
+            break;
+        }
         if (first) {
             // The longest marking that starts the line.
             size_t len = 0;
@@ -513,10 +755,10 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
                     m.marking = k.name;
                 }
             }
-            text = !len ? l : l.size() > len ? l.substr(len + 1) : "";
+            text = empty_lines + (!len ? l : l.size() > len ? l.substr(len + 1) : "");
             first = false;
         } else {
-            text += "\n" + l;
+            text += "\n" + empty_lines + l;
         }
     }
     if (first) return fail(error, "format line 12: no text");

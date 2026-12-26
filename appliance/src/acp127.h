@@ -28,6 +28,8 @@ namespace acp127 {
 
 constexpr const char* kEdition = "ACP 127(G), November 1988";
 constexpr size_t kMaxLine = 69;  // 138.f: no line over 69 characters, spaces included
+constexpr size_t kPageLines = 20;  // 208.a: lines to a page, from format line 5
+constexpr size_t kTextPages = 5;   // 208.e: pages of text alone to a transmission
 
 // An address in format lines 6 to 9: a routing indicator and/or a plain
 // language address, written "RI/PLAIN" (215) or either alone.
@@ -93,6 +95,10 @@ struct Message {
     // Off-line encrypted: format lines 1 and 4 carry UU and ZNR UUUUU whatever
     // the marking of the text inside (124.a.(1), 124.b.(1)).
     bool off_line = false;
+    // The numbers of the second and further transmission sections (208.f),
+    // in order. Where one is missing it counts on from the one before.
+    std::vector<std::string> more_serials;
+    std::vector<int> more_channel_serials;
 };
 
 // A marking the builder writes.
@@ -113,9 +119,14 @@ const Marking* find_marking(const std::string& name, const WriteRules& rules);
 // carry, so the reader can name it.
 size_t marking_words(const std::vector<std::string>& words);
 
-// Builds the whole message, start to NNNN. Returns "" and sets *error when a
+// Builds the message as it goes: one string from start to NNNN for each
+// transmission section, one when the text needs no sections (208.e). Empty,
+// with *error set, when a field breaks the format.
+std::vector<std::string> build_sections(const Message& m, std::string* error, const WriteRules& rules);
+
+// Builds a message of one transmission, start to NNNN. Returns "" and sets *error when a
 // field breaks the format (bad character, line over 69 when limit_lines,
-// missing field).
+// missing field), and when the text needs transmission sections.
 std::string build(const Message& m, std::string* error);
 // The same with the given rules in place of the station's.
 std::string build(const Message& m, std::string* error, const WriteRules& rules);
@@ -144,6 +155,13 @@ public:
         (void)line;
         return false;
     }
+    // Whether text goes, and is read, exactly as written: runs of spaces,
+    // empty lines and tables kept. Edition: 201.b, 138.e and 210.a, so it
+    // does. Otherwise runs of spaces become one and empty lines go.
+    virtual bool text_as_written() const { return true; }
+    // Whether a long message goes, and is read, in pages (208.a to 208.d) and
+    // transmission sections (208.e to 208.g).
+    virtual bool pages() const { return true; }
     // marking_words(). The default takes no form outside ACP 127 and its US
     // supplement.
     virtual size_t marking_words(const std::vector<std::string>& words) const;
@@ -156,6 +174,17 @@ class WriteRules : public ReadRules {
 public:
     // The markings build() writes. UNCLAS first.
     virtual const std::vector<Marking>& markings() const;
+    // What closes format line 1 before its end of line, after VZCZC and any
+    // channel letters. Edition: 138.a, five spaces, then the security warning
+    // prosign where one is used.
+    virtual std::string line1_end(const std::string& prosign) const { return "     " + prosign; }
+    // Whether format line 2 may carry a routing indicator twice. Edition:
+    // 204.c, it appears once.
+    virtual bool repeats_routing() const { return false; }
+    // Whether the address component (format lines 6 to 9) may hold plain
+    // language designators together with call signs. Edition: 205.a, it may
+    // not.
+    virtual bool mixes_designators() const { return false; }
     // Whether format line 1 may be a bare VZCZC, with no channel letters.
     // Edition: 202.a, every message has a transmission identification.
     virtual bool bare_heading() const { return false; }
@@ -181,6 +210,32 @@ public:
 bool parse(const std::string& text, Message& out, std::string* error);
 // The same with the given rules in place of the station's (msg_form.h).
 bool parse(const std::string& text, Message& out, std::string* error, const ReadRules& rules);
+
+// One line of text as written, cut at spaces into lines of 69 characters or
+// fewer when limit is set (138.f); only the spaces at a cut are lost. False
+// when a word is too long for any line.
+bool wrap_as_written(const std::string& line, bool limit, std::vector<std::string>& out);
+
+// The empty lines of a received message and the lines that are not: CR, LF and
+// BEL taken off, trailing spaces gone. gap[i] counts the empty lines of text
+// before lines[i].
+void received_lines(const std::string& raw, std::vector<std::string>& lines, std::vector<size_t>& gap);
+
+// The lines of a message joined with their machine functions, NNNN after them
+// (138.b to 138.d). With page_id set, the lines from `first` to `end` go in
+// pages of kPageLines, each further page headed "PAGE n " and page_id
+// (208.a to 208.d).
+std::string joined(const std::vector<std::string>& lines, size_t first, size_t end, const std::string& page_id);
+
+// The text of a message cut into transmission sections (208.e), each with its
+// label (208.e.(2)). `marking` heads each, "" for none. head_lines is the
+// number of lines from format line 5 before the text. One section, unchanged,
+// when the text fits one transmission.
+std::vector<std::vector<std::string>> sections(const std::vector<std::string>& text, const std::string& marking,
+                                               size_t head_lines);
+
+// Reads the words of a date-time group, DDHHMMZ MON [YYYY], from words[i].
+bool parse_dtg(const std::vector<std::string>& words, size_t i, Dtg& d, std::string* error);
 
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);

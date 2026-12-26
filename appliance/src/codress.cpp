@@ -219,9 +219,13 @@ bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std
     }
     if (ngroups == 0) return fail(error, "the cipher gave no groups");
 
+    const msgform::Rules& rules = msgform::rules_for(service);
+    std::vector<std::string> heading;
+    for (size_t i = 0; i < i5; ++i) heading.push_back(L.v[i]);
+    if (!rules.codress_pages(body, heading, L.eol, error)) return false;
+
     std::string o;
     for (size_t i = 0; i < i5; ++i) o += L.v[i] + L.eol;
-    const msgform::Rules& rules = msgform::rules_for(service);
     o += rules.codress_line5(dtg, indicator) + L.eol;
     o += "GR " + std::to_string(ngroups) + L.eol;
     o += "BT" + L.eol;
