@@ -304,6 +304,119 @@ void as_written() {
     golden("acp126.txt", "a table", sent);
 }
 
+std::string lines_of_text(int n) {
+    std::string s = "\n";
+    for (int i = 1; i <= n; ++i) s += (i > 1 ? "\n" : "") + std::string("LINE ") + std::to_string(i) + ".";
+    return s;
+}
+
+int count(const std::string& s, const std::string& part) {
+    int n = 0;
+    for (size_t at = s.find(part); at != std::string::npos; at = s.find(part, at + 1)) ++n;
+    return n;
+}
+
+// 208.a to 208.d: pages of 20 lines from format line 5.
+void long_messages() {
+    using namespace pna;
+    std::string err;
+    acp127::Message m = sample(), r;
+    // Format lines 5 to 7, BT and the marking make 5 lines: 15 more fit.
+    m.text = lines_of_text(15);
+    CHECK(!has(built("pages.txt", "20 lines, one page", m, &r), "PAGE"));
+    CHECK(r.text == m.text);
+    m.text = lines_of_text(16);
+    CHECK(has(built("pages.txt", "21 lines", m, &r),
+              "LINE 15.\r\r\n\n\n\nPAGE 2 UHAAAAA 12 UNCLAS\r\r\nLINE 16.\r\r\nBT\r\r\n"));
+    CHECK(r.text == m.text);
+    m.marking = "SECRET";
+    m.text = lines_of_text(50);
+    const std::string three = built("pages.txt", "three pages, SECRET", m, &r);
+    CHECK(has(three, "PAGE 2 UHAAAAA 12 S E C R E T\r\r\n"));
+    CHECK(has(three, "PAGE 3 UHAAAAA 12 S E C R E T\r\r\n"));
+    CHECK(r.text == m.text && r.marking == "SECRET");
+    // An empty line at the head of a page is kept.
+    m = sample();
+    m.text = lines_of_text(15) + "\n\nAFTER";
+    built("pages.txt", "an empty line at a page break", m, &r);
+    CHECK(r.text == m.text);
+
+    // 208.e to 208.g: five pages of text to a transmission; each section its
+    // own serial and group count, the same date-time group.
+    m = sample();
+    m.text = lines_of_text(114);
+    CHECK(count(built("pages.txt", "six pages", m, &r), "PAGE ") == 5);
+    CHECK(r.text == m.text);
+    m.text = lines_of_text(260);
+    m.line10 = "GR 520";
+    CHECK(acp127::build(m, &err).empty() && has(err, "3 transmission sections"));
+    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::built_in_rules());
+    CHECK(parts.size() == 3);
+    std::string all;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        golden("sections.txt", "section " + std::to_string(i + 1), parts[i]);
+        CHECK(acp127::parse(parts[i], r, &err));
+        CHECK(r.station_serial == std::to_string(12 + i) && r.channel_serial == static_cast<int>(7 + i));
+        CHECK(r.dtg == m.dtg && r.filing_minute == 9);
+        CHECK(count(parts[i], "PAGE ") <= 5);
+        const std::string label = i < 2 ? "SECTION " + std::to_string(i + 1) + " OF 3\n" : "FINAL SECTION OF 3\n";
+        CHECK(r.text.compare(0, label.size(), label) == 0);
+        std::string body = r.text.substr(label.size());
+        all += "\n" + body;
+        CHECK(r.line10 == "GR " + std::to_string(2 * (count(body, "\n") + 1)));
+    }
+    CHECK(all == m.text);
+
+    // Codress: pages after encipherment, with no marking.
+    m = sample();
+    m.off_line = true;
+    m.text = lines_of_text(150);
+    const std::string clear = acp127::build(m, &err);
+    CHECK(!clear.empty() && !has(clear, "PAGE"));
+    std::string cod, back;
+    const std::string key = crypto::random_bytes(32);
+    CHECK(codress::encipher(clear, "QXR01", key, cod, &err));
+    CHECK(has(cod, "\r\r\n\n\n\nPAGE 2 UHAAAAA 12\r\r\n"));
+    // The default format line 5 carries no key indicator and decipher() needs
+    // one, so it is put there by hand; the page lines are passed over.
+    const size_t gr = cod.find("\r\r\nGR ");
+    CHECK(gr != std::string::npos);
+    cod.insert(gr, " QXR01");
+    CHECK(codress::decipher(cod, key, back, &err));
+    CHECK(back == clear);
+    // More than five pages of cipher text: not sent as one transmission.
+    m.text = lines_of_text(900);
+    CHECK(!codress::encipher(acp127::build(m, &err), "QXR01", key, cod, &err) && has(err, "208.e"));
+
+    // ACP 126(C) 409 and 410.
+    acp126::Message a;
+    a.calls = {"UHBBBBB"};
+    a.station = "UHAAAAA";
+    a.serial = 6;
+    a.text = lines_of_text(30).substr(1);
+    acp126::Message got;
+    const std::string two = acp126::build(a, &err);
+    CHECK(has(two, "PAGE 2 UHAAAAA NR 006 UNCLAS\r\r\n"));
+    golden("acp126.txt", "two pages", two);
+    CHECK(acp126::parse(two, got, &err) && got.text == a.text && got.serial == 6 && got.station == "UHAAAAA");
+    a.procedure = acp126::Message::Procedure::Plaindress;
+    a.prec = 'P';
+    a.dtg = sample().dtg;
+    a.from = {"", "TEST ONE"};
+    a.to = {acp127::Address{"", "TEST TWO"}, acp127::Address{"UHCCCCC", ""}};
+    a.text = lines_of_text(250).substr(1);
+    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::built_in_rules());
+    CHECK(secs.size() == 3);
+    all.clear();
+    for (size_t i = 0; i < secs.size(); ++i) {
+        golden("acp126.txt", "section " + std::to_string(i + 1), secs[i]);
+        CHECK(acp126::parse(secs[i], got, &err));
+        CHECK(got.serial == static_cast<int>(6 + i) && got.from == a.from && got.to == a.to && got.prec == 'P');
+        all += (i ? "\n" : "") + got.text.substr(got.text.find('\n') + 1);
+    }
+    CHECK(all == a.text);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -339,6 +452,7 @@ int main(int argc, char** argv) {
     routing_once();
     designators();
     as_written();
+    long_messages();
     compare_golden(record);
 
     return check::report("test_form_rules");

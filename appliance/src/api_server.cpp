@@ -563,6 +563,10 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
         s.station_serial = n;
         s.nr = n;
     }
+    for (int i = 1; i < r.channel_numbers; ++i)
+        s.more_channel.push_back(static_cast<int>(core.next_counter(r.channel_counter, 999)));
+    for (int i = 1; !r.serial_counter.empty() && i < r.serial_numbers; ++i)
+        s.more_serial.push_back(static_cast<int>(core.next_counter(r.serial_counter, r.serial_wrap)));
     r = compose::check(d, ctx, s);
     if (!r.ready) return error_reply("the message changed while it was being sent; check it again");
     // Signed by this station (station.h) unless the operator says not to.
@@ -575,7 +579,11 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     const std::string mismatch = would_sign ? keypair_mismatch(core, msg_service) : std::string();
     const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": sent unsigned";
     const bool signed_msg = would_sign && mismatch.empty();
-    if (signed_msg) r.message = station::sign(r.message, *core.identity());
+    // A long message's transmission sections go one after another, each signed.
+    std::vector<std::string> parts = r.sections.empty() ? std::vector<std::string>{r.message} : r.sections;
+    if (signed_msg)
+        for (std::string& p : parts) p = station::sign(p, *core.identity());
+    r.message = parts[0];
     // One copy for each station: a collective from the station book fans out.
     std::string err;
     std::vector<std::string> ids, refused;
@@ -587,7 +595,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
         if (!kr->send_key(r.codress_key, codress_key, &err)) return error_reply(err);
     }
     std::string sent_text = r.message;
-    for (auto& t : r.to_targets) {
+    for (auto& t : r.to_targets)
+    for (const std::string& part : parts) {
         std::string e, id;
         if (!codress_key.empty()) {
             // ---- CIPHER HAND-OFF (send) ------------------------------------
@@ -599,7 +608,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             // fills the slot; docs/cp-link.md, "The cipher hand-off".
             // ------------------------------------------------------------------
             std::string out;
-            if (!codress::encipher(*core.cipher(), r.message, r.codress_key, codress_key, out, &e,
+            if (!codress::encipher(*core.cipher(), part, r.codress_key, codress_key, out, &e,
                                    core.services() ? core.services()->find(msg_service) : nullptr)) {
                 refused.push_back(t + ": " + e);
                 err = e;
@@ -609,7 +618,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             SendOpts opts = SendOpts::in(service, radio_channel, r.procedure);
             opts.payload_mode = payload_mode;
             opts.transport = transport;
-            id = core.submit_codress(t, r.prec, out, r.message, r.codress_key, &e,
+            id = core.submit_codress(t, r.prec, out, part, r.codress_key, &e,
                                      opts);
         } else {
             SendOpts o = SendOpts::in(service, radio_channel, r.procedure);
@@ -617,7 +626,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             o.payload_mode = payload_mode;
             o.transport = transport;
             if (r.procedure == "PLAIN") o.link = "plain";
-            id = core.submit(t, r.prec, r.message, &e, o);
+            id = core.submit(t, r.prec, part, &e, o);
         }
         if (!id.empty()) {
             ids.push_back(id);

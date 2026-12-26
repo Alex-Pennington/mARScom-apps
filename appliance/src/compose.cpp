@@ -1586,6 +1586,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     // Build.
     std::tm u = utc(ctx);
     std::string msg;
+    std::vector<std::string> parts;  // the transmissions of an ACP 126 or 127 form
     switch (pi->env) {
         case Env::Codress:
             r.codress_key = val["key"];
@@ -1614,7 +1615,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.limit_lines = limit;
             m.marking = val["class"];
             m.off_line = pi->env == Env::Codress;
-            msg = acp127::build(m, &err, rules);
+            for (int n : serials.more_serial) m.more_serials.push_back(std::to_string(n));
+            m.more_channel_serials = serials.more_channel;
+            parts = acp127::build_sections(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp127.station." + m.originator_ri;
             r.serial_wrap = 9999;
@@ -1643,7 +1646,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.text = join(b.lines, "\n");
             m.limit_lines = limit;
             m.marking = val["class"];
-            msg = acp126::build(m, &err, rules);
+            m.more_serials = serials.more_serial;
+            m.more_channel_serials = serials.more_channel;
+            parts = acp126::build_sections(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp126.nr." + m.station;
             r.serial_wrap = 999;
@@ -1669,8 +1674,18 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             break;
         }
     }
+    if (!parts.empty()) msg = parts[0];
     // Every message but a chat line and PLAIN is sealed by the service's rules.
     if (!msg.empty() && pi->env != Env::Chat && pi->env != Env::Plain) msg = rules.seal(msg);
+    if (parts.size() > 1) {
+        for (const std::string& p : parts) r.sections.push_back(rules.seal(p));
+        r.serial_numbers = static_cast<int>(parts.size());
+        if (!r.channel_counter.empty()) r.channel_numbers = r.serial_numbers;
+        c.add("", "tip",
+              "The text is long: it goes as " + std::to_string(parts.size()) +
+                  " transmission sections, each with its own serial number.",
+              "Nothing to do.");
+    }
     if (msg.empty()) {
         c.add("", "error", plain_error(err), "Check the fields marked above" + rules.build_hint() + ".");
         r.issues = c.issues;

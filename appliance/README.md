@@ -357,8 +357,8 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 205.a: plain language addresses are not used with call signs in one address component | Default rules: a message that mixes them in format lines 6 to 9 is refused. A call sign is one group of letters and digits. MARS rules: not checked | neither | repaired; MARS rules keep it, to be decided |
 | 201.b, 138.e, 210.a: text exactly as written, tables kept | Default rules: as written, with runs of spaces, empty lines and tables; only a line over 69 characters is cut, at a space. MARS rules: in ACP127 plaindress and CODRESS runs of spaces become one and empty lines go. A broken 16L line loses its extra spaces | neither | repaired; MARS rules keep it, to be decided |
 | 134.b, 140: only the listed characters | 16L: characters are not checked, and lower case goes as typed | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | No pages | neither (MSC samples have pages) | fault: to be repaired to the paragraph |
-| 208.e to 208.g: more than five pages are sent as transmission sections | No sections | neither | fault: to be repaired to the paragraph |
+| 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | Default rules: pages of 20 lines from format line 5, each further page headed with page number, originator, station serial and marking; CODRESS is paged after encipherment, without the marking. The default reader takes the page lines off. MARS rules: no pages | neither (MSC samples have pages) | repaired; MARS rules keep it, to be decided |
+| 208.e to 208.g: more than five pages are sent as transmission sections | Default rules: more than five pages of text go as transmission sections, `SECTION 1 OF n` to `FINAL SECTION OF n`, each with its own station serial and group count. `send_acp127` and `send_acp126` refuse such a text, and CODRESS refuses more than five pages of cipher text. MARS rules: no sections | neither | repaired except CODRESS; MARS rules keep it, to be decided |
 | 405.a, 405.c: a service message is abbreviated plaindress with its security warning | The `SVC` template is offered in 16L forms only, with no line 4 and no line 1 prosign | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 134.b, 140: `#` is not an authorized character | The `SVC` template and the repeat request name a message as `#147` in the text | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 
@@ -428,7 +428,7 @@ these in every service today.
 | 202.x(2): in a multiple call, one serial number for each called station | One `NR` for all of them | neither | fault: to be repaired to the paragraph |
 | 401.a: the text goes as written | Default rules: as written; a line is cut only where the 69-character limit is on. MARS rules: runs of spaces become one and empty lines go | neither | repaired; MARS rules keep it, to be decided |
 | 104.f, 403.a: no line over 69 characters unless separate instructions allow it | `compose_send` sends long lines as written unless `wrap` is `Y` (default `N`) | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 409: more than 20 lines of heading and text are sent in pages | No pages | neither | fault: to be repaired to the paragraph |
+| 409: more than 20 lines of heading and text are sent in pages | Default rules: pages, and transmission sections past five pages of text (410). MARS rules: neither | neither | repaired; MARS rules keep it, to be decided |
 | 112 (lines 6 and 7): no `RI/PLAIN` address form is shown | An address with both is sent as `RI/PLAIN` | MARS samples (43) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 
 The publication does not set a width or a top value for the serial number.

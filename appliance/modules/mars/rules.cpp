@@ -61,6 +61,10 @@ bool Rules::routing_indicator(const std::string& s) const {
 // sent its plaindress and CODRESS; no MARS source shows either way.
 bool Rules::text_as_written() const { return false; }
 
+// No pages and no transmission sections: MSC samples have pages, but this
+// project has sent none.
+bool Rules::pages() const { return false; }
+
 // "DE RI #0134 0330009": the serial as four digits after '#' and the time
 // filed as Julian day, hour and minute.
 Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, acp127::Message& m,

@@ -56,6 +56,10 @@ struct Message {
     std::string marking = "UNCLAS";   // an acp127::markings() name
     std::string text;                 // '\n' starts a new line
     bool limit_lines = true;          // wrap at 69 and refuse longer lines (see acp127.h)
+    // The numbers after the first NR: of the further transmission sections
+    // (410.d). Where one is missing it counts on from the one before.
+    std::vector<int> more_serials;
+    std::vector<int> more_channel_serials;
 };
 
 // The points where a service's rules may depart from the publication on
@@ -80,7 +84,16 @@ public:
     virtual bool joins_address() const { return false; }
 };
 
-// Builds the whole message, VZCZC to NNNN. Returns "" and sets *error when a
+// Builds the message as it goes: one string for each transmission section
+// (410), one when the text needs none. Empty with *error when a field breaks
+// the form.
+std::vector<std::string> build_sections(const Message& m, std::string* error, const WriteRules& rules);
+
+// Reads a message as build_sections() writes it under the publication's own
+// rules, pages (409) included; text keeps the marking line's section label.
+bool parse(const std::string& raw, Message& out, std::string* error);
+
+// Builds a message of one transmission, whole. Returns "" and sets *error when a
 // field breaks the form, including FM, TO or a DTG asked of SIMPLE, or any
 // of them missing from PLAINDRESS. The station's rules write it (msg_form.h).
 std::string build(const Message& m, std::string* error);

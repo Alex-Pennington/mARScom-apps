@@ -4,6 +4,7 @@
 #include "msg_form.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <sstream>
 
 namespace pna {
@@ -36,10 +37,17 @@ bool check_address(const acp127::Address& a, const std::string& what, const Writ
 
 std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
 
-std::string build(const Message& m, std::string* error, const WriteRules& rules) {
+namespace {
+
+struct Parts {
+    std::vector<std::string> head, text, tail;
+    size_t counted = 0;  // where the lines counted into pages start (409.b)
+};
+
+bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string* error) {
     auto bad = [&](const std::string& why) {
         if (error) *error = why;
-        return std::string();
+        return false;
     };
     std::vector<std::string> L;
     char b[64];
@@ -58,6 +66,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     if (m.serial < 1 || m.serial > 999) return bad("call-up: NR must be 1 to 999");
     std::snprintf(b, sizeof b, "DE %s NR %03d", m.station.c_str(), m.serial);
     L.push_back(call + b);
+    out.counted = L.size();
 
     bool plain = m.procedure == Message::Procedure::Plaindress;
     bool has_fm = !m.from.ri.empty() || !m.from.plain.empty();
@@ -88,6 +97,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     L.push_back("BT");
     const acp127::Marking* marking = acp127::find_marking(m.marking, rules);
     if (!marking) return bad("unknown marking '" + m.marking + "'");
+    const size_t text_head = L.size();
     if (m.unclas_line || !rules.may_omit_marking()) L.push_back(marking->text);
     size_t text_start = L.size();
     std::istringstream paras(m.text);
@@ -119,15 +129,146 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         if (!line.empty()) L.push_back(line);
     }
     if (L.size() == text_start || (rules.text_as_written() && !words_seen)) return bad("text: no text");
-    L.push_back("BT");
+    out.head.assign(L.begin(), L.begin() + static_cast<long>(text_head));
+    out.text.assign(L.begin() + static_cast<long>(text_head), L.end());
+    out.tail = {"BT"};
     for (auto& l : L)
         if (m.limit_lines && l.size() > acp127::kMaxLine) return bad("line over 69 characters: " + l.substr(0, 20) + "...");
+    return true;
+}
 
-    std::string out;
-    for (size_t i = 0; i < L.size(); ++i) out += L[i] + (i + 1 < L.size() ? "\r\r\n" : "\r\r\n\n\n\n\n\n\n\n");
-    out += "NNNN";
+}  // namespace
+
+std::vector<std::string> build_sections(const Message& m, std::string* error, const WriteRules& rules) {
+    Parts first;
+    if (!parts_of(m, rules, first, error)) return {};
+    const acp127::Marking* marking = acp127::find_marking(m.marking, rules);
+    const bool paged = rules.pages();
+    const bool marked = m.unclas_line || !rules.may_omit_marking();
+    const std::vector<std::vector<std::string>> texts =
+        paged ? acp127::sections(first.text, marked ? marking->text : "", first.head.size() - first.counted)
+              : std::vector<std::vector<std::string>>{first.text};
+    std::vector<std::string> out;
+    for (size_t i = 0; i < texts.size(); ++i) {
+        // 410.d.(2): the same heading with a serial of its own.
+        Message s = m;
+        if (i) {
+            s.serial = i <= m.more_serials.size() ? m.more_serials[i - 1]
+                                                  : (m.serial + static_cast<int>(i) - 1) % 999 + 1;
+            s.channel_serial = i <= m.more_channel_serials.size()
+                                   ? m.more_channel_serials[i - 1]
+                                   : (m.channel_serial + static_cast<int>(i) - 1) % 999 + 1;
+        }
+        Parts p;
+        if (!parts_of(s, rules, p, error)) return {};
+        std::vector<std::string> L = p.head;
+        L.insert(L.end(), texts[i].begin(), texts[i].end());
+        const size_t end = L.size();
+        L.insert(L.end(), p.tail.begin(), p.tail.end());
+        // 409.e: page, originating station and serial, and the marking.
+        std::string id;
+        if (paged && end - p.counted > acp127::kPageLines) {
+            char nr[16];
+            std::snprintf(nr, sizeof nr, "%03d", s.serial);
+            id = s.station + " NR " + nr + (marked ? std::string(" ") + marking->text : std::string());
+        }
+        out.push_back(acp127::joined(L, p.counted, end, id));
+    }
     if (error) error->clear();
     return out;
+}
+
+std::string build(const Message& m, std::string* error, const WriteRules& rules) {
+    const std::vector<std::string> out = build_sections(m, error, rules);
+    if (out.size() > 1 && error)
+        *error = "the text needs " + std::to_string(out.size()) + " transmission sections (410.a)";
+    return out.size() == 1 ? out[0] : std::string();
+}
+
+bool parse(const std::string& raw, Message& m, std::string* error) {
+    auto bad = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    m = Message();
+    std::vector<std::string> L;
+    std::vector<size_t> gap;
+    acp127::received_lines(raw, L, gap);
+    auto words = [](const std::string& s) {
+        std::istringstream in(s);
+        std::vector<std::string> w;
+        for (std::string x; in >> x;) w.push_back(x);
+        return w;
+    };
+    auto digits = [](const std::string& s) { return !s.empty() && s.find_first_not_of("0123456789") == std::string::npos; };
+    size_t i = 0;
+    if (i < L.size() && L[i].compare(0, 5, "VZCZC") == 0) ++i;
+    if (i >= L.size()) return bad("call-up: nothing to read");
+    const auto call = words(L[i++]);
+    size_t de = 0;
+    while (de < call.size() && call[de] != "DE") ++de;
+    if (de == 0 || de + 3 >= call.size() || call[de + 2] != "NR" || !digits(call[de + 3]))
+        return bad("call-up: stations, DE, the calling station and NR");
+    m.calls.assign(call.begin(), call.begin() + static_cast<long>(de));
+    m.station = call[de + 1];
+    m.serial = std::atoi(call[de + 3].c_str());
+
+    const auto dtg = i < L.size() ? words(L[i]) : std::vector<std::string>();
+    if (!dtg.empty() && dtg[0].size() == 1 && acp127::prec_name(dtg[0][0])[0]) {
+        m.procedure = Message::Procedure::Plaindress;
+        m.prec = dtg[0][0];
+        if (!acp127::parse_dtg(dtg, 1, m.dtg, error)) return false;
+        ++i;
+        auto address = [](const std::string& s) {
+            return msgform::rules_for(nullptr).routing_indicator(s) ? acp127::Address{s, ""} : acp127::Address{"", s};
+        };
+        if (i >= L.size() || L[i].compare(0, 3, "FM ") != 0) return bad("FM missing");
+        m.from = address(L[i++].substr(3));
+        if (i >= L.size() || L[i].compare(0, 3, "TO ") != 0) return bad("TO missing");
+        m.to.push_back(address(L[i++].substr(3)));
+        while (i < L.size() && L[i] != "BT") m.to.push_back(address(L[i++]));
+    }
+    if (i >= L.size() || L[i] != "BT") return bad("BT missing");
+    ++i;
+    char nr[32];
+    std::snprintf(nr, sizeof nr, "%03d", m.serial);
+    bool first = true, ended = false;
+    std::string text;
+    size_t lines = 0;
+    for (; i < L.size() && !ended; ++i) {
+        const auto w = words(L[i]);
+        if (w.size() >= 5 && w[0] == "PAGE" && digits(w[1]) && w[2] == m.station && w[3] == "NR" && w[4] == nr) continue;
+        for (size_t k = 0; k < gap[i]; ++k) text += lines++ ? "\n" : "";
+        if (L[i] == "BT") {
+            ended = true;
+            continue;
+        }
+        if (first) {
+            // The marking's line, with any section label, is not text.
+            first = false;
+            size_t len = 0;
+            for (const acp127::Marking& k : acp127::markings()) {
+                const std::string t = k.text;
+                if (t.size() > len && (L[i] == t || L[i].compare(0, t.size() + 1, t + " ") == 0)) {
+                    len = t.size();
+                    m.marking = k.name;
+                }
+            }
+            if (len) {
+                if (L[i].size() > len) {
+                    text = L[i].substr(len + 1);
+                    ++lines;
+                }
+                continue;
+            }
+        }
+        if (lines++) text += "\n";
+        text += L[i];
+    }
+    if (!ended) return bad("closing BT missing");
+    m.text = text;
+    if (error) error->clear();
+    return true;
 }
 
 const char* procedure_name(Message::Procedure p) {
