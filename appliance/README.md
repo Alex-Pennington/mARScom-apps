@@ -313,8 +313,15 @@ Alex ruled on 2026-12-26 that the distributed program and its own PN cipher
 module follow the ACP standards as written, and that the MSC and MARS
 deviations go into the module of the MARS service. The MARS rules for reading
 and writing are in `modules/mars/`, behind the interface in `src/msg_form.h`.
-**They serve every service: today the program sends every difference below,
-and every difference in the ACP 126 table, in every service.** Still in `src/`:
+**A service has the rules its table names (`messages.module`): `mars`,
+`amateur`, or `acp` for ACP as written.** A table without the key takes the
+module that claims its service name (`mars`, `shares`, `cfars`, `afmars`,
+`amars`, `ars` take `mars`; `amateur` takes `amateur`), and any other name
+takes ACP. `amateur` sends today the same as `mars`. A table that names a
+module the program lacks composes and builds nothing. The store keeps the
+module of each message, and a stored message is read by it. A caller with no
+service takes `mars`. The modules are compiled in; none is loaded from a file
+yet. Still in `src/`:
 the texts of the templates the traffic samples show, the `[SIG:]` line, and
 parts of the ACP 127 reader.
 
