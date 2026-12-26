@@ -3149,11 +3149,22 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
             // from all of them.
             received::Message one, whole;
             if (!received::parse(m->body, one, nullptr) || !one.sections) return error_reply(err);
-            std::vector<received::Message> parts{one};
+            // Two long messages can share a heading and date-time group, so of
+            // each section take the one whose serial is nearest its place.
+            auto serial = [](const received::Message& x) { return std::atoi(x.serial.c_str()); };
+            std::map<int, received::Message> nearest{{one.section, one}};
             for (auto& other : core.list(10000)) {
                 received::Message o;
-                if (received::parse(other.body, o, nullptr) && received::same_message(one, o)) parts.push_back(o);
+                if (!received::parse(other.body, o, nullptr) || !received::same_message(one, o) ||
+                    o.section == one.section)
+                    continue;
+                const int place = serial(one) + o.section - one.section;
+                auto at = nearest.find(o.section);
+                if (at == nearest.end()) nearest.emplace(o.section, o);
+                else if (std::abs(serial(o) - place) < std::abs(serial(at->second) - place)) at->second = o;
             }
+            std::vector<received::Message> parts;
+            for (auto& kv : nearest) parts.push_back(kv.second);
             std::string why;
             if (!received::join(parts, whole, &why)) return error_reply(why);
             if (!filemsg::find(received::text_of(whole), &present, f, &err)) return error_reply(err);

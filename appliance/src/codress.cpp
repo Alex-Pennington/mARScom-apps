@@ -280,8 +280,9 @@ bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, 
     if (!slot.usable()) return fail(error, slot.why_unusable());
     if (!is_indicator(indicator)) return fail(error, "bad key indicator");
     const msgform::Rules& rules = msgform::rules_for(service);
-    Plain p;
-    if (!plain_of(how.sign ? how.sign(plaindress) : plaindress, p, error)) return false;
+    Plain p, whole;
+    if (!plain_of(plaindress, p, error)) return false;
+    if (!plain_of(how.sign ? how.sign(plaindress) : plaindress, whole, error)) return false;
     const std::string& eol = p.L.eol;
     const std::vector<std::string> heading(p.L.v.begin(), p.L.v.begin() + static_cast<long>(p.i5));
 
@@ -291,7 +292,7 @@ bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, 
     };
     // The lines of each part: all of them in one, then cut where the whole
     // does not fit a transmission.
-    std::vector<std::vector<std::string>> chunks{p.lines};
+    std::vector<std::vector<std::string>> chunks{whole.lines};
     std::vector<Part> parts;
     for (size_t n = 1;;) {
         parts.clear();

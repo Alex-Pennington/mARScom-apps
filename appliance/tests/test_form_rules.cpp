@@ -6,6 +6,15 @@
 #include "../src/acp126.h"
 #include "../src/acp127.h"
 #include "../src/acp201.h"
+#include "../src/api_server.h"
+#include "../src/core.h"
+#include "../src/filemsg.h"
+#include "../src/json.h"
+#include "../src/keys.h"
+#include "../src/loopback_modem.h"
+#include "../src/ops.h"
+#include "../src/station.h"
+#include "services_fixture.h"
 #include "../src/cipher_slot.h"
 #include "../src/codress.h"
 #include "../src/compose.h"
@@ -20,6 +29,8 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <set>
+#include <unistd.h>
 #include <string>
 #include <vector>
 
@@ -565,6 +576,195 @@ void codress_messages() {
     CHECK(codress::decipher(one, key, back, &err) && back == acp127::build(sample(), &err));
 }
 
+// The send calls of the API under these rules, with more than one
+// transmission section and more than one NR.
+using Fields = std::vector<std::pair<std::string, std::string>>;
+
+pna::JsonValue call(pna::Core& core, const Fields& fields) {
+    pna::JsonWriter w;
+    w.begin_object();
+    for (auto& kv : fields) w.field(kv.first.c_str(), kv.second);
+    w.end_object();
+    pna::JsonValue v;
+    const std::string reply = pna::ApiServer::handle(core, w.str());
+    pna::parse_json(reply, v);
+    const pna::JsonValue* ok = v.get("ok");
+    if (!ok || !ok->b) std::cout << fields[0].second << ": " << reply.substr(0, 600) << "\n";
+    CHECK(ok && ok->b);
+    return v;
+}
+
+std::string text_field(const pna::JsonValue& v, const char* k) {
+    const pna::JsonValue* x = v.get(k);
+    return x ? x->s : std::string();
+}
+
+// The bodies of the messages a send queued.
+std::vector<std::string> queued(pna::Core& core, const pna::JsonValue& v) {
+    std::vector<std::string> out;
+    const pna::JsonValue* ids = v.get("ids");
+    CHECK(ids && ids->arr.size() > 1);
+    if (!ids) return out;
+    for (auto& id : ids->arr) {
+        auto m = core.get(id.s);
+        CHECK(m);
+        if (m) out.push_back(m->body);
+    }
+    return out;
+}
+
+// The sections read back, their serials all different, joined.
+std::string joined_sections(const std::vector<std::string>& bodies) {
+    using namespace pna;
+    std::vector<received::Message> parts;
+    std::set<std::string> serials;
+    std::string err;
+    for (auto it = bodies.rbegin(); it != bodies.rend(); ++it) {
+        received::Message m;
+        CHECK(received::parse(*it, m, &err));
+        serials.insert(m.serial);
+        parts.push_back(m);
+    }
+    CHECK(serials.size() == bodies.size());
+    received::Message whole;
+    const bool ok = received::join(parts, whole, &err);
+    if (!ok) std::cout << "join: " << err << "\n";
+    CHECK(ok);
+    return received::text_of(whole);
+}
+
+// The fixture's table with encryption, less the forms only a module makes.
+std::shared_ptr<const pna::Services> acp_services() {
+    std::ifstream in(test_services_source_dir() + "/mars.json");
+    std::string table(std::istreambuf_iterator<char>(in), {});
+    for (size_t at; (at = table.find("\"16L_")) != std::string::npos;)
+        table.erase(at, table.find('"', table.find(',', at)) - at);
+    auto s = pna::Services::from_texts({{"mars", table}}, nullptr);
+    CHECK(s && s->find("mars"));
+    return s;
+}
+
+void send_paths() {
+    using namespace pna;
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("pna_form_rules_" + std::to_string(::getpid()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    {
+        Core core(on_mars_link(CoreConfig{"UHAAAAA", (dir / "a.db").string(), 3, 1, true}),
+                  std::make_unique<LoopbackModem>(0));
+        core.set_services(acp_services());
+        core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
+        std::string err;
+        auto me = std::make_shared<station::Identity>();  // so that compose_send signs
+        CHECK(station::make_identity("UHAAAAA", 1795348800, *me, &err));
+        core.set_identity(me, (dir / "a.identity").string());
+        const std::string text = lines_of_text(260).substr(1);
+
+        // send_acp127.
+        const Fields head = {{"service", "mars"}, {"to_station", "UHBBBBB"}, {"channel", "ABC"},    {"routing", "UHBBBBB"},
+                             {"originator_ri", "UHAAAAA"}, {"from", "TEST ONE"}, {"to", "UHBBBBB/TEST TWO"}};
+        auto with = [&](const std::string& cmd, const Fields& more) {
+            Fields f{{"cmd", cmd}};
+            f.insert(f.end(), head.begin(), head.end());
+            f.insert(f.end(), more.begin(), more.end());
+            return f;
+        };
+        JsonValue v = call(core, with("send_acp127", {{"text", text}}));
+        std::vector<std::string> sent = queued(core, v);
+        CHECK(sent.size() == 3 && joined_sections(sent) == text);
+        CHECK(!call(core, with("send_acp127", {{"text", "SHORT"}})).get("ids"));
+
+        // A file in sections, and read back from one of them.
+        std::string data;
+        for (int i = 0; i < 12000; ++i) data += static_cast<char>(i * 7);
+        v = call(core, with("send_file", {{"file_name", "TEST.BIN"}, {"file_b64", filemsg::base64(data)}}));
+        CHECK(queued(core, v).size() > 1);
+        const pna::JsonValue* ids = v.get("ids");
+        if (ids && !ids->arr.empty())
+            CHECK(text_field(call(core, {{"cmd", "get_file"}, {"id", ids->arr.back().s}}), "file_b64") ==
+                  filemsg::base64(data));
+
+        // send_acp126: two called stations, so two NR to each section.
+        v = call(core, {{"cmd", "send_acp126"}, {"service", "mars"}, {"to_station", "UHBBBBB"}, {"calls", "UHBBBBB UHCCCCC"},
+                        {"station", "UHAAAAA"}, {"text", text}});
+        sent = queued(core, v);
+        CHECK(sent.size() == 3 && joined_sections(sent) == text);
+        std::set<int> numbers;
+        for (const std::string& s : sent) {
+            acp126::Message got;
+            CHECK(acp126::parse(s, got, &err) && got.more_serials.size() == 1);
+            numbers.insert(got.serial);
+            if (!got.more_serials.empty()) numbers.insert(got.more_serials[0]);
+        }
+        CHECK(numbers.size() == 6);
+
+        // compose_send: ACP 127 plaindress, ACP 126, and codress.
+        Fields draft = {{"cmd", "compose_send"},   {"template", "GENADMIN_SIMPLE"}, {"procedure", "ACP127_PLAINDRESS"},
+                        {"service", "mars"},
+                        {"to_station", "UHBBBBB"}, {"channel", "ABC"},              {"routing", "UHBBBBB"},
+                        {"originator", "UHAAAAA"}, {"from", "UHAAAAA/TEST ONE"},    {"to", "UHBBBBB/TEST TWO"},
+                        {"msgid_from", "TEST ONE"}, {"subj", "TEST"},               {"remarks", text}};
+        sent = queued(core, call(core, draft));
+        CHECK(sent.size() == 3 && has(joined_sections(sent), "LINE 260."));
+        sent = queued(core, call(core, {{"cmd", "compose_send"}, {"service", "mars"},
+                                        {"template", "GENADMIN_SIMPLE"}, {"procedure", "ACP126_SIMPLE"}, {"to_station", "UHBBBBB"},
+                                        {"calls", "UHBBBBB UHCCCCC"}, {"station", "UHAAAAA"}, {"msgid_from", "TEST ONE"},
+                                        {"subj", "TEST"}, {"remarks", text}}));
+        CHECK(sent.size() == 3 && has(joined_sections(sent), "LINE 260."));
+
+        auto ring = std::make_shared<keys::Keyring>((dir / "a.keys").string());
+        CHECK(ring->load(&err));
+        core.set_keyring(ring);
+        const int64_t now = static_cast<int64_t>(std::time(nullptr));
+        keys::Tape tape;
+        CHECK(keys::make_tape("TEST NET", now - now % 3600 - 86400, 3, 24, now, tape, &err));
+        call(core, {{"cmd", "key_import"}, {"text", keys::format_tape(tape)}});
+        CHECK(!ring->for_sending().empty());
+        if (!ring->for_sending().empty()) {
+            const std::string indicator = ring->for_sending()[0].indicator;
+            // Free text is the template codress takes.
+            draft[1].second = "FREE_FORM";
+            draft[2].second = "ACP127_CODRESS";
+            draft.back() = {"text", lines_of_text(2000).substr(1)};
+            draft.push_back({"key", indicator});
+            v = call(core, draft);
+            sent = queued(core, v);
+            CHECK(sent.size() > 1);
+            std::string key, plain;
+            CHECK(ring->receive_key(indicator, key));
+            CHECK(codress::decipher_sections(*cipher::Slot::builtin(), sent, key, plain, &err));
+            CHECK(has(plain, "LINE 1.") && has(plain, "LINE 2000."));
+            for (const std::string& s : sent) {
+                std::string part;
+                CHECK(codress::decipher(s, key, part, &err));
+                const auto sig =
+                    station::check_signature(part, [&](const std::string& c) { return core.card_for(c); });
+                CHECK(sig.state == "good");
+            }
+        }
+
+        // net_callup: a long call-up to two stations.
+        call(core, {{"cmd", "book_put"}, {"name", "STA-B"}, {"kind", "station"}, {"call", "UHBBBBB"}, {"service", "mars"}});
+        call(core, {{"cmd", "book_put"}, {"name", "STA-C"}, {"kind", "station"}, {"call", "UHCCCCC"}, {"service", "mars"}});
+        call(core, {{"cmd", "net_open"}, {"name", "TEST NET"}, {"roster", "UHBBBBB,UHCCCCC"}});
+        std::string words;
+        for (int i = 0; i < 1500; ++i) words += "WORD" + std::to_string(i) + " ";
+        v = call(core, {{"cmd", "net_callup"}, {"service", "mars"}, {"text", words}});
+        sent = queued(core, v);
+        CHECK(sent.size() == 2 && has(joined_sections(sent), "WORD1499"));
+        numbers.clear();
+        for (const std::string& s : sent) {
+            acp126::Message got;
+            CHECK(acp126::parse(s, got, &err) && got.calls.size() == 2 && got.more_serials.size() == 1);
+            numbers.insert(got.serial);
+            if (!got.more_serials.empty()) numbers.insert(got.more_serials[0]);
+        }
+        CHECK(numbers.size() == 4);
+    }
+    fs::remove_all(dir);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -600,6 +800,7 @@ int main(int argc, char** argv) {
     multiple_call();
     reading();
     codress_messages();
+    send_paths();
     compare_golden(record);
 
     return check::report("test_form_rules");

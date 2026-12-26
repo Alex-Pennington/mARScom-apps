@@ -374,20 +374,35 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         if (!called.empty() && line.size() + 4 + m.station.size() + 7 * serials <= 69) m.calls = called;
         else m.calls = {"NET"};
         m.text = callup_text(*n, called, who == "missing", req["text"]);
-        if (acp126::build(m, &err, rules).empty()) return err_reply(err);
-        if (!m.channel.empty())
-            m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
-        m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
-        for (size_t i = 1; !rules.one_serial_for_all_calls() && i < m.calls.size(); ++i)
-            m.more_serials.push_back(static_cast<int>(core.next_counter("acp126.nr." + m.station, 999)));
-        std::string text = acp126::build(m, &err, rules);
-        if (text.empty()) return err_reply(err);
+        const size_t sections = acp126::build_sections(m, &err, rules).size();
+        if (!sections) return err_reply(err);
+        // 410: each transmission section its own serials, one NR for each
+        // called station (202.x(2)).
+        const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
+        for (size_t i = 0; !m.channel.empty() && i < sections; ++i) {
+            const int k = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
+            if (!i) m.channel_serial = k;
+            else m.more_channel_serials.push_back(k);
+        }
+        for (size_t i = 0; i < sections * per; ++i) {
+            const int k = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
+            if (!i) m.serial = k;
+            else m.more_serials.push_back(k);
+        }
+        const std::vector<std::string> parts = acp126::build_sections(m, &err, rules);
+        if (parts.empty()) return err_reply(err);
         const std::string format =
             m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
         auto send = SendOpts::in(svc, n->channel, format);
         send.require_controller_channel = true;
-        std::string msg = core.submit(kBroadcast, m.prec, text, &err, send);
-        if (msg.empty()) return err_reply(err);
+        std::vector<std::string> ids;
+        for (const std::string& part : parts) {
+            const std::string sent = core.submit(kBroadcast, m.prec, part, &err, send);
+            if (sent.empty()) return err_reply(err);
+            ids.push_back(sent);
+        }
+        const std::string& msg = ids[0];
+        const std::string& text = parts[0];
         ops->log_add("net",
                      "call-up sent on " + n->id + " to " +
                          (who == "all" ? "the whole roster" : std::to_string(called.size()) + " not checked in"),
@@ -395,7 +410,9 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         JsonWriter w;
         w.begin_object().field("ok", true).field("id", msg).field("net", n->id).field("to_station", kBroadcast);
         strings(w, "called", called);
-        w.field("message", text).end_object();
+        w.field("message", text);
+        if (ids.size() > 1) strings(w, "ids", ids);
+        w.end_object();
         return w.str();
     }
     return err_reply("unknown command");
