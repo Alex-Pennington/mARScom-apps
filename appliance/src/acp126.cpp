@@ -52,9 +52,16 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     std::vector<std::string> L;
     char b[64];
 
+    if (rules.opens_transmission()) L.push_back("     ");  // 104.a
     std::string line1, line1_error;
     if (!rules.line1(m, line1, &line1_error)) return bad(line1_error);
     if (!line1.empty()) L.push_back(line1);
+    if (rules.opens_transmission()) {
+        if (m.dtg.hour < 0 || m.dtg.hour > 23 || m.dtg.minute < 0 || m.dtg.minute > 59)
+            return bad("time of transmission out of range");
+        std::snprintf(b, sizeof b, "%02d%02dZ", m.dtg.hour, m.dtg.minute);
+        L.push_back(b);  // 302
+    }
 
     if (m.calls.empty()) return bad("call-up: at least one called station");
     std::string call;
@@ -218,6 +225,8 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
     auto digits = [](const std::string& s) { return !s.empty() && s.find_first_not_of("0123456789") == std::string::npos; };
     size_t i = 0;
     if (i < L.size() && L[i].compare(0, 5, "VZCZC") == 0) ++i;
+    // The time of transmission (302).
+    if (i < L.size() && L[i].size() == 5 && L[i][4] == 'Z' && digits(L[i].substr(0, 4))) ++i;
     if (i >= L.size()) return bad("call-up: nothing to read");
     const auto call = words(L[i++]);
     size_t de = 0;

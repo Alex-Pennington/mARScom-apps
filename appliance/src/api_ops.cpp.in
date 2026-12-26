@@ -358,6 +358,12 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
             if (m.station.empty()) return err_reply("refused: " + why);
         }
         m.unclas_line = truthy(req["unclas"]);
+        {
+            const std::time_t now = std::time(nullptr);  // the time of transmission (302)
+            std::tm u{};
+            gmtime_r(&now, &u);
+            m.dtg = acp127::Dtg{u.tm_mday, u.tm_hour, u.tm_min, 'Z', u.tm_mon + 1, u.tm_year + 1900};
+        }
         // Call the stations by name when they fit on the call line, else the NET.
         std::string line;
         for (auto& c : called) line += (line.empty() ? "" : " ") + c;

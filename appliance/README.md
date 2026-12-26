@@ -418,10 +418,10 @@ these in every service today.
 
 | ACP 126(C) | What we send | Source | Status |
 |---|---|---|---|
-| 104.a: five spaces, two carriage returns and a line feed before each transmission | Nothing before `VZCZC` | MARS samples (43, 44) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+| 104.a: five spaces, two carriage returns and a line feed before each transmission | Default rules: written before each transmission. MARS rules: nothing before `VZCZC` | MARS samples (43, 44) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 104.d, 112 (line 16): twelve letters-shift functions after `NNNN` | Nothing after `NNNN` | neither (ASCII text) | open: under study |
 | 112 (line 1): format line 1 is for work with tape relay nets only | `VZCZC` on every message (ACP 127 envelope) | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 302: a time group on its own line before the call | None | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+| 302: a time group on its own line before the call | Default rules: the time of transmission, `1234Z`, before the call. MARS rules: none | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (line 12), 404: the text starts with the classification or `UNCLAS` | Omitted when `unclas` is false, the default for a net call-up | MARS samples (44, 45) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): only the time group and corrections stand between the closing `BT` and `NNNN` | The core adds `[DIGEST:...]` | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): the same | `[SIG:...]` on a signed message | this project | open: place to be decided |

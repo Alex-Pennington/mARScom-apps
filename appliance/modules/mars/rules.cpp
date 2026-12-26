@@ -174,6 +174,9 @@ bool Rules::line1(const acp126::Message& m, std::string& line, std::string* erro
     return true;
 }
 
+// MARS stations send nothing before VZCZC and no time group (samples 43, 44).
+bool Rules::opens_transmission() const { return false; }
+
 // One NR for every called station: no MARS source shows either way.
 bool Rules::one_serial_for_all_calls() const { return true; }
 

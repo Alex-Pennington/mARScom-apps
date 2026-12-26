@@ -1,4 +1,6 @@
-### a table [84 bytes]
+### a table [100 bytes]
+     
+0000Z
 UHBBBBB DE UHAAAAA NR 001
 BT
 UNCLAS
@@ -14,7 +16,9 @@ BT
 
 
 NNNN
-### two pages [413 bytes]
+### two pages [429 bytes]
+     
+0000Z
 UHBBBBB DE UHAAAAA NR 006
 BT
 UNCLAS
@@ -61,7 +65,9 @@ BT
 
 
 NNNN
-### section 1 [1562 bytes]
+### section 1 [1578 bytes]
+     
+0009Z
 UHBBBBB DE UHAAAAA NR 006
 P 020009Z NOV 2026
 FM TEST ONE
@@ -212,7 +218,9 @@ BT
 
 
 NNNN
-### section 2 [1670 bytes]
+### section 2 [1686 bytes]
+     
+0009Z
 UHBBBBB DE UHAAAAA NR 007
 P 020009Z NOV 2026
 FM TEST ONE
@@ -363,7 +371,9 @@ BT
 
 
 NNNN
-### section 3 [434 bytes]
+### section 3 [450 bytes]
+     
+0009Z
 UHBBBBB DE UHAAAAA NR 008
 P 020009Z NOV 2026
 FM TEST ONE
@@ -406,7 +416,9 @@ BT
 
 
 NNNN
-### a multiple call [80 bytes]
+### a multiple call [96 bytes]
+     
+0000Z
 UHBBBBB UHCCCCC DE UHAAAAA NR 016 NR 013
 BT
 UNCLAS
