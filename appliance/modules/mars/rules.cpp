@@ -111,6 +111,10 @@ std::string Rules::line1_end(const std::string& prosign) const { return prosign.
 // no MARS source shows either way.
 bool Rules::repeats_routing() const { return true; }
 
+// FM and TO go as the operator wrote them, call signs beside plain language: no
+// MARS source shows either way.
+bool Rules::mixes_designators() const { return true; }
+
 // MARS stations send a bare VZCZC, with no transmission identification.
 bool Rules::bare_heading() const { return true; }
 

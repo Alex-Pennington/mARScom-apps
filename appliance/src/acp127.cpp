@@ -109,6 +109,23 @@ bool parse_dtg(const std::vector<std::string>& t, size_t i, Dtg& d, std::string*
 
 }  // namespace
 
+namespace {
+
+// A call sign: one group of 3 to 12 letters and digits (and '-') with at least
+// one of each. A designation in words or in letters alone is plain language.
+bool call_sign(const std::string& s) {
+    if (s.size() < 3 || s.size() > 12) return false;
+    bool letter = false, digit = false;
+    for (char c : s) {
+        if (c >= 'A' && c <= 'Z') letter = true;
+        else if (c >= '0' && c <= '9') digit = true;
+        else if (c != '-') return false;
+    }
+    return letter && digit;
+}
+
+}  // namespace
+
 // ACP 127(G) takes routing indicators from the ACP 117 series (204.a), all
 // letters.
 bool ReadRules::routing_indicator(const std::string& s) const {
@@ -302,6 +319,22 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     if (!put("TO", m.to, "format line 7 (TO)") || !put("INFO", m.info, "format line 8 (INFO)") ||
         !put("XMT", m.xmt, "format line 9 (XMT)"))
         return bad(err);
+
+    // 205.a: the designator of an address is its plain language part, or its
+    // routing indicator when that stands alone.
+    if (!rules.mixes_designators()) {
+        std::vector<Address> all = m.to;
+        all.push_back(m.from);
+        all.insert(all.end(), m.info.begin(), m.info.end());
+        all.insert(all.end(), m.xmt.begin(), m.xmt.end());
+        bool calls = false, plain = false;
+        for (const Address& a : all) {
+            if (call_sign(a.plain.empty() ? a.ri : a.plain)) calls = true;
+            else if (!a.plain.empty()) plain = true;
+        }
+        if (calls && plain)
+            return bad("format lines 6 to 9: plain language addresses and call signs can't go together (205.a)");
+    }
 
     // Format line 10: group count only (see parse()).
     if (!m.line10.empty()) {

@@ -17,6 +17,7 @@ public:
     const std::vector<acp127::Marking>& markings() const override;
     std::string line1_end(const std::string& prosign) const override;
     bool repeats_routing() const override;
+    bool mixes_designators() const override;
     bool bare_heading() const override;
     Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
     bool service_line3(const std::string& asked) const override;

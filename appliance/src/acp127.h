@@ -163,6 +163,10 @@ public:
     // Whether format line 2 may carry a routing indicator twice. Edition:
     // 204.c, it appears once.
     virtual bool repeats_routing() const { return false; }
+    // Whether the address component (format lines 6 to 9) may hold plain
+    // language designators together with call signs. Edition: 205.a, it may
+    // not.
+    virtual bool mixes_designators() const { return false; }
     // Whether format line 1 may be a bare VZCZC, with no channel letters.
     // Edition: 202.a, every message has a transmission identification.
     virtual bool bare_heading() const { return false; }

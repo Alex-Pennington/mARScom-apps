@@ -251,6 +251,24 @@ void routing_once() {
     CHECK(has(built("routing.txt", "a repeated indicator", m), "RR UHBBBBB UHCCCCC\r\r\n"));
 }
 
+// 205.a: plain language and call signs do not go together in the address
+// component.
+void designators() {
+    using namespace pna;
+    std::string err;
+    acp127::Message m = sample();
+    m.from = {"", "AAR4XX"};
+    m.to = {{"UHBBBBB", "AAR4XY"}};
+    built("addresses.txt", "call signs", m);
+    m.to = {{"UHBBBBB", "TEST TWO"}};
+    CHECK(acp127::build(m, &err).empty() && has(err, "205.a"));
+    m.from = {"", "TEST ONE"};
+    m.info = {{"", "AAR4XY"}};
+    CHECK(acp127::build(m, &err).empty() && has(err, "205.a"));
+    m.info = {{"UHCCCCC", ""}};
+    built("addresses.txt", "plain language and a routing indicator", m);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -284,6 +302,7 @@ int main(int argc, char** argv) {
     line1();
     channel_letters();
     routing_once();
+    designators();
     compare_golden(record);
 
     return check::report("test_form_rules");
