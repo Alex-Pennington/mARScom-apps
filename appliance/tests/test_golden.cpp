@@ -247,8 +247,14 @@ void compose_markings() {
                     else if (f.key == "channel" || f.key == "wrap") continue;
                     else d.values[f.key] = filled(f, p.id);
                 }
-                if (d.values.count("text")) d.values["text"] = "Lower case & symbols # \"here\"";
-                add("markings.txt", p.id + " " + mark.name + " " + prec, describe(compose::check(d, ctx)));
+                // Lower case is put in capitals by the procedures that carry only
+                // capitals; the rest send it, and the symbols, as written.
+                const bool capitals = p.id.rfind("ACP12", 0) == 0;
+                if (d.values.count("text"))
+                    d.values["text"] = capitals ? "Lower case (test): line 1." : "Lower case & symbols # \"here\"";
+                const auto r = compose::check(d, ctx);
+                CHECK(r.ready);
+                add("markings.txt", p.id + " " + mark.name + " " + prec, describe(r));
             }
     }
 }
