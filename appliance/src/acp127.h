@@ -162,6 +162,10 @@ public:
     // Whether a long message goes, and is read, in pages (208.a to 208.d) and
     // transmission sections (208.e to 208.g).
     virtual bool pages() const { return true; }
+    // Whether format line 1 may be a bare VZCZC, with no channel letters, on
+    // writing and reading. Edition: 202.a, every message has a transmission
+    // identification.
+    virtual bool bare_heading() const { return false; }
     // marking_words(). The default takes no form outside ACP 127 and its US
     // supplement.
     virtual size_t marking_words(const std::vector<std::string>& words) const;
@@ -185,9 +189,6 @@ public:
     // language designators together with call signs. Edition: 205.a, it may
     // not.
     virtual bool mixes_designators() const { return false; }
-    // Whether format line 1 may be a bare VZCZC, with no channel letters.
-    // Edition: 202.a, every message has a transmission identification.
-    virtual bool bare_heading() const { return false; }
     // Format line 3 in another form than "serial DD/HHMMZ". Edition: write
     // the edition's; Taken: line is it; Refused: *error says why.
     virtual Line3 write_line3(const Message& m, std::string& line, std::string* error) const {

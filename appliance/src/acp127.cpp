@@ -629,6 +629,8 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
     }
     // A bare VZCZC (no TI letters, see build()): nothing, or spaces, after it.
     const bool bare = m.automatic && (ti.empty() || ti[0] == ' ');
+    if (bare && !rules.bare_heading())
+        return fail(error, "format line 1: channel letters are needed (202.a)");
     if (!bare) {
         if (ti.size() < 6 || !all_upper(ti.substr(0, 3)) || !all_digits(ti.substr(3, 3)))
             return fail(error, "format line 1: transmission identification must be 3 letters and 3 digits");
