@@ -62,14 +62,16 @@ std::string Core::submit_acp127(const std::string& to, acp127::Message& msg, std
                                  std::string* error, const SendOpts& options) {
     msg.channel_serial = 1;
     msg.station_serial = "1";
-    text = acp127::build(msg, error);
+    const msgform::Rules& rules = msgform::rules_for(
+        services() && !options.service.empty() ? services()->find(options.service) : nullptr);
+    text = acp127::build(msg, error, rules);
     if (text.empty()) return {};
     auto render = [&] {
         const auto serials = cfg_.instant_loopback ? reserve_serials_locked(msg.channel, msg.originator_ri)
                                                    : next_acp127_serials(msg.channel, msg.originator_ri);
         msg.channel_serial = serials.first;
         msg.station_serial = std::to_string(serials.second);
-        text = acp127::build(msg, error);
+        text = acp127::build(msg, error, rules);
         return text;
     };
     if (cfg_.instant_loopback) return admit(to, msg.prec, text, error, options, render);
@@ -195,9 +197,13 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     std::time_t t = std::time(nullptr);
     std::tm u{};
     gmtime_r(&t, &u);
-    // MARS stations write format line 3 as "DE RI #0038 3102053"; "fl3":"edition"
-    // gives the ACP 127(G) form "DE RI 38 06/2053Z".
-    m.mars_fl3 = req["fl3"] != "edition";
+    // Format line 3 is the service's (msg_form.h). The built-in rules write it
+    // as MARS stations do, "DE RI #0038 3102053"; "fl3":"edition" gives the
+    // ACP 127(G) form "DE RI 38 06/2053Z".
+    m.mars_fl3 = msgform::rules_for(core.services() && !req["service"].empty()
+                                        ? core.services()->find(req["service"])
+                                        : nullptr)
+                     .service_line3(req["fl3"]);
     m.filing_yday = u.tm_yday + 1;
     m.filing_day = m.dtg.day = u.tm_mday;
     m.filing_hour = m.dtg.hour = u.tm_hour;

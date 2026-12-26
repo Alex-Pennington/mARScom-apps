@@ -2,6 +2,7 @@
 // key indicator and the repeat request. See rules.h.
 #include "rules.h"
 
+#include <cctype>
 #include <cstdio>
 
 namespace pna {
@@ -76,6 +77,56 @@ Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, a
     }
     return Line3::Taken;
 }
+
+// FOUO traffic as the 2014 guidance has it, ZNY EEEEE and "UNCLAS FOUO"
+// ("ACP-127 Message Procedures - Expanded Training and Guidance", format lines
+// 4 and 12), not ACP 127.
+const std::vector<acp127::Marking>& Rules::markings() const {
+    static const std::vector<acp127::Marking> m = [this] {
+        std::vector<acp127::Marking> v = acp127::WriteRules::markings();
+        v.insert(v.begin() + 2, {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"});
+        return v;
+    }();
+    return m;
+}
+
+// The same traffic read back: "UNCLAS FOUO", or "FOUO" alone.
+size_t Rules::marking_words(const std::vector<std::string>& words) const {
+    auto up = [&](size_t i) {
+        std::string s = i < words.size() ? words[i] : std::string();
+        for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        return s;
+    };
+    auto svc = [&](size_t n) { return up(n) == "SVC" ? n + 1 : n; };
+    if (up(0) == "UNCLAS" && up(1) == "FOUO") return svc(2);
+    if (up(0).substr(0, up(0).find("//")) == "FOUO") return svc(1);
+    return acp127::WriteRules::marking_words(words);
+}
+
+// MARS stations send a bare VZCZC, with no transmission identification.
+bool Rules::bare_heading() const { return true; }
+
+// MARS practice (samples 10, 19, 25): DE RI #nnnn DDDHHMM, the station serial
+// as four digits and the time filed as a Julian day.
+Rules::Line3 Rules::write_line3(const acp127::Message& m, std::string& line, std::string* error) const {
+    if (!m.mars_fl3) return Line3::Edition;
+    if (m.station_serial.empty() || m.station_serial.size() > 4 || !all_digits(m.station_serial)) {
+        refuse(error, "format line 3: station serial must be 1 to 4 digits");
+        return Line3::Refused;
+    }
+    if (m.filing_yday < 1 || m.filing_yday > 366) {
+        refuse(error, "format line 3: Julian day must be 1 to 366");
+        return Line3::Refused;
+    }
+    char b[32];
+    std::snprintf(b, sizeof b, "#%04d %03d%02d%02d", std::stoi(m.station_serial), m.filing_yday, m.filing_hour,
+                  m.filing_minute);
+    line = "DE " + m.originator_ri + " " + b;
+    return Line3::Taken;
+}
+
+// MARS form unless the request asks for the edition's.
+bool Rules::service_line3(const std::string& asked) const { return asked != "edition"; }
 
 // MSC stations (and this engine) put a [DIGEST:...] line before NNNN: an error
 // check over the text, not part of ACP 127.

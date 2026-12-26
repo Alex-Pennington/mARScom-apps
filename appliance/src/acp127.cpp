@@ -55,9 +55,9 @@ std::string address_text(const Address& a) {
     return a.ri + "/" + a.plain;
 }
 
-bool check_address(const Address& a, const std::string& what, std::string* error) {
+bool check_address(const Address& a, const std::string& what, const ReadRules& rules, std::string* error) {
     if (a.ri.empty() && a.plain.empty()) return fail(error, what + ": empty address");
-    if (!a.ri.empty() && !valid_ri(a.ri)) return fail(error, what + ": routing indicator must be 3 to 12 of A-Z, 0-9 and -");
+    if (!a.ri.empty() && !rules.routing_indicator(a.ri)) return fail(error, what + ": routing indicator must be 3 to 12 of A-Z, 0-9 and -");
     char bad = 0;
     if (!valid_chars(a.plain, &bad)) return fail(error, what + ": character '" + std::string(1, bad) + "' not allowed");
     if (a.plain.find('/') != std::string::npos) return fail(error, what + ": '/' only separates the RI");
@@ -119,6 +119,22 @@ bool ReadRules::routing_indicator(const std::string& s) const {
 
 bool valid_ri(const std::string& s) { return msgform::rules_for(nullptr).routing_indicator(s); }
 
+const std::vector<Marking>& markings() { return msgform::rules_for(nullptr).markings(); }
+
+const Marking* find_marking(const std::string& name, const WriteRules& rules) {
+    const std::vector<Marking>& all = rules.markings();
+    if (name.empty()) return &all.front();
+    for (const Marking& k : all)
+        if (name == k.name) return &k;
+    return nullptr;
+}
+
+const Marking* find_marking(const std::string& name) { return find_marking(name, msgform::rules_for(nullptr)); }
+
+size_t marking_words(const std::vector<std::string>& words) {
+    return msgform::rules_for(nullptr).marking_words(words);
+}
+
 const char* prec_name(char p) {
     switch (p) {
         case 'Z': return "FLASH";
@@ -141,7 +157,7 @@ bool valid_chars(const std::string& s, char* bad) {
     return true;
 }
 
-const std::vector<Marking>& markings() {
+const std::vector<Marking>& WriteRules::markings() const {
     // UNCLAS first: it is the default and the outer warning of off-line traffic.
     static const std::vector<Marking> m = {
         // ACP 127(G) 124.a.(1), 124.b.(1), 209.c.
@@ -149,9 +165,6 @@ const std::vector<Marking>& markings() {
         // ACP 127 US SUPP-1(K) Correction 1-1, addition to 203.A (the letter E);
         // no line 1 prosign under that supplement (203.b.(2)).
         {"UNCLAS EFTO", "", "ZNY EEEEE", "UNCLAS EFTO"},
-        // "ACP-127 Message Procedures - Expanded Training and Guidance" (2014),
-        // format lines 4 and 12: FOUO traffic is ZNY EEEEE and "UNCLAS FOUO".
-        {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"},
         // ACP 127(G) 124.a.(2), 124.b.(2) to (5); 209.a: each letter separated
         // by a space.
         {"RESTRICTED", "HH", "ZNY RRRRR", "R E S T R I C T E D"},
@@ -162,14 +175,7 @@ const std::vector<Marking>& markings() {
     return m;
 }
 
-const Marking* find_marking(const std::string& name) {
-    if (name.empty()) return &markings().front();
-    for (const Marking& k : markings())
-        if (name == k.name) return &k;
-    return nullptr;
-}
-
-size_t marking_words(const std::vector<std::string>& words) {
+size_t ReadRules::marking_words(const std::vector<std::string>& words) const {
     std::vector<std::string> w;
     for (std::string s : words) {
         for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -177,7 +183,7 @@ size_t marking_words(const std::vector<std::string>& words) {
     }
     if (w.empty()) return 0;
     auto svc = [&](size_t n) { return n < w.size() && w[n] == "SVC" ? n + 1 : n; };
-    if (w[0] == "UNCLAS") return svc(w.size() > 1 && (w[1] == "EFTO" || w[1] == "FOUO") ? 2 : 1);
+    if (w[0] == "UNCLAS") return svc(w.size() > 1 && w[1] == "EFTO" ? 2 : 1);
     // Letters one by one (209.a).
     std::string letters;
     for (size_t i = 0; i < w.size() && w[i].size() == 1; ++i) {
@@ -188,13 +194,15 @@ size_t marking_words(const std::vector<std::string>& words) {
     // A word, with any "//" caveats written onto it.
     auto head = [](const std::string& s) { return s.substr(0, s.find("//")); };
     if (w[0] == "TOP") return w.size() > 1 && head(w[1]) == "SECRET" ? svc(2) : 0;
-    for (const char* k : {"UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET", "CUI", "FOUO", "EFTO", "CONTROLLED",
+    for (const char* k : {"UNCLASSIFIED", "RESTRICTED", "CONFIDENTIAL", "SECRET", "CUI", "EFTO", "CONTROLLED",
                           "CLEAR"})
         if (head(w[0]) == k) return svc(1);
     return 0;
 }
 
-std::string build(const Message& m, std::string* error) {
+std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
+
+std::string build(const Message& m, std::string* error, const WriteRules& rules) {
     std::string err;
     auto bad = [&](const std::string& why) {
         if (error) *error = why;
@@ -202,19 +210,18 @@ std::string build(const Message& m, std::string* error) {
     };
     std::vector<std::string> L;
 
-    const Marking* marking = find_marking(m.marking);
+    const Marking* marking = find_marking(m.marking, rules);
     if (!marking) return bad("unknown marking '" + m.marking + "'");
-    const Marking& outer = m.off_line ? markings().front() : *marking;
+    const Marking& outer = m.off_line ? rules.markings().front() : *marking;
     if (!prec_name(m.prec)[0]) return bad("precedence must be Z, O, P or R");
 
     // Format line 1 (202.c, 138.a). No channel letters: a bare VZCZC, with no
-    // TI. A departure from 202.a ("A TI is required in the heading of each
-    // message"): 131 and 202.c.(1) are tape-relay rules ("into fully automatic
-    // relay stations"), and a point-to-point circuit with no relay needs no TI
-    // letters (docs/api.md, compose_form). The manual form (VV) keeps them.
+    // TI, where the rules allow it (WriteRules::bare_heading; 202.a asks for a
+    // TI in each message). The manual form (VV) keeps them.
     std::string fl1;
     if (m.channel.empty()) {
         if (!m.automatic) return bad("format line 1: a VV heading needs channel letters");
+        if (!rules.bare_heading()) return bad("format line 1: channel letters are needed");
         fl1 = "VZCZC";
     } else {
         if (m.channel.size() != 3 || !all_upper(m.channel)) return bad("format line 1: channel must be 3 letters");
@@ -231,31 +238,26 @@ std::string build(const Message& m, std::string* error) {
     if (m.routing.empty()) return bad("format line 2: at least one routing indicator");
     std::string fl2(2, m.prec);
     for (auto& ri : m.routing) {
-        if (!valid_ri(ri)) return bad("format line 2: routing indicator '" + ri + "' must be 3 to 12 of A-Z, 0-9 and -");
+        if (!rules.routing_indicator(ri)) return bad("format line 2: routing indicator '" + ri + "' must be 3 to 12 of A-Z, 0-9 and -");
         fl2 += " " + ri;
     }
     L.push_back(fl2);
 
     // Format line 3.
-    if (!valid_ri(m.originator_ri)) return bad("format line 3: originating routing indicator must be 3 to 12 of A-Z, 0-9 and -");
+    if (!rules.routing_indicator(m.originator_ri)) return bad("format line 3: originating routing indicator must be 3 to 12 of A-Z, 0-9 and -");
     if (m.filing_hour < 0 || m.filing_hour > 23 || m.filing_minute < 0 || m.filing_minute > 59)
         return bad("format line 3: filing time out of range");
-    if (m.mars_fl3) {
-        // MARS practice (samples 10, 19, 25): DE RI #nnnn DDDHHMM, the station
-        // serial as four digits and the time filed as a Julian day.
-        if (m.station_serial.empty() || m.station_serial.size() > 4 || !all_digits(m.station_serial))
-            return bad("format line 3: station serial must be 1 to 4 digits");
-        if (m.filing_yday < 1 || m.filing_yday > 366) return bad("format line 3: Julian day must be 1 to 366");
-        char b[32];
-        std::snprintf(b, sizeof b, "#%04d %03d%02d%02d", std::stoi(m.station_serial), m.filing_yday, m.filing_hour,
-                      m.filing_minute);
-        L.push_back("DE " + m.originator_ri + " " + b);
-    } else {
-        if (!valid_serial(m.station_serial))
-            return bad("format line 3: station serial must be digits, optionally a letter");
-        if (m.filing_day < 1 || m.filing_day > 31) return bad("format line 3: filing time out of range");
-        L.push_back("DE " + m.originator_ri + " " + m.station_serial + " " + two(m.filing_day) + "/" +
-                    two(m.filing_hour) + two(m.filing_minute) + "Z");
+    std::string fl3;
+    switch (rules.write_line3(m, fl3, &err)) {
+        case ReadRules::Line3::Refused: return bad(err);
+        case ReadRules::Line3::Taken: L.push_back(fl3); break;
+        case ReadRules::Line3::Edition:
+            if (!valid_serial(m.station_serial))
+                return bad("format line 3: station serial must be digits, optionally a letter");
+            if (m.filing_day < 1 || m.filing_day > 31) return bad("format line 3: filing time out of range");
+            L.push_back("DE " + m.originator_ri + " " + m.station_serial + " " + two(m.filing_day) + "/" +
+                        two(m.filing_hour) + two(m.filing_minute) + "Z");
+            break;
     }
 
     // Format line 4 (203.a, 124.b.(1)).
@@ -285,12 +287,12 @@ std::string build(const Message& m, std::string* error) {
     // Format lines 6 to 9. Further addressees of one kind follow on lines of their own.
     auto put = [&](const char* prosign, const std::vector<Address>& list, const std::string& what) {
         for (size_t i = 0; i < list.size(); ++i) {
-            if (!check_address(list[i], what, &err)) return false;
+            if (!check_address(list[i], what, rules, &err)) return false;
             L.push_back((i == 0 ? std::string(prosign) + " " : std::string()) + address_text(list[i]));
         }
         return true;
     };
-    if (!check_address(m.from, "format line 6 (FM)", &err)) return bad(err);
+    if (!check_address(m.from, "format line 6 (FM)", rules, &err)) return bad(err);
     L.push_back("FM " + address_text(m.from));
     if (m.to.empty()) return bad("format line 7: at least one TO addressee");
     if (!put("TO", m.to, "format line 7 (TO)") || !put("INFO", m.info, "format line 8 (INFO)") ||
