@@ -3,6 +3,7 @@
 
 #include "msg_form.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <sstream>
@@ -237,8 +238,11 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     // Format line 2 (151, 204).
     if (m.routing.empty()) return bad("format line 2: at least one routing indicator");
     std::string fl2(2, m.prec);
-    for (auto& ri : m.routing) {
+    for (size_t i = 0; i < m.routing.size(); ++i) {
+        const std::string& ri = m.routing[i];
         if (!rules.routing_indicator(ri)) return bad("format line 2: routing indicator '" + ri + "' must be 3 to 12 of A-Z, 0-9 and -");
+        const auto first = std::find(m.routing.begin(), m.routing.end(), ri);
+        if (!rules.repeats_routing() && first != m.routing.begin() + static_cast<long>(i)) continue;
         fl2 += " " + ri;
     }
     L.push_back(fl2);

@@ -243,6 +243,14 @@ void channel_letters() {
     for (auto& i : composed({}).issues) CHECK(i.field != "channel");
 }
 
+// 204.c: a routing indicator appears once in format line 2.
+void routing_once() {
+    using namespace pna;
+    acp127::Message m = sample();
+    m.routing = {"UHBBBBB", "UHCCCCC", "UHBBBBB"};
+    CHECK(has(built("routing.txt", "a repeated indicator", m), "RR UHBBBBB UHCCCCC\r\r\n"));
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -275,6 +283,7 @@ int main(int argc, char** argv) {
     writing();
     line1();
     channel_letters();
+    routing_once();
     compare_golden(record);
 
     return check::report("test_form_rules");

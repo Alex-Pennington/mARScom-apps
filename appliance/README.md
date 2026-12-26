@@ -353,7 +353,7 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 124.b, 203.a: no `UNCLAS FOUO` form | `ZNY EEEEE` and `UNCLAS FOUO` (from the 2014 training guidance, not ACP 127) | MARS samples (`ZNY EEEEE`) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | Format line 5: date-time group and operating signals | CODRESS adds its key indicator after the date-time group | MARS samples (batch 2, 02 and 03) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 204.a: only ACP 117 routing indicators | Call signs, tactical calls, collectives and suffixed indicators in lines 2, 3 and 6 to 9 | MARS samples | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
-| 204.c: a routing indicator appears once in format line 2 | Repeated indicators are not removed | neither | fault: to be repaired to the paragraph |
+| 204.c: a routing indicator appears once in format line 2 | Default rules: each indicator once, in the order first written. MARS rules: as the operator wrote them | neither | repaired; MARS rules keep it, to be decided |
 | 205.a: plain language addresses are not used with call signs in one address component | Not checked: `FM` and `TO` may mix them | neither | fault: to be repaired to the paragraph |
 | 201.b, 138.e, 210.a: text exactly as written, tables kept | ACP127 plaindress and CODRESS: runs of spaces become one space and empty lines are dropped. A broken 16L line loses its extra spaces | neither | fault: to be repaired to the paragraph |
 | 201.b: text exactly as written | Plaindress forms put lower case into capitals, with a tip to the operator | neither (the character set has no lower case) | fault: to be repaired to the paragraph |

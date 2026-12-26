@@ -107,6 +107,10 @@ size_t Rules::marking_words(const std::vector<std::string>& words) const {
 // sent UNCLAS EFTO and UNCLAS FOUO; no MARS source shows either way.
 std::string Rules::line1_end(const std::string& prosign) const { return prosign.empty() ? "" : "     " + prosign; }
 
+// A routing indicator goes in format line 2 as often as the operator wrote it:
+// no MARS source shows either way.
+bool Rules::repeats_routing() const { return true; }
+
 // MARS stations send a bare VZCZC, with no transmission identification.
 bool Rules::bare_heading() const { return true; }
 
