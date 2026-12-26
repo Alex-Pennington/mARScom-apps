@@ -269,6 +269,41 @@ void designators() {
     built("addresses.txt", "plain language and a routing indicator", m);
 }
 
+// 201.b, 138.e, 210.a: text goes and comes back as written, a table with it.
+const char* kTable =
+    "\nFOR TEST ONE  FROM TEST TWO\n\n\nNR   GRADE      FOR ASG\n\n1    E2         TEST ONE\n"
+    "                BY/TO\n5    E3         TEST TWO";
+
+void as_written() {
+    using namespace pna;
+    acp127::Message m = sample(), r;
+    m.text = kTable;
+    built("text.txt", "a table", m, &r);
+    CHECK(r.text == kTable);
+    m.text = std::string("\nLEAD  \n\n") + "  INDENTED\n\nEND";
+    built("text.txt", "empty lines and indents", m, &r);
+    CHECK(r.text == "\nLEAD\n\n  INDENTED\n\nEND");
+    // 138.f: only a line over 69 is cut, at a space.
+    const std::string long_line = std::string("A  B ") + std::string(60, 'C') + "  DDDD  E";
+    m.text = "\n" + long_line;
+    built("text.txt", "a long line", m, &r);
+    CHECK(r.text == "\nA  B " + std::string(60, 'C') + "\nDDDD  E");
+    m.text = "\n\n  ";
+    std::string err;
+    CHECK(acp127::build(m, &err).empty() && has(err, "no text"));
+
+    compose::Result c = composed({{"remarks", "COL  ONE\n\nCOL  TWO"}});
+    CHECK(c.ready && has(c.message, "COL  ONE\r\r\n\r\r\nCOL  TWO"));
+
+    acp126::Message a;
+    a.calls = {"UHBBBBB"};
+    a.station = "UHAAAAA";
+    a.text = "NR   GRADE\n\n1    E2";
+    const std::string sent = acp126::build(a, &err);
+    CHECK(has(sent, "UNCLAS\r\r\nNR   GRADE\r\r\n\r\r\n1    E2\r\r\nBT"));
+    golden("acp126.txt", "a table", sent);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -303,6 +338,7 @@ int main(int argc, char** argv) {
     channel_letters();
     routing_once();
     designators();
+    as_written();
     compare_golden(record);
 
     return check::report("test_form_rules");

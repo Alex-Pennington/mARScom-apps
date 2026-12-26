@@ -218,6 +218,26 @@ size_t ReadRules::marking_words(const std::vector<std::string>& words) const {
     return 0;
 }
 
+bool wrap_as_written(const std::string& line, bool limit, std::vector<std::string>& out) {
+    std::string rest = line;
+    auto trim_end = [](std::string& s) {
+        while (!s.empty() && s.back() == ' ') s.pop_back();
+    };
+    trim_end(rest);
+    while (limit && rest.size() > kMaxLine) {
+        // The last space that leaves something before it on the line.
+        const size_t first = rest.find_first_not_of(' ');
+        const size_t cut = rest.rfind(' ', kMaxLine);
+        if (cut == std::string::npos || cut <= first) return false;
+        std::string head = rest.substr(0, cut);
+        trim_end(head);
+        out.push_back(head);
+        rest.erase(0, rest.find_first_not_of(' ', cut));
+    }
+    out.push_back(rest);
+    return true;
+}
+
 std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
 
 std::string build(const Message& m, std::string* error, const WriteRules& rules) {
@@ -347,11 +367,30 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     // Format lines 11 to 13 (214, 209.c).
     L.push_back("BT");
     std::string text;
-    for (char c : m.text) text += c == '\r' ? ' ' : c;
+    for (char c : m.text) text += c == '\r' || c == '\t' ? ' ' : c;
     std::istringstream paras(text);
     bool first = true;
     size_t text_lines = 0;
+    const bool exact = rules.text_as_written();
     for (std::string para; std::getline(paras, para);) {
+        if (exact) {
+            char c = 0;
+            if (!valid_chars(para, &c))
+                return bad("format line 12: character '" + std::string(1, c) +
+                           "' not allowed (write PARA, QUOTE or UNQUOTE instead of other punctuation)");
+            // The first line of text follows the marking on its line.
+            const bool blank = para.find_first_not_of(' ') == std::string::npos;
+            const std::string line = !first ? para : std::string(marking->text) + (blank ? "" : " " + para);
+            std::vector<std::string> cut;
+            if (!wrap_as_written(line, m.limit_lines, cut))
+                return bad("format line 12: a word is longer than 69 characters");
+            for (const std::string& l : cut) {
+                L.push_back(l);
+                if (!l.empty()) ++text_lines;
+            }
+            first = false;
+            continue;
+        }
         std::string line = first ? std::string(marking->text) : std::string();
         auto words = split_ws(para);
         if (words.empty() && !first) continue;
@@ -376,6 +415,14 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         first = false;
     }
     if (first || text_lines == 0 || (text_lines == 1 && L.back() == marking->text)) return bad("format line 12: no text");
+    // As written, empty lines may end the text: the marking alone is no text.
+    if (exact && text_lines == 1) {
+        for (size_t i = L.size(); i > 0; --i)
+            if (!L[i - 1].empty()) {
+                if (L[i - 1] == marking->text) return bad("format line 12: no text");
+                break;
+            }
+    }
     L.push_back("BT");
 
     // Format line 15 (211.c).
@@ -405,17 +452,32 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
 bool parse(const std::string& raw, Message& m, std::string* error, const ReadRules& rules) {
     m = Message();
     // Lines, with machine functions removed: CRs, BELs, blank lines (the 8 LFs).
+    // gap[i] counts the empty lines of text before L[i]. An empty line of text
+    // ends 2CR 1LF like any line; a bare LF of a machine function does not,
+    // unless the whole message is sent with LF alone.
     std::vector<std::string> L;
+    std::vector<size_t> gap;
     {
         std::string cur;
+        const bool crs = raw.find('\r') != std::string::npos;
+        bool cr = false;
+        size_t empty = 0;
         auto flush = [&] {
             while (!cur.empty() && cur.back() == ' ') cur.pop_back();
-            if (!cur.empty()) L.push_back(cur);
+            if (!cur.empty()) {
+                L.push_back(cur);
+                gap.push_back(empty);
+                empty = 0;
+            } else if (cr || !crs) {
+                ++empty;
+            }
             cur.clear();
+            cr = false;
         };
         for (char c : raw) {
             if (c == '\n') flush();
-            else if (c != '\r' && c != '\a') cur += c;
+            else if (c == '\r') cr = true;
+            else if (c != '\a') cur += c;
         }
         flush();
     }
@@ -538,7 +600,11 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
     for (;; ++i) {
         if (i >= L.size()) return fail(error, "format line 13: closing BT missing");
         const std::string& l = at(i);
-        if (l == "BT") break;
+        const std::string empty_lines(rules.text_as_written() ? gap[i] : 0, '\n');
+        if (l == "BT") {
+            text += empty_lines;
+            break;
+        }
         if (first) {
             // The longest marking that starts the line.
             size_t len = 0;
@@ -550,10 +616,10 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
                     m.marking = k.name;
                 }
             }
-            text = !len ? l : l.size() > len ? l.substr(len + 1) : "";
+            text = empty_lines + (!len ? l : l.size() > len ? l.substr(len + 1) : "");
             first = false;
         } else {
-            text += "\n" + l;
+            text += "\n" + empty_lines + l;
         }
     }
     if (first) return fail(error, "format line 12: no text");

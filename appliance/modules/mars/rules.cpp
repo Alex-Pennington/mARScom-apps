@@ -57,6 +57,10 @@ bool Rules::routing_indicator(const std::string& s) const {
     return letter;
 }
 
+// Runs of spaces go as one and empty lines are left out, as this project has
+// sent its plaindress and CODRESS; no MARS source shows either way.
+bool Rules::text_as_written() const { return false; }
+
 // "DE RI #0134 0330009": the serial as four digits after '#' and the time
 // filed as Julian day, hour and minute.
 Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, acp127::Message& m,

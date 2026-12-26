@@ -10,6 +10,7 @@ namespace mars {
 class Rules : public msgform::Rules {
 public:
     bool routing_indicator(const std::string& s) const override;
+    bool text_as_written() const override;
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,
                 std::string* error) const override;
     bool closing_line(const std::string& line) const override;

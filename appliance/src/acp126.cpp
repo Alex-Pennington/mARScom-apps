@@ -91,7 +91,17 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     if (m.unclas_line || !rules.may_omit_marking()) L.push_back(marking->text);
     size_t text_start = L.size();
     std::istringstream paras(m.text);
+    bool words_seen = false;
     for (std::string para; std::getline(paras, para);) {
+        if (rules.text_as_written()) {
+            for (char& c : para)
+                if (c == '\r' || c == '\t') c = ' ';
+            char c = 0;
+            if (!acp127::valid_chars(para, &c)) return bad("text: character '" + std::string(1, c) + "' not allowed");
+            if (para.find_first_not_of(' ') != std::string::npos) words_seen = true;
+            if (!acp127::wrap_as_written(para, m.limit_lines, L)) return bad("text: a word is longer than 69 characters");
+            continue;
+        }
         std::istringstream ws(para);
         std::string line;
         for (std::string w; ws >> w;) {
@@ -108,7 +118,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
         }
         if (!line.empty()) L.push_back(line);
     }
-    if (L.size() == text_start) return bad("text: no text");
+    if (L.size() == text_start || (rules.text_as_written() && !words_seen)) return bad("text: no text");
     L.push_back("BT");
     for (auto& l : L)
         if (m.limit_lines && l.size() > acp127::kMaxLine) return bad("line over 69 characters: " + l.substr(0, 20) + "...");

@@ -1,0 +1,16 @@
+### a table [84 bytes]
+UHBBBBB DE UHAAAAA NR 001
+BT
+UNCLAS
+NR   GRADE
+
+1    E2
+BT
+
+
+
+
+
+
+
+NNNN

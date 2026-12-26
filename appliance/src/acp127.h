@@ -144,6 +144,10 @@ public:
         (void)line;
         return false;
     }
+    // Whether text goes, and is read, exactly as written: runs of spaces,
+    // empty lines and tables kept. Edition: 201.b, 138.e and 210.a, so it
+    // does. Otherwise runs of spaces become one and empty lines go.
+    virtual bool text_as_written() const { return true; }
     // marking_words(). The default takes no form outside ACP 127 and its US
     // supplement.
     virtual size_t marking_words(const std::vector<std::string>& words) const;
@@ -192,6 +196,11 @@ public:
 bool parse(const std::string& text, Message& out, std::string* error);
 // The same with the given rules in place of the station's (msg_form.h).
 bool parse(const std::string& text, Message& out, std::string* error, const ReadRules& rules);
+
+// One line of text as written, cut at spaces into lines of 69 characters or
+// fewer when limit is set (138.f); only the spaces at a cut are lost. False
+// when a word is too long for any line.
+bool wrap_as_written(const std::string& line, bool limit, std::vector<std::string>& out);
 
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);
