@@ -54,3 +54,7 @@ python3 appliance/packaging/cpu-plan.py --foreground 0,1 --background 0,1 --idle
 ```
 
 Linux SCHED_IDLE can delay a job indefinitely under continuous normal-priority load. Never use it for deadline work, a lock holder the foreground depends on or required station services. Use separate cores or the existing batch policy for work requiring forward progress.
+
+## Checks on a pull request
+
+Every pull request and push to main starts the `suite` workflow. It assembles the suite from the index pins with your commit in place of this repository's pin, and runs what `tools/harness.py select` picks for the changed paths. Apps changes always run the Web checks against the core built from your commit, the contracts gate, the core ctest and the core-services units. A check that fails runs again on the base commit: only a failure the base does not have turns the run red, and the others are listed by name as KNOWN. A change that needs a second repository names it in the pull request body, for example `Suite-With: mARScom-contracts@pull/12`. To run one part by hand, see [Pull requests in the harness guide](https://github.com/Alex-Pennington/mARScom-station/blob/main/docs/harness.md#pull-requests).
