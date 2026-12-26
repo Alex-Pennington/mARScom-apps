@@ -721,16 +721,17 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         return w.str();
     }
     // Codress: read the plain copy when this station has one (Core::read_codress).
-    const bool enciphered = codress::is_codress(msg->body);
-    std::string key_indicator = enciphered ? codress::indicator_of(msg->body) : "";
+    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    const bool enciphered = codress::is_codress(msg->body, sv);
+    std::string key_indicator = enciphered ? codress::indicator_of(msg->body, sv) : "";
     auto clear = enciphered ? core.clear(msg->id) : std::nullopt;
     const std::string& text_in = clear ? clear->first : msg->body;
     // The MSC digest (digest.h): of what went over the air, and for codress
     // also of the plaindress inside it.
-    digest::Check air = digest::check(msg->body);
-    digest::Check inner = clear ? digest::check(clear->first) : digest::Check::None;
+    digest::Check air = digest::check(msg->body, sv);
+    digest::Check inner = clear ? digest::check(clear->first, sv) : digest::Check::None;
     received::Message m;
-    if (!received::parse(text_in, m, &err)) return error_reply("not a message this reader can place: " + err);
+    if (!received::parse(text_in, m, &err, sv)) return error_reply("not a message this reader can place: " + err);
     std::string routing, warnings;
     for (auto& r : m.routing) routing += (routing.empty() ? "" : " ") + r;
     std::string relay;
@@ -742,7 +743,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         .field("ok", true)
         .field("id", msg->id)
         .field("form", received::form_name(m.form))
-        .field("procedure", received::procedure(m))
+        .field("procedure", received::procedure(m, sv))
         .field("channel", m.channel)
         .field("channel_serial", m.channel_serial)
         .field("prec", prec)
@@ -791,7 +792,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
     if (air == digest::Check::Fail || inner == digest::Check::Fail) {
         w.field("possibly_garbled", true);
         msgform::RepeatRequest again;
-        if (msgform::rules_for(nullptr).repeat_request(m, msg->id, again))
+        if (msgform::rules_for(sv).repeat_request(m, msg->id, again))
             w.begin_object("repeat_request")
                 .field("template", again.form)
                 .field("to_station", msg->src)
@@ -808,7 +809,8 @@ std::string parse_acp127(Core& core, std::map<std::string, std::string>& req) {
     if (!msg) return error_reply("no message with that id");
     acp127::Message m;
     std::string err;
-    if (!acp127::parse(msg->body, m, &err)) return error_reply("not an ACP 127 message: " + err);
+    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    if (!acp127::parse(msg->body, m, &err, msgform::rules_for(sv))) return error_reply("not an ACP 127 message: " + err);
     char dtg[32];
     std::snprintf(dtg, sizeof dtg, "%02d%02d%02d%c", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone);
     std::string routing;
@@ -2943,7 +2945,9 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         // Then the mode, against the message's one service, before any copy is queued.
         if (const auto why = core.payload_mode_refusal(*svcs.begin(), payload_mode); !why.empty()) return error_reply(why);
         // A raw send is checked by the format its text reads as.
-        const std::string format = received::format_of(req["body"]);
+        const std::string format = received::format_of(
+            req["body"],
+            core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
         std::string err;
         std::vector<std::string> ids;
         for (auto& t : to) {

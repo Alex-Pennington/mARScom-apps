@@ -39,8 +39,10 @@ constexpr int kGroupsPerLine = 7;
 
 // The key indicator of a codress message ("QXR01"), or "" if the text is not
 // one (no indicator after the DTG, or no GR line).
-std::string indicator_of(const std::string& text);
-inline bool is_codress(const std::string& text) { return !indicator_of(text).empty(); }
+std::string indicator_of(const std::string& text, const Service* service = nullptr);
+inline bool is_codress(const std::string& text, const Service* service = nullptr) {
+    return !indicator_of(text, service).empty();
+}
 
 // Enciphers a built plaindress message (start to NNNN, as acp127::build and
 // digest::append make it) with the module in `slot`, under `key` (the tape

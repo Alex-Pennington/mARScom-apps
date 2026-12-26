@@ -19,8 +19,8 @@ const char* check_name(Check c) {
     }
 }
 
-Check check(const std::string& message) {
-    switch (msgform::rules_for(nullptr).digest(message).state) {
+Check check(const std::string& message, const Service* service) {
+    switch (msgform::rules_for(service).digest(message).state) {
         case msgform::DigestState::Correct: return Check::Pass;
         case msgform::DigestState::Wrong: return Check::Fail;
         default: return Check::None;

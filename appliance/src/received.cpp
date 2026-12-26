@@ -17,7 +17,9 @@ const char* form_name(Form f) {
     return "";
 }
 
-std::string procedure(const Message& m) { return msgform::rules_for(nullptr).procedure(m); }
+std::string procedure(const Message& m, const Service* service) {
+    return msgform::rules_for(service).procedure(m);
+}
 
 std::string text_of(const Message& m) {
     std::string out;
@@ -25,14 +27,14 @@ std::string text_of(const Message& m) {
     return out;
 }
 
-bool parse(const std::string& raw, Message& m, std::string* error) {
-    return msgform::rules_for(nullptr).read(raw, m, error);
+bool parse(const std::string& raw, Message& m, std::string* error, const Service* service) {
+    return msgform::rules_for(service).read(raw, m, error);
 }
 
-std::string format_of(const std::string& body) {
-    if (codress::is_codress(body)) return "ACP127_CODRESS";
+std::string format_of(const std::string& body, const Service* service) {
+    if (codress::is_codress(body, service)) return "ACP127_CODRESS";
     Message m;
-    if (parse(body, m, nullptr)) return procedure(m);
+    if (parse(body, m, nullptr, service)) return procedure(m, service);
     acp201::Chat c;
     const std::string first = body.substr(0, body.find_first_of("\r\n"));
     if (acp201::parse(first, c, nullptr)) return "ACP201_CHAT";

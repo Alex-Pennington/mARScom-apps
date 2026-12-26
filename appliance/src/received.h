@@ -18,6 +18,8 @@
 #include <vector>
 
 namespace pna {
+struct Service;  // services.h
+
 namespace received {
 
 enum class Form { Acp127, Acp127Folded, Acp126 };
@@ -57,17 +59,17 @@ struct Message {
 };
 
 // The template that composed m, as SOURCES.csv names it (see above).
-std::string procedure(const Message& m);
+std::string procedure(const Message& m, const Service* service = nullptr);
 
 // Reads one message. Returns false and sets *error when it can't find the
 // envelope (VZCZC, a DE line, BT, text, BT, NNNN).
-bool parse(const std::string& raw, Message& out, std::string* error);
+bool parse(const std::string& raw, Message& out, std::string* error, const Service* service = nullptr);
 
 // The compose format (procedure id) a message's text reads as, for format
 // eligibility (docs/api.md, Services): ACP127_CODRESS when it is
 // enciphered, the procedure() of traffic parse() reads, ACP201_CHAT for a chat
 // line, or "" when it reads as none.
-std::string format_of(const std::string& body);
+std::string format_of(const std::string& body, const Service* service = nullptr);
 
 // The text as one string, lines joined with '\n'.
 std::string text_of(const Message& m);

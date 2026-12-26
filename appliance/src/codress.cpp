@@ -154,12 +154,12 @@ bool from_groups(const std::vector<std::string>& groups, std::string& bytes, std
     return true;
 }
 
-std::string indicator_of(const std::string& text) {
+std::string indicator_of(const std::string& text, const Service* service) {
     Lines L = split(text);
     size_t i = find_fl5(L);
     if (i == std::string::npos || i + 1 >= L.v.size()) return "";
     auto w = words(L.v[i]);
-    return msgform::rules_for(nullptr).key_indicator(w, dtg_words(w), words(L.v[i + 1]));
+    return msgform::rules_for(service).key_indicator(w, dtg_words(w), words(L.v[i + 1]));
 }
 
 bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
