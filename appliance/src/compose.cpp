@@ -1503,6 +1503,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
                   "a bare VZCZC.",
                   ctx.channel_designator.empty() ? "ABC" : ctx.channel_designator);
     }
+    // 203.e is of the tape relay TI: the ACP 127 forms.
+    if ((pi->env == Env::Acp127 || pi->env == Env::Codress) && !val["channel"].empty())
+        rules.check_channel(c, val["channel"]);
     if (pi->env == Env::Chat) {
         Body b0 = def->render(val, RenderCtx{"1"});
         if (b0.lines.size() > 1)
@@ -1814,6 +1817,13 @@ std::string builtin_advice(const AdviceRequest& req, const Context& ctx) {
 }  // namespace compose
 
 // ---------------------------------------------------------------- ACP's forms (msg_form.h)
+
+void msgform::Rules::check_channel(compose::Checker& c, const std::string& letters) const {
+    if (letters.find_first_of("HU") != std::string::npos)
+        c.add("channel", "tip",
+              "Channel letters " + letters + " hold H or U, which are best kept out of a transmission identification.",
+              "Use other letters where your instructions allow it.");
+}
 
 compose::Field msgform::Rules::wrap_field() const {
     return compose::F("wrap", "Break lines at 69 characters", "yn", false, "Y",

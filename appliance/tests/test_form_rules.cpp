@@ -210,6 +210,39 @@ void line1() {
     CHECK(has(built("line1.txt", "UNCLAS EFTO, manual", m), "VV   ABC007     \r\r\n"));
 }
 
+pna::compose::Result composed(const std::map<std::string, std::string>& changes) {
+    using namespace pna;
+    compose::Context ctx;
+    ctx.station = "UHAAAAA";
+    ctx.now = 1795348800;
+    compose::Draft d{"GENADMIN_SIMPLE",
+                     "ACP127_PLAINDRESS",
+                     {{"channel", "ABC"},
+                      {"routing", "UHBBBBB"},
+                      {"originator", "UHAAAAA"},
+                      {"from", "UHAAAAA/TEST ONE"},
+                      {"to", "UHBBBBB/TEST TWO"},
+                      {"msgid_from", "TEST ONE"},
+                      {"subj", "TEST"},
+                      {"remarks", "TEST"}}};
+    for (auto& kv : changes) d.values[kv.first] = kv.second;
+    return compose::check(d, ctx);
+}
+
+// 203.e: H or U in the transmission identification is advised against, and
+// sent all the same.
+void channel_letters() {
+    for (const char* letters : {"ABH", "UBC"}) {
+        const pna::compose::Result r = composed({{"channel", letters}});
+        CHECK(r.ready);
+        bool advised = false;
+        for (auto& i : r.issues)
+            if (i.field == "channel") advised = i.level == "tip";
+        CHECK(advised);
+    }
+    for (auto& i : composed({}).issues) CHECK(i.field != "channel");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -241,6 +274,7 @@ int main(int argc, char** argv) {
 
     writing();
     line1();
+    channel_letters();
     compare_golden(record);
 
     return check::report("test_form_rules");

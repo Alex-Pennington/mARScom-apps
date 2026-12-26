@@ -37,6 +37,7 @@ public:
     std::string message_procedure() const override;
     std::string characters_hint() const override;
     std::string build_hint() const override;
+    void check_channel(compose::Checker& c, const std::string& letters) const override;
     void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
                         const compose::ProcInfo& proc) const override;
     void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,

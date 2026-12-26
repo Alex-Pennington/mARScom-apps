@@ -84,6 +84,10 @@ public:
     // of a message that could not be built, when the rules have another form.
     virtual std::string characters_hint() const { return ""; }
     virtual std::string build_hint() const { return ""; }
+    // Advice on the channel letters of an ACP 127 message. As written (203.e):
+    // avoid H and U in the transmission identification where practicable, so
+    // this advises and never refuses.
+    virtual void check_channel(compose::Checker& c, const std::string& letters) const;
     // Further checks of a field of stations, and of the heading.
     virtual void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
                                 const compose::ProcInfo& proc) const {
