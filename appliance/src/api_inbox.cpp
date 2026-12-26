@@ -1,3 +1,4 @@
+#include "msg_form.h"
 #include "api_inbox.h"
 
 #include "acp127.h"
@@ -386,6 +387,11 @@ const Service* service_of(Core& core, const std::string& name) {
     return core.services() && !name.empty() ? core.services()->find(name) : nullptr;
 }
 
+// The service a stored message is read as: by the rules that wrote or read it.
+const Service* read_as(Core& core, const Message& m) {
+    return msgform::stored_service(core.services(), m.world, m.module);
+}
+
 Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const BbsView& bv, const std::string& me,
                const Service* sv) {
     Item it;
@@ -736,7 +742,7 @@ std::vector<Item> items(Core& core, Db& db, const std::string& dir, int64_t belo
     BbsView bv = bbs_view(db);
     std::vector<Item> out;
     each_row(db, dir, below, [&](const Row& r) {
-        Item it = make_item(r, flags, bv, station_of(core), service_of(core, r.m.world));
+        Item it = make_item(r, flags, bv, station_of(core), read_as(core, r.m));
         if (keep(it)) out.push_back(std::move(it));
         return static_cast<int>(out.size()) < limit;
     });
@@ -988,7 +994,7 @@ std::string mark(Core& core, Db& db, std::map<std::string, std::string>& req) {
     }
     core.note_on(r->m.id, "marked " + st + " by the operator");
     auto flags = load_flags(db);
-    Item it = make_item(*r, flags, bbs_view(db), core.station(), service_of(core, r->m.world));
+    Item it = make_item(*r, flags, bbs_view(db), core.station(), read_as(core, r->m));
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", r->m.id).field("state", it.label).end_object();
     return w.str();
@@ -1045,7 +1051,7 @@ std::string qsl(Core& core, Db& db, std::map<std::string, std::string>& req) {
         // Only a message received for this station takes a receipt (docs/api.md,
         // qsl): the row's state first. Plain or framed alike: a PNA1 row's body is
         // the frame's payload, the ACP 127 text.
-        const bool acp127 = received::parse(r->m.body, rm, nullptr, service_of(core, r->m.world));
+        const bool acp127 = received::parse(r->m.body, rm, nullptr, read_as(core, r->m));
         if (r->m.state == "unverified") {
             not_sent = "an unverified modem decode takes no receipt; K the message the core read from it";
         } else if (r->m.state == "garbled") {
@@ -1369,7 +1375,7 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
     received::Message rm;
     acp201::Chat chat;
     const std::string first_line = r->m.body.substr(0, r->m.body.find_first_of("\r\n"));
-    const Service* source = service_of(core, r->m.world);
+    const Service* source = read_as(core, r->m);
     if (received::parse(r->m.body, rm, nullptr, source)) {
         to_station = strip_cm(rm.originator.empty() ? r->m.src : rm.originator);
         std::string to;
@@ -1383,7 +1389,7 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
         v["to_station"] = to_station;
         if (proc == "ACP127_PLAINDRESS" && !rm.originator.empty()) v["routing"] = first_word(rm.originator);
         if (rm.prec) v["prec"] = std::string(1, rm.prec);
-    } else if (acp201::parse(first_line, chat, nullptr)) {
+    } else if (acp201::parse(first_line, chat, nullptr, source)) {
         tmpl = "FREE_FORM";
         proc = "ACP201_CHAT";
         to_station = strip_cm(chat.from.empty() ? r->m.src : chat.from);
@@ -1828,7 +1834,7 @@ std::string purge(Core& core, Db& db, std::map<std::string, std::string>& req) {
             return true;
         }
         // Owed: processed, and it still takes a receipt (plain or framed, ours, none live).
-        if (f.done == "processed" && !f.qsl_at && make_item(r, flags, bv, me, service_of(core, r.m.world)).takes_receipt &&
+        if (f.done == "processed" && !f.qsl_at && make_item(r, flags, bv, me, read_as(core, r.m)).takes_receipt &&
             !qsl_answered(r.m.id)) {
             ++kept["owed_qsl"];
             return true;
@@ -1927,7 +1933,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
                     .end_object();
         }
         w.end_array();
-        const bool enc = codress::is_codress(m.body, service_of(core, m.world));
+        const bool enc = codress::is_codress(m.body, read_as(core, m));
         std::string decoded, note;
         if (enc) {
             if (auto c = core.clear(m.id)) decoded = c->first;
@@ -1959,13 +1965,13 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
             .field("precedence", acp127::prec_name(it.parsed && it.rm.prec ? it.rm.prec : m.prec))
             .field("compress", false)
             .field("encrypt", enc)
-            .field("key", enc ? codress::indicator_of(m.body, service_of(core, m.world)) : "")
+            .field("key", enc ? codress::indicator_of(m.body, read_as(core, m)) : "")
             .field("source", m.src)
             .field("destination", m.dst)
             .field("ale", m.direction == "in" ? m.src : m.dst)
             .field("data_rate", data_rate)
             .field("interleave", interleave)
-            .field("checksum", digest::check_name(digest::check(m.body, service_of(core, m.world))))
+            .field("checksum", digest::check_name(digest::check(m.body, read_as(core, m))))
             .field("props_note", props_note)
             .end_object();
         if (rec) w.raw("reception", rec->block);

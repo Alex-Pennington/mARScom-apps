@@ -1,3 +1,4 @@
+#include "msg_form.h"
 #include "core.h"
 
 #include "s5066_client.h"
@@ -429,8 +430,22 @@ void Core::tie_cipher() {
         });
 }
 
+void Core::set_services(std::shared_ptr<const Services> s) {
+    std::atomic_store(&services_, s);
+    store_.module_of = [s](const std::string& world) {
+        const Service* sv = s && !world.empty() ? s->find(world) : nullptr;
+        return sv ? msgform::rules_for(sv).name() : std::string();
+    };
+}
+
+const Service* Core::rx_policy() const {
+    return services() && !rx_service_.empty() ? services()->find(rx_service_) : nullptr;
+}
+
 void Core::read_codress(const std::string& id, const std::string& body) {
-    std::string ind = codress::indicator_of(body);
+    const auto row = store_.get(id);
+    const Service* sv = row ? msgform::stored_service(services(), row->world, row->module) : rx_policy();
+    std::string ind = codress::indicator_of(body, sv);
     if (ind.empty()) return;
     auto slot = cipher();
     if (!slot->usable()) {
@@ -450,7 +465,7 @@ void Core::read_codress(const std::string& id, const std::string& body) {
     // docs/cp-link.md, "The cipher hand-off".
     // --------------------------------------------------------------------------
     std::string plain, raw, err;
-    bool ok = codress::decipher(*slot, body, key, plain, &err, &raw);
+    bool ok = codress::decipher(*slot, body, key, plain, &err, &raw, sv);
     crypto::wipe(key);
     if (!ok) {
         log(id, "codress in key " + ind + " could not be read: " + err);
@@ -723,12 +738,12 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
         for (size_t nl; (nl = head.find('\n', used)) != std::string::npos; used = nl + 1) {
             std::string line = head.substr(used, nl - used);
             acp201::Chat c;
-            if (acp201::parse(line, c, nullptr)) plain_chat(line, hearings);
+            if (acp201::parse(line, c, nullptr, rx_policy())) plain_chat(line, hearings);
         }
         if (best == std::string::npos) {
             if (flush) {
                 acp201::Chat c;
-                if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used), hearings);
+                if (acp201::parse(head.substr(used), c, nullptr, rx_policy())) plain_chat(head.substr(used), hearings);
                 loose_.clear();
             } else {
                 loose_.erase(0, used);
@@ -781,7 +796,7 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
 
 void Core::plain_chat(const std::string& text, Hearings& hearings) {
     acp201::Chat c;
-    if (!acp201::parse(text, c, nullptr)) return;
+    if (!acp201::parse(text, c, nullptr, rx_policy())) return;
     std::string dst = first_word(c.to);
     // Ours: to this station's call, or (a receipt to the originator) to an
     // address of ours in a service, -CM taken off.
@@ -852,7 +867,7 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
 
     if (u.compare(0, 5, "chat|") == 0) {
         acp201::Chat c;
-        if (complete && acp201::parse(u, c, nullptr)) {
+        if (complete && acp201::parse(u, c, nullptr, rx_policy())) {
             plain_chat(u, hearings);
             return;
         }

@@ -82,7 +82,7 @@ std::string format_of(const std::string& body, const Service* service) {
     if (parse(body, m, nullptr, service)) return procedure(m, service);
     acp201::Chat c;
     const std::string first = body.substr(0, body.find_first_of("\r\n"));
-    if (acp201::parse(first, c, nullptr)) return "ACP201_CHAT";
+    if (acp201::parse(first, c, nullptr, service)) return "ACP201_CHAT";
     return "";
 }
 

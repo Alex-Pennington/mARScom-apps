@@ -48,6 +48,7 @@
 struct sqlite3;
 
 namespace pna {
+struct Service;  // services.h
 class Stmt;
 
 class Core;
@@ -125,7 +126,7 @@ bool matches(const std::string& pattern, const std::string& recipient);
 
 // The recipients a message names (FL2 routing, TO, INFO, XMT, plain and RI),
 // upper case, without duplicates. Empty when it isn't ACP 127 traffic.
-std::vector<std::string> recipients(const std::string& body);
+std::vector<std::string> recipients(const std::string& body, const Service* service = nullptr);
 
 // The message with the broadcast RI struck from its routing line(s) and
 // addressees. Unchanged when it isn't there.
@@ -189,6 +190,8 @@ private:
         char prec = 'R';
         int64_t created = 0;
     };
+    // The service a held message is read as (msg_form.h).
+    const Service* read_as(const std::string& id);
     void exec(const char* sql);
     bool has_column(const char* table, const char* column);  // the check's statement finished on return
     std::string meta(const std::string& k);

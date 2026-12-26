@@ -792,7 +792,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
     std::string err;
     if (acp201::looks_like_chat(msg->body)) {
         acp201::Chat c;
-        acp201::parse(msg->body, c, &err);
+        acp201::parse(msg->body, c, &err, msgform::stored_service(core.services(), msg->world, msg->module));
         std::string by, warnings;
         for (auto& b : c.receipt_by) by += (by.empty() ? "" : " ") + b;
         for (auto& x : c.warnings) warnings += (warnings.empty() ? "" : "\n") + x;
@@ -820,7 +820,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         return w.str();
     }
     // Codress: read the plain copy when this station has one (Core::read_codress).
-    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    const Service* sv = msgform::stored_service(core.services(), msg->world, msg->module);
     const bool enciphered = codress::is_codress(msg->body, sv);
     std::string key_indicator = enciphered ? codress::indicator_of(msg->body, sv) : "";
     auto clear = enciphered ? core.clear(msg->id) : std::nullopt;
@@ -911,7 +911,7 @@ std::string parse_acp127(Core& core, std::map<std::string, std::string>& req) {
     if (!msg) return error_reply("no message with that id");
     acp127::Message m;
     std::string err;
-    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    const Service* sv = msgform::stored_service(core.services(), msg->world, msg->module);
     if (!acp127::parse(msg->body, m, &err, msgform::rules_for(sv))) return error_reply("not an ACP 127 message: " + err);
     char dtg[32];
     std::snprintf(dtg, sizeof dtg, "%02d%02d%02d%c", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone);
@@ -3148,14 +3148,15 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
             // A file long enough to go in transmission sections (208.e): read
             // from all of them.
             received::Message one, whole;
-            if (!received::parse(m->body, one, nullptr) || !one.sections) return error_reply(err);
+            const Service* sv = msgform::stored_service(core.services(), m->world, m->module);
+            if (!received::parse(m->body, one, nullptr, sv) || !one.sections) return error_reply(err);
             // Two long messages can share a heading and date-time group, so of
             // each section take the one whose serial is nearest its place.
             auto serial = [](const received::Message& x) { return std::atoi(x.serial.c_str()); };
             std::map<int, received::Message> nearest{{one.section, one}};
             for (auto& other : core.list(10000)) {
                 received::Message o;
-                if (!received::parse(other.body, o, nullptr) || !received::same_message(one, o) ||
+                if (!received::parse(other.body, o, nullptr, sv) || !received::same_message(one, o) ||
                     o.section == one.section)
                     continue;
                 const int place = serial(one) + o.section - one.section;

@@ -401,18 +401,18 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 }
 
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error, std::string* raw) {
+              std::string* error, std::string* raw, const Service* service) {
     plaindress.clear();
     if (raw) raw->clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     Lines L = split(codress);
     size_t i5 = find_fl5(L);
     if (i5 == std::string::npos || i5 + 2 >= L.v.size()) return fail(error, "not a codress message");
-    const msgform::Rules& rules = msgform::rules_for(nullptr);
+    const msgform::Rules& rules = msgform::rules_for(service);
     const bool in_text = rules.indicator_in_text();
     auto w5 = words(L.v[i5]);
     size_t n5 = dtg_words(w5);
-    std::string indicator = indicator_of(codress);
+    std::string indicator = indicator_of(codress, service);
     if (indicator.empty() || !is_indicator(indicator))
         return fail(error, in_text ? "no key indicator heading the text" : "no key indicator after the date-time group");
     std::string dtg = join(w5, 0, n5);
@@ -515,16 +515,16 @@ bool decipher(const std::string& codress, const std::string& key, std::string& p
 }
 
 bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>& codress, const std::string& key,
-                       std::string& plaindress, std::string* error) {
+                       std::string& plaindress, std::string* error, const Service* service) {
     plaindress.clear();
     std::vector<received::Message> read(codress.size());
     if (codress.size() == 1) {
-        if (!received::parse(codress[0], read[0], error)) return false;
-        if (!read[0].sections) return decipher(slot, codress[0], key, plaindress, error);
+        if (!received::parse(codress[0], read[0], error, service)) return false;
+        if (!read[0].sections) return decipher(slot, codress[0], key, plaindress, error, nullptr, service);
     }
     std::map<int, size_t> order;
     for (size_t i = 0; i < codress.size(); ++i) {
-        if (!received::parse(codress[i], read[i], error)) return false;
+        if (!received::parse(codress[i], read[i], error, service)) return false;
         if (!received::same_message(read[0], read[i])) return fail(error, "not sections of one message");
         order[read[i].section] = i;
     }

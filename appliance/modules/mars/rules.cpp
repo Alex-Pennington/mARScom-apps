@@ -225,9 +225,15 @@ bool Rules::repeat_request(const received::Message& m, const std::string& id, ms
 
 namespace msgform {
 
-const Rules& built_in_rules() {
-    static const mars::Rules rules;
-    return rules;
+const std::vector<Module>& built_in_modules() {
+    static const mars::Rules mars_rules;
+    static const mars::AmateurRules amateur_rules;
+    // The names under which tables without messages.module were shipped.
+    static const std::vector<Module> modules = {
+        {&mars_rules, {"mars", "shares", "cfars", "afmars", "amars", "ars"}},
+        {&amateur_rules, {"amateur"}},
+    };
+    return modules;
 }
 
 }  // namespace msgform

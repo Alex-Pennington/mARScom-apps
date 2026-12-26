@@ -79,6 +79,7 @@
     "automatic": 20
   },
   "messages": {
+    "module": "mars",
     "encryption": false,
     "key_source": null,
     "acks": "none",

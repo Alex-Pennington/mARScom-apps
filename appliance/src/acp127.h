@@ -138,6 +138,9 @@ public:
     virtual ~ReadRules() = default;
     // 204.a: routing indicators are the ACP 117 ones, all letters.
     virtual bool routing_indicator(const std::string& s) const;
+    // Why nothing may be written with these rules (a service names a rules
+    // module that is not there), or "". Reading still follows ACP.
+    virtual std::string unusable() const { return ""; }
     // Format line 3 in another form than "serial DD/HHMMZ". Edition: read it
     // as the edition's; Taken: the serial and time filed are set in m;
     // Refused: *error says why.

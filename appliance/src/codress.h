@@ -66,7 +66,7 @@ bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, 
 // Deciphers the sections of one codress message, given in any order, into the
 // plaindress they were made from.
 bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>& codress, const std::string& key,
-                       std::string& plaindress, std::string* error);
+                       std::string& plaindress, std::string* error, const Service* service = nullptr);
 
 // Enciphers a built plaindress message (start to NNNN, as acp127::build and
 // digest::append make it) with the module in `slot`, under `key` (the tape
@@ -88,7 +88,7 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 // message's line ending. raw, when asked for, gets the bytes exactly as the
 // cipher gave them (the part after format line 5).
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error, std::string* raw = nullptr);
+              std::string* error, std::string* raw = nullptr, const Service* service = nullptr);
 bool decipher(const std::string& codress, const std::string& key, std::string& plaindress, std::string* error);
 
 // The raw decrypted bytes of a received message, kept beside its plain copy
