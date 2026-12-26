@@ -1,6 +1,8 @@
 // ACP 127(G) message format. See acp127.h for the edition and the conventions.
 #include "acp127.h"
 
+#include "msg_form.h"
+
 #include <cctype>
 #include <cstdio>
 #include <sstream>
@@ -62,11 +64,11 @@ bool check_address(const Address& a, const std::string& what, std::string* error
     return true;
 }
 
-Address parse_address(const std::string& s) {
+Address parse_address(const std::string& s, const ReadRules& rules) {
     Address a;
     size_t slash = s.find('/');
     std::string head = slash == std::string::npos ? s : s.substr(0, slash);
-    if (slash != std::string::npos && valid_ri(head)) {
+    if (slash != std::string::npos && rules.routing_indicator(head)) {
         a.ri = head;
         a.plain = s.substr(slash + 1);
     } else {
@@ -107,20 +109,15 @@ bool parse_dtg(const std::vector<std::string>& t, size_t i, Dtg& d, std::string*
 }  // namespace
 
 // ACP 127(G) takes routing indicators from the ACP 117 series (204.a), all
-// letters. MARS stations also put call signs (AAR4MW), tactical calls
-// (KAPPAMAIN), collectives (B7Q) and suffixed RIs (UHDJRKW-OP) in the same
-// places (traffic samples 02, 23, 26, 33), so this follows the samples:
-// 3 to 12 of A-Z, 0-9 and '-', with at least one letter, not starting or
-// ending with '-'.
-bool valid_ri(const std::string& s) {
-    if (s.size() < 3 || s.size() > 12 || s.front() == '-' || s.back() == '-') return false;
-    bool letter = false;
-    for (char c : s) {
-        if (c >= 'A' && c <= 'Z') letter = true;
-        else if (!((c >= '0' && c <= '9') || c == '-')) return false;
-    }
-    return letter;
+// letters.
+bool ReadRules::routing_indicator(const std::string& s) const {
+    if (s.size() < 3 || s.size() > 12) return false;
+    for (char c : s)
+        if (c < 'A' || c > 'Z') return false;
+    return true;
 }
+
+bool valid_ri(const std::string& s) { return msgform::rules_for(nullptr).routing_indicator(s); }
 
 const char* prec_name(char p) {
     switch (p) {
@@ -363,6 +360,10 @@ std::string build(const Message& m, std::string* error) {
 }
 
 bool parse(const std::string& raw, Message& m, std::string* error) {
+    return parse(raw, m, error, msgform::rules_for(nullptr));
+}
+
+bool parse(const std::string& raw, Message& m, std::string* error, const ReadRules& rules) {
     m = Message();
     // Lines, with machine functions removed: CRs, BELs, blank lines (the 8 LFs).
     std::vector<std::string> L;
@@ -422,7 +423,7 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         return fail(error, "format line 2: must start ZZ, OO, PP or RR");
     m.prec = t2[0][0];
     for (size_t k = 1; k < t2.size(); ++k) {
-        if (!valid_ri(t2[k])) return fail(error, "format line 2: '" + t2[k] + "' is not a routing indicator");
+        if (!rules.routing_indicator(t2[k])) return fail(error, "format line 2: '" + t2[k] + "' is not a routing indicator");
         m.routing.push_back(t2[k]);
     }
     if (m.routing.empty()) return fail(error, "format line 2: no routing indicator");
@@ -430,19 +431,12 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
     // Format line 3.
     auto t3 = split_ws(at(i++));
     if (t3.size() != 4 || t3[0] != "DE") return fail(error, "format line 3: must be DE, RI, serial, filing time");
-    if (!valid_ri(t3[1])) return fail(error, "format line 3: bad originating routing indicator");
+    if (!rules.routing_indicator(t3[1])) return fail(error, "format line 3: bad originating routing indicator");
     m.originator_ri = t3[1];
     const std::string& ft = t3[3];
-    if (t3[2].size() == 5 && t3[2][0] == '#' && all_digits(t3[2].substr(1))) {
-        if (ft.size() != 7 || !all_digits(ft)) return fail(error, "format line 3: time filed must be DDDHHMM");
-        m.mars_fl3 = true;
-        m.station_serial = t3[2].substr(1);
-        m.filing_yday = std::stoi(ft.substr(0, 3));
-        m.filing_hour = std::stoi(ft.substr(3, 2));
-        m.filing_minute = std::stoi(ft.substr(5, 2));
-        if (m.filing_yday < 1 || m.filing_yday > 366 || m.filing_hour > 23 || m.filing_minute > 59)
-            return fail(error, "format line 3: time filed out of range");
-    } else {
+    const ReadRules::Line3 other = rules.line3(t3[2], ft, m, error);
+    if (other == ReadRules::Line3::Refused) return false;
+    if (other == ReadRules::Line3::Edition) {
         if (!valid_serial(t3[2])) return fail(error, "format line 3: bad station serial");
         if (ft.size() != 8 || ft[2] != '/' || ft[7] != 'Z' || !all_digits(ft.substr(0, 2)) ||
             !all_digits(ft.substr(3, 4)))
@@ -475,10 +469,10 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
 
     // Format lines 6 to 9.
     if (!starts_with(at(i), "FM ")) return fail(error, "format line 6: FM missing");
-    m.from = parse_address(at(i++).substr(3));
+    m.from = parse_address(at(i++).substr(3), rules);
     if (!starts_with(at(i), "TO ")) return fail(error, "format line 7: TO missing");
     std::vector<Address>* list = &m.to;
-    m.to.push_back(parse_address(at(i++).substr(3)));
+    m.to.push_back(parse_address(at(i++).substr(3), rules));
     for (;; ++i) {
         const std::string& l = at(i);
         if (i >= L.size()) return fail(error, "message ends before BT");
@@ -486,15 +480,15 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         if (starts_with(l, "INFO ")) {
             if (list != &m.to) return fail(error, "format line 8: INFO out of order");
             list = &m.info;
-            list->push_back(parse_address(l.substr(5)));
+            list->push_back(parse_address(l.substr(5), rules));
         } else if (starts_with(l, "XMT ")) {
             if (list == &m.xmt) return fail(error, "format line 9: XMT twice");
             list = &m.xmt;
-            list->push_back(parse_address(l.substr(4)));
+            list->push_back(parse_address(l.substr(4), rules));
         } else if (starts_with(l, "GR ") && all_digits(l.substr(3)) && at(i + 1) == "BT") {
             m.line10 = l;
         } else {
-            list->push_back(parse_address(l));
+            list->push_back(parse_address(l, rules));
         }
     }
     ++i;  // BT, format line 11
@@ -527,12 +521,10 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
     m.text = text;
     ++i;
 
-    // Format line 15 (optional), then NNNN. MSC stations (and this engine)
-    // also put a [DIGEST:...] line before NNNN: an error check over the
-    // text (digest.h), not part of ACP 127, read by digest::check. This
-    // engine may add a [SIG:...] line after it (station.h).
+    // Format line 15 (optional), then NNNN. The station's rules may pass over
+    // one line here; this engine may add a [SIG:...] line after it (station.h).
     if (starts_with(at(i), "C ")) m.correction = at(i++);
-    if (starts_with(at(i), "[DIGEST:")) ++i;
+    if (rules.closing_line(at(i))) ++i;
     if (starts_with(at(i), "[SIG:")) ++i;  // a station signature (station.h)
     if (at(i) != "NNNN") return fail(error, "format line 16: NNNN missing");
     if (i + 1 != L.size()) return fail(error, "text after NNNN");

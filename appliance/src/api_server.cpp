@@ -26,6 +26,7 @@
 #include "crypto.h"
 #include "digest.h"
 #include "keys.h"
+#include "msg_form.h"
 #include "station.h"
 #include "bundle.h"
 #include "parts.h"
@@ -674,21 +675,6 @@ int limit_of(std::map<std::string, std::string>& req, int def, int max, bool* ba
     return limit;
 }
 
-// How a service message names a message: "#0209 062310Z NOV 2019", as the
-// SVC template asks.
-std::string repeat_ref(const received::Message& m, const std::string& id) {
-    static const char* kMon[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
-    std::string r = m.serial.empty() ? id : "#" + m.serial;
-    if (m.has_dtg && m.dtg.month >= 1 && m.dtg.month <= 12) {
-        char b[40];
-        std::snprintf(b, sizeof b, " %02d%02d%02d%c %s", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone,
-                      kMon[m.dtg.month - 1]);
-        r += b;
-        if (m.dtg.year) r += " " + std::to_string(m.dtg.year);
-    }
-    return r;
-}
-
 // parse_traffic: reads a stored message in any form MARS stations send
 // (received.h), or a chat line (acp201.h), and lists what it had to tolerate.
 std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
@@ -794,12 +780,14 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
     // The message stands; offer a service message asking for a repeat.
     if (air == digest::Check::Fail || inner == digest::Check::Fail) {
         w.field("possibly_garbled", true);
-        w.begin_object("repeat_request")
-            .field("template", "SVC")
-            .field("to_station", msg->src)
-            .field("refs", repeat_ref(m, msg->id))
-            .field("svc_text", "REQUEST REPEAT, DIGEST FAILED")
-            .end_object();
+        msgform::RepeatRequest again;
+        if (msgform::rules_for(nullptr).repeat_request(m, msg->id, again))
+            w.begin_object("repeat_request")
+                .field("template", again.form)
+                .field("to_station", msg->src)
+                .field("refs", again.refs)
+                .field("svc_text", again.text)
+                .end_object();
     }
     w.end_object();
     return w.str();

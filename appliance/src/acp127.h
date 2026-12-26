@@ -116,17 +116,44 @@ size_t marking_words(const std::vector<std::string>& words);
 // missing field).
 std::string build(const Message& m, std::string* error);
 
+// The points of format lines 3 to 16 where a service's rules may depart from
+// the edition. The defaults are the edition as written.
+class ReadRules {
+public:
+    virtual ~ReadRules() = default;
+    // 204.a: routing indicators are the ACP 117 ones, all letters.
+    virtual bool routing_indicator(const std::string& s) const;
+    // Format line 3 in another form than "serial DD/HHMMZ". Edition: read it
+    // as the edition's; Taken: the serial and time filed are set in m;
+    // Refused: *error says why.
+    enum class Line3 { Edition, Taken, Refused };
+    virtual Line3 line3(const std::string& serial, const std::string& filed, Message& m, std::string* error) const {
+        (void)serial;
+        (void)filed;
+        (void)m;
+        (void)error;
+        return Line3::Edition;
+    }
+    // Whether a line between the closing BT and NNNN, outside the edition, is
+    // passed over.
+    virtual bool closing_line(const std::string& line) const {
+        (void)line;
+        return false;
+    }
+};
+
 // Parses a message built by build() or by another station that follows the
 // same edition. Accepts "\r\r\n", "\r\n" or "\n" line ends. Returns false and
 // sets *error (naming the format line) on anything it cannot place.
 bool parse(const std::string& text, Message& out, std::string* error);
+// The same with the given rules in place of the station's (msg_form.h).
+bool parse(const std::string& text, Message& out, std::string* error, const ReadRules& rules);
 
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);
 
-// True if s can stand where a routing indicator goes: 3 to 12 of A-Z, 0-9
-// and '-' with at least one letter. Wider than ACP 127(G), to take the call
-// signs and tactical calls MARS stations use (see acp127.cpp).
+// True if s can stand where a routing indicator goes under the station's
+// rules (ReadRules::routing_indicator, msg_form.h).
 bool valid_ri(const std::string& s);
 
 // True if every character is one ACP 127 text may carry (134, 140): A-Z,

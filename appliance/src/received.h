@@ -1,49 +1,9 @@
-// Reading traffic as MARS stations actually send it.
+// Reading received traffic, in any form the stations of a service send.
 //
-// acp127::parse() reads ACP 127(G) to the letter, which is what this
-// appliance sends. Traffic from other stations departs from the edition in
-// ways the MARS traffic samples show (tests/fixtures/mars-samples), and this
-// reader takes all of them. It is drawn from those samples, not from an ACP
-// edition:
-//
-//  - Text before VZCZC (a receive time like "2035Z", an ALE link tag, noise)
-//    and after NNNN is ignored. Lines may end CRLF or LF, carry trailing
-//    spaces, or all be indented.
-//  - Format line 1 is VZCZC, with or without the channel and serial.
-//  - Three header shapes:
-//      Acp127        "PP RI RI" then "DE RI #0038 3102053" (HQ traffic)
-//      Acp127Folded  "PP RI RI DE RI #0038 3102053" on one line: the MSC 16L
-//                    templates, format lines 2 and 3 folded (region and
-//                    station traffic); the time filed may spill to the next line
-//      Acp126        "CALL DE STATION NR 051", the ACP 126(C) heading line with
-//                    the ACP 127 envelope around it (batch 1 samples 43, 44, 45)
-//  - Each message is also named by the template that composed it, as the
-//    samples' SOURCES.csv names them (procedure()):
-//      ACP127_PLAINDRESS  unfolded header, FM and TO, plain text
-//      ACP127_CODRESS     unfolded header, a key indicator after the DTG, a
-//                         "GR nnn" line and an enciphered body (not read)
-//      16L_P2P_* / 16L_RI_*  folded header from a call sign (P2P) or an RI;
-//                         FULL has FM/TO, ABBR doesn't, SIMPLE has no
-//                         precedence prosign either (by design, not an error)
-//      ACP126_PLAINDRESS  "NR nnn", then a DTG line, FM and TO
-//      ACP126_SIMPLE      "NR nnn", then BT; the station's own call may be
-//                         missing ("ALL DE NR 001")
-//  - A relay may put two RIs after DE (batch 2 sample 01); the second goes to
-//    relay.
-//  - The precedence prosign may be missing, the originator may be empty
-//    ("DE #0547", "ALL DE NR 001"), and call signs, tactical calls or
-//    lower-case RIs may stand where RIs go.
-//  - Format line 4 (ZNR UUUUU, ZNY EEEEE, a ZEK or "ZEK ZOB" line), the DTG
-//    and FM/TO/INFO/XMT are all optional; a further addressee of one kind is
-//    on a line of its own; a long FM runs on to the next line; an address may
-//    be "RI/PLAIN", "RI PLAIN" or plain alone.
-//  - The text may or may not start with a marking (acp127::marking_words()).
-//    Page headers ("PAGE 2 RI #0129 UNCLAS", also without the '#' or without
-//    UNCLAS) are dropped, in the text and after the closing BT.
-//  - After the closing BT: the station serial again (#0212), an MSC
-//    [DIGEST:...] line, or a correction line.
-//  - A message that ends after the closing BT without NNNN is taken with a
-//    warning. One cut off before the closing BT is refused.
+// acp127::parse() reads ACP 127(G). What else is taken, and how a message is
+// read, are the service's rules (msg_form.h; the built-in ones are in
+// modules/). Anything outside the edition that was taken anyway is listed in
+// warnings. A message of any marking is read, and the marking is kept as sent.
 //
 // Chat lines (ACP 201 style, "<dest>-CM DE <call> // text // HHMMZ K") have
 // no envelope; acp201.h reads them.
