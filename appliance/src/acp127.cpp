@@ -534,7 +534,13 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
                                                size_t head_lines) {
     // A page with part of the heading on it is not a page of text (208.e).
     const size_t capacity = ((head_lines + kPageLines - 1) / kPageLines + kTextPages) * kPageLines - head_lines;
-    if (text.size() <= capacity) return {text};
+    // A section is also one message on the station's link, 8192 bytes at most
+    // (frame.h): full lines end it before the fifth page does, the text cut
+    // at a point of 208.e.(1) all the same. The rest is room for the heading.
+    constexpr size_t kSectionBytes = 7000;
+    size_t bytes = 0;
+    for (const std::string& l : text) bytes += l.size() + 3;
+    if (text.size() <= capacity && bytes <= kSectionBytes) return {text};
     // The label goes after the marking, and after SVC, on the first line.
     std::string lead = marking;
     std::vector<std::string> body = text;
@@ -551,6 +557,13 @@ std::vector<std::vector<std::string>> sections(const std::vector<std::string>& t
     const size_t room = capacity - 1;
     for (size_t at = 0; at < body.size();) {
         size_t n = std::min(room, body.size() - at);
+        for (size_t k = 0, used = 0; k < n; ++k) {
+            used += body[at + k].size() + 3;
+            if (used > kSectionBytes && k) {
+                n = k;
+                break;
+            }
+        }
         // 208.e.(1): end at the end of a sentence where one is near enough.
         if (at + n < body.size())
             for (size_t k = n; k > room / 2; --k) {

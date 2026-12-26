@@ -674,6 +674,12 @@ void send_paths() {
         std::vector<std::string> sent = queued(core, v);
         CHECK(sent.size() == 3 && joined_sections(sent) == text);
         CHECK(!call(core, with("send_acp127", {{"text", "SHORT"}})).get("ids"));
+        // Full lines: each section still fits one message on the link.
+        std::string dense;
+        for (int i = 0; i < 300; ++i) dense += (i ? "\n" : "") + std::to_string(1000 + i) + " " + std::string(63, 'X') + ".";
+        sent = queued(core, call(core, with("send_acp127", {{"text", "\n" + dense}})));
+        CHECK(!sent.empty() && joined_sections(sent) == dense);
+        for (const std::string& s : sent) CHECK(s.size() <= kMaxBody);
 
         // A file in sections, and read back from one of them.
         std::string data;
