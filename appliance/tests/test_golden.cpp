@@ -167,6 +167,8 @@ std::string filled(const compose::Field& f, const std::string& proc) {
     if (k == "groups") return "AB12 CD34\nEF56 GH78";
     if (k == "metars") return "KAAA 221200Z 00000KT 10SM CLR 10/05 A3000";
     std::string s = f.example.empty() ? std::string("TEST VALUE") : f.example;
+    // This example has a ';', which the capitals-only procedures refuse.
+    if (f.key == "response") s = "THREE FACILITIES FOUND. DETAILS FOLLOW.";
     if (chat) return s.substr(0, s.find('\n'));
     if (k == "lines") s += std::string("\n") + kLong;
     return s;
@@ -344,7 +346,7 @@ std::shared_ptr<const Services> voice_services() {
     const std::string at = R"("waveforms": ["110a"])";
     const size_t p = mars.find(at);
     CHECK(p != std::string::npos);
-    mars.replace(p, at.size(), at + R"(, "voice_modes": ["codec2-700c", "melpe-1200"])");
+    mars.replace(p, at.size(), at + R"(, "payload_modes": ["1200S"], "voice_modes": ["codec2-700c", "melpe-1200"])");
     std::vector<std::string> refused;
     auto t = Services::from_texts({{"mars", mars}, {"amateur", slurp(test_services_source_dir() + "/amateur.json")}},
                                   &refused);
@@ -392,9 +394,9 @@ void send_paths(const fs::path& dir) {
 
     Station s{core, "send.txt", {}};
     s.run("key_import", {{"cmd", "key_import"}, {"text", keys::format_tape(fixed_tape())}}, 0);
-    s.run("book station", {{"cmd", "book_put"}, {"name", "AAR8BB"}, {"kind", "station"}, {"call", "AAR8BB"}}, 0);
+    s.run("book station", {{"cmd", "book_put"}, {"service", "mars"}, {"name", "AAR8BB"}, {"kind", "station"}, {"call", "AAR8BB"}}, 0);
     s.run("book collective",
-          {{"cmd", "book_put"}, {"name", "TESTGROUP"}, {"kind", "collective"}, {"members", "AAR9AA;AAR8BB"}}, 0);
+          {{"cmd", "book_put"}, {"service", "mars"}, {"name", "TESTGROUP"}, {"kind", "collective"}, {"members", "AAR9AA;AAR8BB"}}, 0);
 
     // compose_send: each procedure, signed and unsigned; codress is signed inside.
     for (const auto& p : compose::procedures()) {
@@ -444,9 +446,9 @@ void send_paths(const fs::path& dir) {
     full["transmission"] = "T";
     full["info"] = "UHAAAB/TEST TWO";
     full["xmt"] = "UHAAAD/TEST THREE";
-    full["line10"] = "ACCT TEST";
+    full["line10"] = "GR 4";
     full["fl3"] = "edition";
-    s.run("send_acp127 full", full, -1);
+    s.run("send_acp127 full", full);
     auto file = d127;
     file["cmd"] = "send_file";
     file["file_name"] = "test.bin";
@@ -496,10 +498,13 @@ void send_paths(const fs::path& dir) {
     received_row(inbox, "IN-1", "AAR9AA", "AAM497",
                  traffic("AAM497", "AAR9AA", 31, "LINE ONE\r\nLINE TWO\r\nLINE THREE"));
     received_row(inbox, "IN-2", "AAR7ZZ", "AAM497", traffic("AAM497", "AAR7ZZ", 32, "PLEASE RECEIPT"));
+    received_row(inbox, "IN-3", "AAR9AA", "AAM497",
+                 "VZCZC\r\nRR AAM497\r\nDE AAR9AA #0033 3261200\r\nZNR UUUUU\r\nR 221200Z NOV 2026\r\n"
+                 "FM AAR9AA\r\nTO AAM497\r\nBT\r\nUNCLAS\r\nSEND THIS ON\r\nBT\r\nNNNN\r\n");
     s.run("retransmit", {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"}});
     s.run("retransmit lines", {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"},
                                {"lines", "5-6"}, {"prec", "O"}});
-    s.run("retransmit with key", {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"},
+    s.run("retransmit with key", {{"cmd", "retransmit"}, {"id", "IN-3"}, {"confirm", "Y"}, {"to", "AAR9AA"},
                                   {"key", "QXR01"}});
     s.run("receipt", {{"cmd", "qsl"}, {"id", "IN-2"}, {"send", "Y"}});
 }
@@ -530,7 +535,7 @@ void bbs_paths(const fs::path& dir) {
     core.set_services(test_services());
     core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
     Station s{core, "bbs.txt", {}};
-    s.run("bbs_set", {{"cmd", "bbs_set"}, {"machine_mode", "true"}, {"accept", "everyone"},
+    s.run("bbs_set", {{"cmd", "bbs_set"}, {"machine_mode", "true"}, {"accept", "all"},
                       {"commands_ct_only", "false"}, {"ack_delay_ms", "0"}}, 0);
     bbs::Engine& engine = bbs::engine(core);
     Store inbox(db);
@@ -606,7 +611,7 @@ void air_paths(const fs::path& dir) {
     c.hour = 12;
     c.minute = 0;
     c.day = 22;
-    c.cp_id = "abc123";
+    c.cp_id = "ABC123";
     std::string err;
     const std::string line = acp201::build(c, &err);
     CHECK(!line.empty());
@@ -615,7 +620,7 @@ void air_paths(const fs::path& dir) {
     CHECK(ack.rfind("ack|", 0) == 0);
     add("air.txt", "chat heard", line);
     add("air.txt", "CP ack", ack);
-    tape->hear("chat|abc124|AAM497 DE AAR9AA // CUT SHORT");
+    tape->hear("chat|ABC124|AAM497 DE AAR9AA // CUT SHORT");
     const std::string nack = tape->next();
     CHECK(nack.rfind("nack|", 0) == 0);
     add("air.txt", "CP nack", nack);
