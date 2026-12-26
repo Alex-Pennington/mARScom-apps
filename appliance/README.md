@@ -356,12 +356,18 @@ is not compared. "16L" is the folded forms (`16L_P2P_*`, `16L_RI_*`).
 | 204.c: a routing indicator appears once in format line 2 | Default rules: each indicator once, in the order first written. MARS rules: as the operator wrote them | neither | repaired; MARS rules keep it, to be decided |
 | 205.a: plain language addresses are not used with call signs in one address component | Default rules: a message that mixes them in format lines 6 to 9 is refused. A call sign is one group of letters and digits. MARS rules: not checked | neither | repaired; MARS rules keep it, to be decided |
 | 201.b, 138.e, 210.a: text exactly as written, tables kept | Default rules: as written, with runs of spaces, empty lines and tables; only a line over 69 characters is cut, at a space. MARS rules: in ACP127 plaindress and CODRESS runs of spaces become one and empty lines go. A broken 16L line loses its extra spaces | neither | repaired; MARS rules keep it, to be decided |
-| 201.b: text exactly as written | Plaindress forms put lower case into capitals, with a tip to the operator | neither (the character set has no lower case) | fault: to be repaired to the paragraph |
 | 134.b, 140: only the listed characters | 16L: characters are not checked, and lower case goes as typed | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | No pages | neither (MSC samples have pages) | fault: to be repaired to the paragraph |
 | 208.e to 208.g: more than five pages are sent as transmission sections | No sections | neither | fault: to be repaired to the paragraph |
 | 405.a, 405.c: a service message is abbreviated plaindress with its security warning | The `SVC` template is offered in 16L forms only, with no line 4 and no line 1 prosign | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 134.b, 140: `#` is not an authorized character | The `SVC` template and the repeat request name a message as `#147` in the text | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
+
+**Lower case is not a difference.** The code of ACP 127(G) 140 (International
+Telegraph Alphabet No 2) has one alphabet: its two cases are letters and
+figures (137.a). A letter has one form on the circuit, so writing it in capitals
+alters nothing of 201.b, or of ACP 126(C) 401.a. The plaindress and ACP 126
+forms put lower case into capitals and tell the operator; `send_acp127` and
+`send_acp126` refuse it.
 
 ## Message format: ACP 126
 
@@ -421,7 +427,6 @@ these in every service today.
 | 112 (lines 14 to 16): the same | `[SIG:...]` on a signed message | this project | open: place to be decided |
 | 202.x(2): in a multiple call, one serial number for each called station | One `NR` for all of them | neither | fault: to be repaired to the paragraph |
 | 401.a: the text goes as written | Default rules: as written; a line is cut only where the 69-character limit is on. MARS rules: runs of spaces become one and empty lines go | neither | repaired; MARS rules keep it, to be decided |
-| 401.a: the text goes as written | `compose_send` puts lower case into capitals, with a tip to the operator | neither | fault: to be repaired to the paragraph |
 | 104.f, 403.a: no line over 69 characters unless separate instructions allow it | `compose_send` sends long lines as written unless `wrap` is `Y` (default `N`) | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 409: more than 20 lines of heading and text are sent in pages | No pages | neither | fault: to be repaired to the paragraph |
 | 112 (lines 6 and 7): no `RI/PLAIN` address form is shown | An address with both is sent as `RI/PLAIN` | MARS samples (43) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
