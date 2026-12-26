@@ -247,11 +247,13 @@ void compose_markings() {
                     else if (f.key == "channel" || f.key == "wrap") continue;
                     else d.values[f.key] = filled(f, p.id);
                 }
-                // Lower case is put in capitals by the procedures that carry only
-                // capitals; the rest send it, and the symbols, as written.
-                const bool capitals = p.id.rfind("ACP12", 0) == 0;
+                // The ACP 127 and ACP 126 plaindress forms put lower case in
+                // capitals. Codress does not, and its builder refuses it. The
+                // rest send lower case and symbols as written.
                 if (d.values.count("text"))
-                    d.values["text"] = capitals ? "Lower case (test): line 1." : "Lower case & symbols # \"here\"";
+                    d.values["text"] = p.id == "ACP127_CODRESS" ? "CAPITALS (TEST): LINE 1."
+                                       : p.id.rfind("ACP12", 0) == 0 ? "Lower case (test): line 1."
+                                                                      : "Lower case & symbols # \"here\"";
                 const auto r = compose::check(d, ctx);
                 CHECK(r.ready);
                 add("markings.txt", p.id + " " + mark.name + " " + prec, describe(r));
