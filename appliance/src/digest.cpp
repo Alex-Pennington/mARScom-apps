@@ -1,7 +1,8 @@
-// The MSC message digest. See digest.h.
+// The digest line. See digest.h. The rules that read it are the service's
+// (msg_form.h); this puts one on a built message.
 #include "digest.h"
 
-#include "crypto.h"
+#include "msg_form.h"
 
 #include <vector>
 
@@ -34,52 +35,13 @@ std::string trim(const std::string& s) {
     return s.substr(a, b - a);
 }
 
-// Qt's QString::simplified(): whitespace runs become one space, ends trimmed.
-std::string simplified(const std::string& s) {
-    std::string o;
-    bool gap = false;
-    for (char c : s) {
-        if (space(c)) {
-            gap = !o.empty();
-        } else {
-            if (gap) o += ' ';
-            gap = false;
-            o += c;
-        }
-    }
-    return o;
-}
-
 bool starts_with(const std::string& s, const char* p) { return s.compare(0, std::char_traits<char>::length(p), p) == 0; }
 
 }  // namespace
 
-std::string compute(const std::string& message) {
-    std::string body;
-    bool in = false, cls = false;
-    for (const std::string& raw : lines_of(message)) {
-        std::string line = trim(raw);
-        if (line == "BT" || starts_with(line, "BT ")) {
-            in = !in;
-            continue;
-        }
-        if (!in) continue;
-        if (!cls && starts_with(line, "UNCLAS")) {
-            cls = true;
-            continue;
-        }
-        body += line + "\n";
-    }
-    return crypto::md5_hex_upper(simplified(body));
-}
+std::string compute(const std::string& message) { return msgform::rules_for(nullptr).digest_of(message); }
 
-std::string written(const std::string& message) {
-    for (const std::string& raw : lines_of(message)) {
-        std::string line = simplified(raw);
-        if (starts_with(line, "[DIGEST:") && line.back() == ']') return line.substr(8, line.size() - 9);
-    }
-    return "";
-}
+std::string written(const std::string& message) { return msgform::rules_for(nullptr).digest(message).value; }
 
 const char* check_name(Check c) {
     switch (c) {
@@ -90,11 +52,11 @@ const char* check_name(Check c) {
 }
 
 Check check(const std::string& message) {
-    std::string w = written(message);
-    if (w.empty()) return Check::None;
-    for (auto& c : w)
-        if (c >= 'a' && c <= 'f') c = static_cast<char>(c - 'a' + 'A');
-    return w == compute(message) ? Check::Pass : Check::Fail;
+    switch (msgform::rules_for(nullptr).digest(message).state) {
+        case msgform::DigestState::Correct: return Check::Pass;
+        case msgform::DigestState::Wrong: return Check::Fail;
+        default: return Check::None;
+    }
 }
 
 std::string append(const std::string& message) {

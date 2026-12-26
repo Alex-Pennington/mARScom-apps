@@ -12,6 +12,8 @@
 // authenticated by the cipher's own tag (codress.h), and any message can carry
 // its sender's signature (station.h, docs/crypto.md).
 //
+// The computing and the reading are the service's rules (msg_form.h).
+//
 // Reading is a little more forgiving than MSC: lines are trimmed before BT and
 // UNCLAS are looked for, so indented traffic is read too. For text without
 // leading spaces the two give the same digest.

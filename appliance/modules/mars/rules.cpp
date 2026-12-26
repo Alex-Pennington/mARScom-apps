@@ -1,0 +1,114 @@
+// The built-in message rules: the line rules of the ACP 127 reader, the codress
+// key indicator and the repeat request. See rules.h.
+#include "rules.h"
+
+#include <cstdio>
+
+namespace pna {
+
+namespace {
+
+bool all_digits(const std::string& s) {
+    if (s.empty()) return false;
+    for (char c : s)
+        if (c < '0' || c > '9') return false;
+    return true;
+}
+
+bool starts_with(const std::string& s, const char* p) { return s.compare(0, std::char_traits<char>::length(p), p) == 0; }
+
+bool refuse(std::string* error, const char* why) {
+    if (error) *error = why;
+    return false;
+}
+
+// How a service message names a message: "#0209 062310Z NOV 2019", as the
+// SVC template asks.
+std::string repeat_ref(const received::Message& m, const std::string& id) {
+    static const char* kMon[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+    std::string r = m.serial.empty() ? id : "#" + m.serial;
+    if (m.has_dtg && m.dtg.month >= 1 && m.dtg.month <= 12) {
+        char b[40];
+        std::snprintf(b, sizeof b, " %02d%02d%02d%c %s", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone,
+                      kMon[m.dtg.month - 1]);
+        r += b;
+        if (m.dtg.year) r += " " + std::to_string(m.dtg.year);
+    }
+    return r;
+}
+
+}  // namespace
+
+namespace mars {
+
+// MARS stations also put call signs (AAR4MW), tactical calls (KAPPAMAIN),
+// collectives (B7Q) and suffixed RIs (UHDJRKW-OP) where ACP 117 routing
+// indicators go (traffic samples 02, 23, 26, 33), so this follows the samples:
+// 3 to 12 of A-Z, 0-9 and '-', with at least one letter, not starting or
+// ending with '-'.
+bool Rules::routing_indicator(const std::string& s) const {
+    if (s.size() < 3 || s.size() > 12 || s.front() == '-' || s.back() == '-') return false;
+    bool letter = false;
+    for (char c : s) {
+        if (c >= 'A' && c <= 'Z') letter = true;
+        else if (!((c >= '0' && c <= '9') || c == '-')) return false;
+    }
+    return letter;
+}
+
+// "DE RI #0134 0330009": the serial as four digits after '#' and the time
+// filed as Julian day, hour and minute.
+Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, acp127::Message& m,
+                          std::string* error) const {
+    if (serial.size() != 5 || serial[0] != '#' || !all_digits(serial.substr(1))) return Line3::Edition;
+    if (filed.size() != 7 || !all_digits(filed)) {
+        refuse(error, "format line 3: time filed must be DDDHHMM");
+        return Line3::Refused;
+    }
+    m.mars_fl3 = true;
+    m.station_serial = serial.substr(1);
+    m.filing_yday = std::stoi(filed.substr(0, 3));
+    m.filing_hour = std::stoi(filed.substr(3, 2));
+    m.filing_minute = std::stoi(filed.substr(5, 2));
+    if (m.filing_yday < 1 || m.filing_yday > 366 || m.filing_hour > 23 || m.filing_minute > 59) {
+        refuse(error, "format line 3: time filed out of range");
+        return Line3::Refused;
+    }
+    return Line3::Taken;
+}
+
+// MSC stations (and this engine) put a [DIGEST:...] line before NNNN: an error
+// check over the text, not part of ACP 127.
+bool Rules::closing_line(const std::string& line) const { return starts_with(line, "[DIGEST:"); }
+
+// MARS codress puts its key indicator after the date-time group of format
+// line 5 (batch 2 samples 02 and 03), five characters ("QXR01"), and a "GR n"
+// line follows.
+std::string Rules::key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
+                                 const std::vector<std::string>& next) const {
+    if (line5.size() != dtg_words + 1 || next.size() != 2 || next[0] != "GR") return "";
+    const std::string& k = line5[dtg_words];
+    if (k.size() != 5 || !all_digits(k.substr(3))) return "";
+    for (size_t i = 0; i < 3; ++i)
+        if (k[i] < 'A' || k[i] > 'Z') return "";
+    return k;
+}
+
+bool Rules::repeat_request(const received::Message& m, const std::string& id, msgform::RepeatRequest& out) const {
+    out.form = "SVC";
+    out.refs = repeat_ref(m, id);
+    out.text = "REQUEST REPEAT, DIGEST FAILED";
+    return true;
+}
+
+}  // namespace mars
+
+namespace msgform {
+
+const Rules& built_in_rules() {
+    static const mars::Rules rules;
+    return rules;
+}
+
+}  // namespace msgform
+}  // namespace pna

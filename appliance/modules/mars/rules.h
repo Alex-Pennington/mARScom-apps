@@ -1,0 +1,27 @@
+// The built-in message rules: MARS and MSC departures from ACP, on reading
+// (../../src/msg_form.h).
+#pragma once
+
+#include "msg_form.h"
+
+namespace pna {
+namespace mars {
+
+class Rules : public msgform::Rules {
+public:
+    bool routing_indicator(const std::string& s) const override;
+    Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,
+                std::string* error) const override;
+    bool closing_line(const std::string& line) const override;
+    bool read(const std::string& raw, received::Message& out, std::string* error) const override;
+    std::string procedure(const received::Message& m) const override;
+    std::string key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
+                              const std::vector<std::string>& next) const override;
+    msgform::Digest digest(const std::string& message) const override;
+    std::string digest_of(const std::string& message) const override;
+    bool repeat_request(const received::Message& m, const std::string& id,
+                        msgform::RepeatRequest& out) const override;
+};
+
+}  // namespace mars
+}  // namespace pna

@@ -4,6 +4,7 @@
 #include "cipher_slot.h"
 #include "crypto.h"
 #include "digest.h"
+#include "msg_form.h"
 
 #include <sqlite3.h>
 
@@ -158,11 +159,7 @@ std::string indicator_of(const std::string& text) {
     size_t i = find_fl5(L);
     if (i == std::string::npos || i + 1 >= L.v.size()) return "";
     auto w = words(L.v[i]);
-    size_t n = dtg_words(w);
-    if (w.size() != n + 1 || !is_indicator(w[n])) return "";
-    auto g = words(L.v[i + 1]);
-    if (g.size() != 2 || g[0] != "GR") return "";
-    return w[n];
+    return msgform::rules_for(nullptr).key_indicator(w, dtg_words(w), words(L.v[i + 1]));
 }
 
 bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
