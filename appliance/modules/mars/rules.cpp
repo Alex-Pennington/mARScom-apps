@@ -2,6 +2,7 @@
 // key indicator and the repeat request. See rules.h.
 #include "rules.h"
 
+#include <cctype>
 #include <cstdio>
 
 namespace pna {
@@ -77,6 +78,79 @@ Rules::Line3 Rules::line3(const std::string& serial, const std::string& filed, a
     return Line3::Taken;
 }
 
+// FOUO traffic as the 2014 guidance has it, ZNY EEEEE and "UNCLAS FOUO"
+// ("ACP-127 Message Procedures - Expanded Training and Guidance", format lines
+// 4 and 12), not ACP 127.
+const std::vector<acp127::Marking>& Rules::markings() const {
+    static const std::vector<acp127::Marking> m = [this] {
+        std::vector<acp127::Marking> v = acp127::WriteRules::markings();
+        v.insert(v.begin() + 2, {"UNCLAS FOUO", "", "ZNY EEEEE", "UNCLAS FOUO"});
+        return v;
+    }();
+    return m;
+}
+
+// The same traffic read back: "UNCLAS FOUO", or "FOUO" alone.
+size_t Rules::marking_words(const std::vector<std::string>& words) const {
+    auto up = [&](size_t i) {
+        std::string s = i < words.size() ? words[i] : std::string();
+        for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        return s;
+    };
+    auto svc = [&](size_t n) { return up(n) == "SVC" ? n + 1 : n; };
+    if (up(0) == "UNCLAS" && up(1) == "FOUO") return svc(2);
+    if (up(0).substr(0, up(0).find("//")) == "FOUO") return svc(1);
+    return acp127::WriteRules::marking_words(words);
+}
+
+// MARS stations send a bare VZCZC, with no transmission identification.
+bool Rules::bare_heading() const { return true; }
+
+// MARS practice (samples 10, 19, 25): DE RI #nnnn DDDHHMM, the station serial
+// as four digits and the time filed as a Julian day.
+Rules::Line3 Rules::write_line3(const acp127::Message& m, std::string& line, std::string* error) const {
+    if (!m.mars_fl3) return Line3::Edition;
+    if (m.station_serial.empty() || m.station_serial.size() > 4 || !all_digits(m.station_serial)) {
+        refuse(error, "format line 3: station serial must be 1 to 4 digits");
+        return Line3::Refused;
+    }
+    if (m.filing_yday < 1 || m.filing_yday > 366) {
+        refuse(error, "format line 3: Julian day must be 1 to 366");
+        return Line3::Refused;
+    }
+    char b[32];
+    std::snprintf(b, sizeof b, "#%04d %03d%02d%02d", std::stoi(m.station_serial), m.filing_yday, m.filing_hour,
+                  m.filing_minute);
+    line = "DE " + m.originator_ri + " " + b;
+    return Line3::Taken;
+}
+
+// MARS form unless the request asks for the edition's.
+bool Rules::service_line3(const std::string& asked) const { return asked != "edition"; }
+
+// MARS stations put the ACP 127 format line 1 before an ACP 126 call (samples
+// 43 to 45), with channel letters or bare.
+bool Rules::line1(const acp126::Message& m, std::string& line, std::string* error) const {
+    if (m.channel.empty()) {
+        line = "VZCZC";
+        return true;
+    }
+    if (m.channel.size() != 3) return refuse(error, "format line 1: channel must be 3 letters");
+    for (char c : m.channel)
+        if (c < 'A' || c > 'Z') return refuse(error, "format line 1: channel must be 3 letters");
+    if (m.channel_serial < 1 || m.channel_serial > 999)
+        return refuse(error, "format line 1: channel serial must be 1 to 999");
+    char b[64];
+    std::snprintf(b, sizeof b, "VZCZC%s%03d", m.channel.c_str(), m.channel_serial);
+    line = b;
+    return true;
+}
+
+// A net roster goes without UNCLAS (sample 44), and an address carries both
+// the routing indicator and the name (sample 43).
+bool Rules::may_omit_marking() const { return true; }
+bool Rules::joins_address() const { return true; }
+
 // MSC stations (and this engine) put a [DIGEST:...] line before NNNN: an error
 // check over the text, not part of ACP 127.
 bool Rules::closing_line(const std::string& line) const { return starts_with(line, "[DIGEST:"); }
@@ -92,6 +166,11 @@ std::string Rules::key_indicator(const std::vector<std::string>& line5, size_t d
     for (size_t i = 0; i < 3; ++i)
         if (k[i] < 'A' || k[i] > 'Z') return "";
     return k;
+}
+
+// The key indicator goes after the date-time group, as MARS codress has it.
+std::string Rules::codress_line5(const std::string& dtg, const std::string& indicator) const {
+    return dtg + " " + indicator;
 }
 
 bool Rules::repeat_request(const received::Message& m, const std::string& id, msgform::RepeatRequest& out) const {

@@ -1,5 +1,5 @@
-// The built-in message rules: MARS and MSC departures from ACP, on reading
-// (../../src/msg_form.h).
+// The built-in message rules: MARS and MSC departures from ACP, on reading and
+// writing (../../src/msg_form.h).
 #pragma once
 
 #include "msg_form.h"
@@ -13,6 +13,14 @@ public:
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,
                 std::string* error) const override;
     bool closing_line(const std::string& line) const override;
+    size_t marking_words(const std::vector<std::string>& words) const override;
+    const std::vector<acp127::Marking>& markings() const override;
+    bool bare_heading() const override;
+    Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
+    bool service_line3(const std::string& asked) const override;
+    bool line1(const acp126::Message& m, std::string& line, std::string* error) const override;
+    bool may_omit_marking() const override;
+    bool joins_address() const override;
     bool read(const std::string& raw, received::Message& out, std::string* error) const override;
     std::string procedure(const received::Message& m) const override;
     std::string key_indicator(const std::vector<std::string>& line5, size_t dtg_words,
@@ -21,6 +29,21 @@ public:
     std::string digest_of(const std::string& message) const override;
     bool repeat_request(const received::Message& m, const std::string& id,
                         msgform::RepeatRequest& out) const override;
+
+    void describe(compose::Catalog& catalog) const override;
+    bool envelope(const compose::ProcInfo& proc, char prec, std::vector<compose::Field>& fields) const override;
+    compose::Field wrap_field() const override;
+    std::string message_procedure() const override;
+    std::string characters_hint() const override;
+    std::string build_hint() const override;
+    void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
+                        const compose::ProcInfo& proc) const override;
+    void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,
+                       const compose::Context& ctx) const override;
+    std::string write(const compose::Writing& w, compose::Result& result, std::string* error) const override;
+
+    std::string codress_line5(const std::string& dtg, const std::string& indicator) const override;
+    std::string seal(const std::string& message) const override;
 };
 
 }  // namespace mars

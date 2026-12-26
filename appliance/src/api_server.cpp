@@ -62,14 +62,16 @@ std::string Core::submit_acp127(const std::string& to, acp127::Message& msg, std
                                  std::string* error, const SendOpts& options) {
     msg.channel_serial = 1;
     msg.station_serial = "1";
-    text = acp127::build(msg, error);
+    const msgform::Rules& rules = msgform::rules_for(
+        services() && !options.service.empty() ? services()->find(options.service) : nullptr);
+    text = acp127::build(msg, error, rules);
     if (text.empty()) return {};
     auto render = [&] {
         const auto serials = cfg_.instant_loopback ? reserve_serials_locked(msg.channel, msg.originator_ri)
                                                    : next_acp127_serials(msg.channel, msg.originator_ri);
         msg.channel_serial = serials.first;
         msg.station_serial = std::to_string(serials.second);
-        text = acp127::build(msg, error);
+        text = acp127::build(msg, error, rules);
         return text;
     };
     if (cfg_.instant_loopback) return admit(to, msg.prec, text, error, options, render);
@@ -195,9 +197,13 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     std::time_t t = std::time(nullptr);
     std::tm u{};
     gmtime_r(&t, &u);
-    // MARS stations write format line 3 as "DE RI #0038 3102053"; "fl3":"edition"
-    // gives the ACP 127(G) form "DE RI 38 06/2053Z".
-    m.mars_fl3 = req["fl3"] != "edition";
+    // Format line 3 is the service's (msg_form.h). The built-in rules write it
+    // as MARS stations do, "DE RI #0038 3102053"; "fl3":"edition" gives the
+    // ACP 127(G) form "DE RI 38 06/2053Z".
+    m.mars_fl3 = msgform::rules_for(core.services() && !req["service"].empty()
+                                        ? core.services()->find(req["service"])
+                                        : nullptr)
+                     .service_line3(req["fl3"]);
     m.filing_yday = u.tm_yday + 1;
     m.filing_day = m.dtg.day = u.tm_mday;
     m.filing_hour = m.dtg.hour = u.tm_hour;
@@ -240,11 +246,13 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     gmtime_r(&t, &u);
     m.dtg = acp127::Dtg{u.tm_mday, u.tm_hour, u.tm_min, 'Z', u.tm_mon + 1, u.tm_year + 1900};
 
+    const msgform::Rules& rules = msgform::rules_for(
+        core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
     std::string err;
-    if (acp126::build(m, &err).empty()) return error_reply(err);
+    if (acp126::build(m, &err, rules).empty()) return error_reply(err);
     if (!m.channel.empty()) m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
     m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
-    std::string text = acp126::build(m, &err);
+    std::string text = acp126::build(m, &err, rules);
     if (text.empty()) return error_reply(err);
     const std::string format =
         m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
@@ -325,6 +333,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
         if (c.station.empty() && refusal) *refusal = "refused: " + why;
     }
     if (const Service* sv = core.services() && !service.empty() ? core.services()->find(service) : nullptr) {
+        c.service = sv;
         c.originator_prefix = sv->originator_prefix;
         c.channel_designator = sv->channel_designator;
     }
@@ -590,7 +599,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             // fills the slot; docs/cp-link.md, "The cipher hand-off".
             // ------------------------------------------------------------------
             std::string out;
-            if (!codress::encipher(*core.cipher(), r.message, r.codress_key, codress_key, out, &e)) {
+            if (!codress::encipher(*core.cipher(), r.message, r.codress_key, codress_key, out, &e,
+                                   core.services() ? core.services()->find(msg_service) : nullptr)) {
                 refused.push_back(t + ": " + e);
                 err = e;
                 continue;
@@ -711,16 +721,17 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         return w.str();
     }
     // Codress: read the plain copy when this station has one (Core::read_codress).
-    const bool enciphered = codress::is_codress(msg->body);
-    std::string key_indicator = enciphered ? codress::indicator_of(msg->body) : "";
+    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    const bool enciphered = codress::is_codress(msg->body, sv);
+    std::string key_indicator = enciphered ? codress::indicator_of(msg->body, sv) : "";
     auto clear = enciphered ? core.clear(msg->id) : std::nullopt;
     const std::string& text_in = clear ? clear->first : msg->body;
     // The MSC digest (digest.h): of what went over the air, and for codress
     // also of the plaindress inside it.
-    digest::Check air = digest::check(msg->body);
-    digest::Check inner = clear ? digest::check(clear->first) : digest::Check::None;
+    digest::Check air = digest::check(msg->body, sv);
+    digest::Check inner = clear ? digest::check(clear->first, sv) : digest::Check::None;
     received::Message m;
-    if (!received::parse(text_in, m, &err)) return error_reply("not a message this reader can place: " + err);
+    if (!received::parse(text_in, m, &err, sv)) return error_reply("not a message this reader can place: " + err);
     std::string routing, warnings;
     for (auto& r : m.routing) routing += (routing.empty() ? "" : " ") + r;
     std::string relay;
@@ -732,7 +743,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
         .field("ok", true)
         .field("id", msg->id)
         .field("form", received::form_name(m.form))
-        .field("procedure", received::procedure(m))
+        .field("procedure", received::procedure(m, sv))
         .field("channel", m.channel)
         .field("channel_serial", m.channel_serial)
         .field("prec", prec)
@@ -781,7 +792,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
     if (air == digest::Check::Fail || inner == digest::Check::Fail) {
         w.field("possibly_garbled", true);
         msgform::RepeatRequest again;
-        if (msgform::rules_for(nullptr).repeat_request(m, msg->id, again))
+        if (msgform::rules_for(sv).repeat_request(m, msg->id, again))
             w.begin_object("repeat_request")
                 .field("template", again.form)
                 .field("to_station", msg->src)
@@ -798,7 +809,8 @@ std::string parse_acp127(Core& core, std::map<std::string, std::string>& req) {
     if (!msg) return error_reply("no message with that id");
     acp127::Message m;
     std::string err;
-    if (!acp127::parse(msg->body, m, &err)) return error_reply("not an ACP 127 message: " + err);
+    const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
+    if (!acp127::parse(msg->body, m, &err, msgform::rules_for(sv))) return error_reply("not an ACP 127 message: " + err);
     char dtg[32];
     std::snprintf(dtg, sizeof dtg, "%02d%02d%02d%c", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone);
     std::string routing;
@@ -2933,7 +2945,9 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         // Then the mode, against the message's one service, before any copy is queued.
         if (const auto why = core.payload_mode_refusal(*svcs.begin(), payload_mode); !why.empty()) return error_reply(why);
         // A raw send is checked by the format its text reads as.
-        const std::string format = received::format_of(req["body"]);
+        const std::string format = received::format_of(
+            req["body"],
+            core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
         std::string err;
         std::vector<std::string> ids;
         for (auto& t : to) {

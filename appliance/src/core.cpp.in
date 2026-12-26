@@ -886,7 +886,9 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
     // ACP 127 traffic, ZCZC to NNNN.
     received::Message rm;
     std::string err;
-    const bool ok = complete && received::parse(u, rm, &err);
+    const bool ok = complete &&
+                    received::parse(u, rm, &err,
+                                    services() && !rx_service_.empty() ? services()->find(rx_service_) : nullptr);
     std::string src = rm.originator;
     std::string id = crc_id("PLAIN-", u);
     if (!ok) {

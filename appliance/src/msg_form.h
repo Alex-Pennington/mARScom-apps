@@ -2,11 +2,15 @@
 // message. src/ holds ACP as written; a service's departures from it are in a
 // module (modules/<name>/) behind this interface.
 //
-// It covers reading: the reading of received traffic and the digest check.
+// It covers reading (received traffic and the digest check) and writing:
+// describe (the forms and their fields), write (the text of a message) and
+// seal (the digest line). The defaults of the writing calls are ACP as written.
 // The built-in rules serve every service.
 #pragma once
 
+#include "acp126.h"
 #include "acp127.h"
+#include "compose_form.h"
 #include "received.h"
 
 #include <string>
@@ -39,9 +43,10 @@ struct RepeatRequest {
     std::string text;
 };
 
-// The reading rules of one service. The ACP 127 line rules come from
-// acp127::ReadRules, whose defaults are the edition as written.
-class Rules : public acp127::ReadRules {
+// The rules of one service. The line rules come from acp127::ReadRules,
+// acp127::WriteRules and acp126::WriteRules, whose defaults are the
+// publications as written.
+class Rules : public acp126::WriteRules {
 public:
     // Reads one message in any form the service's stations send (received.h).
     virtual bool read(const std::string& raw, received::Message& out, std::string* error) const = 0;
@@ -59,6 +64,59 @@ public:
     // The service message to offer for a message whose digest is wrong; false
     // when the rules have none. id names a message that has no serial.
     virtual bool repeat_request(const received::Message& m, const std::string& id, RepeatRequest& out) const = 0;
+
+    // ---- writing ----
+
+    // describe: what these rules add to ACP's forms, and change in them.
+    virtual void describe(compose::Catalog& catalog) const { (void)catalog; }
+    // The envelope fields of a procedure describe() added; false for any other.
+    virtual bool envelope(const compose::ProcInfo& proc, char prec, std::vector<compose::Field>& fields) const {
+        (void)proc;
+        (void)prec;
+        (void)fields;
+        return false;
+    }
+    // The "break lines at 69" field. As written (138.f): Y.
+    virtual compose::Field wrap_field() const;
+    // The procedure to offer for a message that a chat line cannot carry.
+    virtual std::string message_procedure() const { return "ACP127_PLAINDRESS"; }
+    // Added to the fix of a character a procedure cannot carry, and to the fix
+    // of a message that could not be built, when the rules have another form.
+    virtual std::string characters_hint() const { return ""; }
+    virtual std::string build_hint() const { return ""; }
+    // Further checks of a field of stations, and of the heading.
+    virtual void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
+                                const compose::ProcInfo& proc) const {
+        (void)c;
+        (void)f;
+        (void)stations;
+        (void)proc;
+    }
+    virtual void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,
+                               const compose::Context& ctx) const {
+        (void)c;
+        (void)proc;
+        (void)values;
+        (void)ctx;
+    }
+
+    // write: the text of a message in a procedure describe() added, with the
+    // counters of its serials set in result. "" with *error when it cannot.
+    virtual std::string write(const compose::Writing& w, compose::Result& result, std::string* error) const {
+        (void)w;
+        (void)result;
+        if (error) *error = "no rules write this form";
+        return "";
+    }
+
+    // Format line 5 of a codress message. As written: the date-time group.
+    virtual std::string codress_line5(const std::string& dtg, const std::string& indicator) const {
+        (void)indicator;
+        return dtg;
+    }
+    // A built message with the service's closing lines put on it. As written:
+    // nothing stands between the closing BT and NNNN but what was built.
+    virtual std::string seal(const std::string& message) const { return message; }
 };
 
 // The rules of a service; nullptr for a caller that has none in hand.

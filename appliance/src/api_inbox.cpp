@@ -381,7 +381,13 @@ std::string usmtf_type(const std::vector<std::string>& text) {
     return "";
 }
 
-Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const BbsView& bv, const std::string& me) {
+// The table of a message's service, for the rules that read it (msg_form.h).
+const Service* service_of(Core& core, const std::string& name) {
+    return core.services() && !name.empty() ? core.services()->find(name) : nullptr;
+}
+
+Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const BbsView& bv, const std::string& me,
+               const Service* sv) {
     Item it;
     it.row = r;
     auto fi = flags.find(r.m.id);
@@ -390,10 +396,10 @@ Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const Bb
         auto h = bv.heard.find(r.m.id);
         if (h != bv.heard.end()) it.heard_block = h->second;
     }
-    it.enciphered = codress::is_codress(r.m.body);
-    if (it.enciphered) it.key = codress::indicator_of(r.m.body);
+    it.enciphered = codress::is_codress(r.m.body, sv);
+    if (it.enciphered) it.key = codress::indicator_of(r.m.body, sv);
     std::string err;
-    it.parsed = received::parse(r.m.body, it.rm, &err);
+    it.parsed = received::parse(r.m.body, it.rm, &err, sv);
     it.parse_error = err;
     if (it.parsed) {
         it.dtg = it.rm.has_dtg ? dtg_text(it.rm.dtg) : (it.rm.time_filed.empty() ? dtg_of_time(r.m.created_at) : it.rm.time_filed);
@@ -730,7 +736,7 @@ std::vector<Item> items(Core& core, Db& db, const std::string& dir, int64_t belo
     BbsView bv = bbs_view(db);
     std::vector<Item> out;
     each_row(db, dir, below, [&](const Row& r) {
-        Item it = make_item(r, flags, bv, station_of(core));
+        Item it = make_item(r, flags, bv, station_of(core), service_of(core, r.m.world));
         if (keep(it)) out.push_back(std::move(it));
         return static_cast<int>(out.size()) < limit;
     });
@@ -982,7 +988,7 @@ std::string mark(Core& core, Db& db, std::map<std::string, std::string>& req) {
     }
     core.note_on(r->m.id, "marked " + st + " by the operator");
     auto flags = load_flags(db);
-    Item it = make_item(*r, flags, bbs_view(db), core.station());
+    Item it = make_item(*r, flags, bbs_view(db), core.station(), service_of(core, r->m.world));
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", r->m.id).field("state", it.label).end_object();
     return w.str();
@@ -1039,7 +1045,7 @@ std::string qsl(Core& core, Db& db, std::map<std::string, std::string>& req) {
         // Only a message received for this station takes a receipt (docs/api.md,
         // qsl): the row's state first. Plain or framed alike: a PNA1 row's body is
         // the frame's payload, the ACP 127 text.
-        const bool acp127 = received::parse(r->m.body, rm, nullptr);
+        const bool acp127 = received::parse(r->m.body, rm, nullptr, service_of(core, r->m.world));
         if (r->m.state == "unverified") {
             not_sent = "an unverified modem decode takes no receipt; K the message the core read from it";
         } else if (r->m.state == "garbled") {
@@ -1213,7 +1219,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
     }
     Flags f = flags_of(db, r->m.id);
     std::string body = f.corrected.empty() ? r->m.body : f.corrected;
-    const bool enciphered = codress::is_codress(body);
+    const bool enciphered = codress::is_codress(body, service_of(core, r->m.world));
     if (!req["lines"].empty()) {
         if (enciphered) return err_reply("pick lines from a message in the clear; an enciphered one goes whole");
         auto all = lines_of(body);
@@ -1247,12 +1253,14 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
             crypto::wipe(secret);
             return err_reply(err.empty() ? "no key " + key_name + " to send with on this station" : err);
         }
-        bool ok = core.cipher() && codress::encipher(*core.cipher(), body, ind, secret, out, &err);
+        bool ok = core.cipher() &&
+                  codress::encipher(*core.cipher(), body, ind, secret, out, &err,
+                                    core.services() ? core.services()->find(rt.service) : nullptr);
         crypto::wipe(secret);
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
         id = core.submit_codress(dst, prec, out, body, ind, &err, opts);
     } else {
-        opts.format = received::format_of(body);
+        opts.format = received::format_of(body, service_of(core, r->m.world));
         opts.enciphered = opts.format == "ACP127_CODRESS";
         id = core.submit(dst, prec, body, &err, opts);
     }
@@ -1341,13 +1349,14 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
     received::Message rm;
     acp201::Chat chat;
     const std::string first_line = r->m.body.substr(0, r->m.body.find_first_of("\r\n"));
-    if (received::parse(r->m.body, rm, nullptr)) {
+    const Service* source = service_of(core, r->m.world);
+    if (received::parse(r->m.body, rm, nullptr, source)) {
         to_station = strip_cm(rm.originator.empty() ? r->m.src : rm.originator);
         std::string to;
         if (!rm.from.ri.empty() && !rm.from.plain.empty()) to = rm.from.ri + "/" + rm.from.plain;
         else to = !rm.from.ri.empty() ? rm.from.ri : rm.from.plain;
         if (to.empty()) to = to_station;
-        proc = received::procedure(rm);
+        proc = received::procedure(rm, source);
         if (proc == "ACP127_CODRESS") proc.clear();  // a reply goes in the clear unless the operator picks a key
         subject = subject_of(rm.text);
         v["to"] = to;
@@ -1370,6 +1379,7 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
     // Only a procedure the template takes; else the template's own.
     compose::Context ctx;
     ctx.station = core.station();
+    ctx.service = source;
     std::string err;
     if (!proc.empty() && compose::form(tmpl, proc, ctx, &err).empty()) proc.clear();
     // Fall back to PLAIN only if the source service allows it.
@@ -1798,7 +1808,7 @@ std::string purge(Core& core, Db& db, std::map<std::string, std::string>& req) {
             return true;
         }
         // Owed: processed, and it still takes a receipt (plain or framed, ours, none live).
-        if (f.done == "processed" && !f.qsl_at && make_item(r, flags, bv, me).takes_receipt &&
+        if (f.done == "processed" && !f.qsl_at && make_item(r, flags, bv, me, service_of(core, r.m.world)).takes_receipt &&
             !qsl_answered(r.m.id)) {
             ++kept["owed_qsl"];
             return true;
@@ -1880,7 +1890,8 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
         if (read && m.direction == "in") set_read(db, m.id, true);
         auto r = row_of(db, m.id);
         if (!r) return;
-        Item it = make_item(*r, {{m.id, flags_of(db, m.id)}}, bbs_view(db, &m.id), core.station());
+        Item it = make_item(*r, {{m.id, flags_of(db, m.id)}}, bbs_view(db, &m.id), core.station(),
+                            service_of(core, r->m.world));
         w.begin_array("inbox");
         write_item(w, it);
         w.end_array();
@@ -1896,7 +1907,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
                     .end_object();
         }
         w.end_array();
-        const bool enc = codress::is_codress(m.body);
+        const bool enc = codress::is_codress(m.body, service_of(core, m.world));
         std::string decoded, note;
         if (enc) {
             if (auto c = core.clear(m.id)) decoded = c->first;
@@ -1928,13 +1939,13 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
             .field("precedence", acp127::prec_name(it.parsed && it.rm.prec ? it.rm.prec : m.prec))
             .field("compress", false)
             .field("encrypt", enc)
-            .field("key", enc ? codress::indicator_of(m.body) : "")
+            .field("key", enc ? codress::indicator_of(m.body, service_of(core, m.world)) : "")
             .field("source", m.src)
             .field("destination", m.dst)
             .field("ale", m.direction == "in" ? m.src : m.dst)
             .field("data_rate", data_rate)
             .field("interleave", interleave)
-            .field("checksum", digest::check_name(digest::check(m.body)))
+            .field("checksum", digest::check_name(digest::check(m.body, service_of(core, m.world))))
             .field("props_note", props_note)
             .end_object();
         if (rec) w.raw("reception", rec->block);

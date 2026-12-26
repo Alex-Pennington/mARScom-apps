@@ -1,6 +1,8 @@
 // See acp126.h.
 #include "acp126.h"
 
+#include "msg_form.h"
+
 #include <cstdio>
 #include <sstream>
 
@@ -17,10 +19,12 @@ std::string address_text(const acp127::Address& a) {
     return a.ri + "/" + a.plain;
 }
 
-bool check_address(const acp127::Address& a, const std::string& what, std::string* error) {
+bool check_address(const acp127::Address& a, const std::string& what, const WriteRules& rules, std::string* error) {
     char bad = 0;
     if (a.ri.empty() && a.plain.empty()) return error && (*error = what + ": empty address", false);
-    if (!a.ri.empty() && !acp127::valid_ri(a.ri)) return error && (*error = what + ": bad routing indicator", false);
+    if (!a.ri.empty() && !a.plain.empty() && !rules.joins_address())
+        return error && (*error = what + ": write a routing indicator or a name, not both", false);
+    if (!a.ri.empty() && !rules.routing_indicator(a.ri)) return error && (*error = what + ": bad routing indicator", false);
     if (!acp127::valid_chars(a.plain, &bad) || a.plain.find('/') != std::string::npos) {
         if (error) *error = what + ": character not allowed in the address";
         return false;
@@ -30,7 +34,9 @@ bool check_address(const acp127::Address& a, const std::string& what, std::strin
 
 }  // namespace
 
-std::string build(const Message& m, std::string* error) {
+std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
+
+std::string build(const Message& m, std::string* error, const WriteRules& rules) {
     auto bad = [&](const std::string& why) {
         if (error) *error = why;
         return std::string();
@@ -38,24 +44,17 @@ std::string build(const Message& m, std::string* error) {
     std::vector<std::string> L;
     char b[64];
 
-    if (m.channel.empty()) {
-        L.push_back("VZCZC");
-    } else {
-        if (m.channel.size() != 3) return bad("format line 1: channel must be 3 letters");
-        for (char c : m.channel)
-            if (c < 'A' || c > 'Z') return bad("format line 1: channel must be 3 letters");
-        if (m.channel_serial < 1 || m.channel_serial > 999) return bad("format line 1: channel serial must be 1 to 999");
-        std::snprintf(b, sizeof b, "VZCZC%s%03d", m.channel.c_str(), m.channel_serial);
-        L.push_back(b);
-    }
+    std::string line1, line1_error;
+    if (!rules.line1(m, line1, &line1_error)) return bad(line1_error);
+    if (!line1.empty()) L.push_back(line1);
 
     if (m.calls.empty()) return bad("call-up: at least one called station");
     std::string call;
     for (auto& c : m.calls) {
-        if (!acp127::valid_ri(c)) return bad("call-up: '" + c + "' must be 3 to 12 of A-Z, 0-9 and -");
+        if (!rules.routing_indicator(c)) return bad("call-up: '" + c + "' must be 3 to 12 of A-Z, 0-9 and -");
         call += c + " ";
     }
-    if (!acp127::valid_ri(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
+    if (!rules.routing_indicator(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
     if (m.serial < 1 || m.serial > 999) return bad("call-up: NR must be 1 to 999");
     std::snprintf(b, sizeof b, "DE %s NR %03d", m.station.c_str(), m.serial);
     L.push_back(call + b);
@@ -78,18 +77,18 @@ std::string build(const Message& m, std::string* error) {
     }
     std::string err;
     if (has_fm) {
-        if (!check_address(m.from, "FM", &err)) return bad(err);
+        if (!check_address(m.from, "FM", rules, &err)) return bad(err);
         L.push_back("FM " + address_text(m.from));
     }
     for (size_t i = 0; i < m.to.size(); ++i) {
-        if (!check_address(m.to[i], "TO", &err)) return bad(err);
+        if (!check_address(m.to[i], "TO", rules, &err)) return bad(err);
         L.push_back((i ? "" : "TO ") + address_text(m.to[i]));
     }
 
     L.push_back("BT");
-    const acp127::Marking* marking = acp127::find_marking(m.marking);
+    const acp127::Marking* marking = acp127::find_marking(m.marking, rules);
     if (!marking) return bad("unknown marking '" + m.marking + "'");
-    if (m.unclas_line) L.push_back(marking->text);
+    if (m.unclas_line || !rules.may_omit_marking()) L.push_back(marking->text);
     size_t text_start = L.size();
     std::istringstream paras(m.text);
     for (std::string para; std::getline(paras, para);) {

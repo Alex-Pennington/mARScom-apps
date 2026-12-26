@@ -102,9 +102,11 @@ struct Marking {
     const char* line4;  // security warning operating signal and letters
     const char* text;   // the first words of format line 12
 };
-const std::vector<Marking>& markings();
+const std::vector<Marking>& markings();  // the station's (msg_form.h)
 // The marking of that name; an empty name is UNCLAS. nullptr when unknown.
 const Marking* find_marking(const std::string& name);
+class WriteRules;
+const Marking* find_marking(const std::string& name, const WriteRules& rules);
 
 // How many of the words at the start of a text line are a marking; 0 for none.
 // Wider than markings(): it takes every form a received message is known to
@@ -115,6 +117,8 @@ size_t marking_words(const std::vector<std::string>& words);
 // field breaks the format (bad character, line over 69 when limit_lines,
 // missing field).
 std::string build(const Message& m, std::string* error);
+// The same with the given rules in place of the station's.
+std::string build(const Message& m, std::string* error, const WriteRules& rules);
 
 // The points of format lines 3 to 16 where a service's rules may depart from
 // the edition. The defaults are the edition as written.
@@ -138,6 +142,35 @@ public:
     // passed over.
     virtual bool closing_line(const std::string& line) const {
         (void)line;
+        return false;
+    }
+    // marking_words(). The default takes no form outside ACP 127 and its US
+    // supplement.
+    virtual size_t marking_words(const std::vector<std::string>& words) const;
+};
+
+// The points where a service's rules may depart from the edition on writing.
+// The defaults are the edition as written. A writer takes routing indicators
+// by the same rule as the reader (ReadRules::routing_indicator).
+class WriteRules : public ReadRules {
+public:
+    // The markings build() writes. UNCLAS first.
+    virtual const std::vector<Marking>& markings() const;
+    // Whether format line 1 may be a bare VZCZC, with no channel letters.
+    // Edition: 202.a, every message has a transmission identification.
+    virtual bool bare_heading() const { return false; }
+    // Format line 3 in another form than "serial DD/HHMMZ". Edition: write
+    // the edition's; Taken: line is it; Refused: *error says why.
+    virtual Line3 write_line3(const Message& m, std::string& line, std::string* error) const {
+        (void)m;
+        (void)line;
+        (void)error;
+        return Line3::Edition;
+    }
+    // Whether a send takes the service's own form of format line 3
+    // (Message::mars_fl3); asked is what the request says, "edition" or "".
+    virtual bool service_line3(const std::string& asked) const {
+        (void)asked;
         return false;
     }
 };

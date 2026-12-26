@@ -154,16 +154,16 @@ bool from_groups(const std::vector<std::string>& groups, std::string& bytes, std
     return true;
 }
 
-std::string indicator_of(const std::string& text) {
+std::string indicator_of(const std::string& text, const Service* service) {
     Lines L = split(text);
     size_t i = find_fl5(L);
     if (i == std::string::npos || i + 1 >= L.v.size()) return "";
     auto w = words(L.v[i]);
-    return msgform::rules_for(nullptr).key_indicator(w, dtg_words(w), words(L.v[i + 1]));
+    return msgform::rules_for(service).key_indicator(w, dtg_words(w), words(L.v[i + 1]));
 }
 
 bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
-              const std::string& key, std::string& out, std::string* error) {
+              const std::string& key, std::string& out, std::string* error, const Service* service) {
     out.clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     if (!is_indicator(indicator)) return fail(error, "bad key indicator");
@@ -221,7 +221,8 @@ bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std
 
     std::string o;
     for (size_t i = 0; i < i5; ++i) o += L.v[i] + L.eol;
-    o += dtg + " " + indicator + L.eol;
+    const msgform::Rules& rules = msgform::rules_for(service);
+    o += rules.codress_line5(dtg, indicator) + L.eol;
     o += "GR " + std::to_string(ngroups) + L.eol;
     o += "BT" + L.eol;
     o += body;
@@ -229,7 +230,7 @@ bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std
     // The same ending as the plaindress: its blank lines, then NNNN.
     o += L.eol == "\r\r\n" ? "\r\r\n\n\n\n\n\n\n\n" : L.eol;
     o += "NNNN";
-    out = digest::append(o);
+    out = rules.seal(o);
     return true;
 }
 

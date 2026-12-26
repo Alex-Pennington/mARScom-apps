@@ -22,6 +22,8 @@
 #include <string>
 
 namespace pna {
+struct Service;  // services.h
+
 namespace digest {
 
 // The digest of a whole message (VZCZC to NNNN), computed as above.
@@ -32,13 +34,15 @@ std::string written(const std::string& message);
 
 enum class Check { None, Pass, Fail };
 const char* check_name(Check c);  // "none", "pass", "fail"
-Check check(const std::string& message);
+// By the rules of the message's service (msg_form.h); null when not in hand.
+Check check(const std::string& message, const Service* service = nullptr);
 
-// The message with a [DIGEST:...] line put after the closing BT (and after a
+// The message sealed by the service's rules (msgform::Rules::seal). The
+// built-in rules put a [DIGEST:...] line after the closing BT (and after a
 // correction or a repeated serial), before NNNN, in the message's own line
 // ends. A message that already has one, or has no closing BT and NNNN (a chat
 // line), comes back as it was.
-std::string append(const std::string& message);
+std::string append(const std::string& message, const Service* service = nullptr);
 
 }  // namespace digest
 }  // namespace pna
