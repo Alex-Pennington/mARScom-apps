@@ -1,0 +1,36 @@
+### bbs_set reply [589 bytes]
+{"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":true,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":0,"zee_limit":8192,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":true,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
+### route_set reply [38 bytes]
+{"ok":true,"id":1,"store_mode":"real"}
+### plain traffic for us queued 1 [172 bytes]
+id=AAM499-1 src=AAM499 dst=AAR7ZZ prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR7ZZ-CM DE AAM499-CM//QSL _R_AAR7ZZ #0051 3261200/AAM499  //1200K
+### plain traffic to route queued 1 [190 bytes]
+id=AAM499-2 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM499 AAR8BB DE AAR7ZZ #0052 3261200
+BT
+UNCLAS
+SEND THIS ON
+BT
+NNNN
+
+### plain traffic to route queued 2 [172 bytes]
+id=AAM499-3 src=AAM499 dst=AAR7ZZ prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR7ZZ-CM DE AAM499-CM//QSL _R_AAR7ZZ #0052 3261200/AAM499  //1200K
+### framed traffic to route queued 1 [183 bytes]
+id=AAM499-4 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAR8BB DE AAR7ZZ #0053 3261200
+BT
+UNCLAS
+AND THIS ONE
+BT
+NNNN
+
+### routing [525 bytes]
+{"ok":true,"routing":true,"broadcast_ri":"","auto_send":true,"auto_send_why_not":"","rules":[{"id":1,"pos":1,"match":"AAR8BB","route":"AAR9AA","ale":["AAR9AA"],"key":"","sched":"","compress":false,"mark_processed":true,"service":"mars","world":"mars"}],"routed":[{"msg_id":"IN-9","rule":1,"state":"queued","out_id":"AAM499-4","due":1795348800,"ale_pos":0,"processed":true,"why":""},{"msg_id":"PLAIN-2","rule":1,"state":"queued","out_id":"AAM499-2","due":1795348800,"ale_pos":0,"processed":true,"why":""}],"store_mode":"real"}

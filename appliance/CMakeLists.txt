@@ -260,6 +260,9 @@ endforeach()
 add_library(test_fixed_module MODULE tests/modules/fixed_module.c)
 set_target_properties(test_fixed_module PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 add_dependencies(test_golden test_fixed_module)
+add_library(test_fixed_text_module MODULE tests/modules/fixed_text_module.c)
+set_target_properties(test_fixed_text_module PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
+add_dependencies(test_golden test_fixed_text_module)
 # test_firststart runs the real service and CLI.
 add_test(NAME test_check_service_tables COMMAND ${CMAKE_COMMAND}
   -DCORE=$<TARGET_FILE:appliance-core>
