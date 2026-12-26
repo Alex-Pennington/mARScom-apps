@@ -26,6 +26,7 @@
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
 #include "../src/ops.h"
+#include "../src/parts.h"
 #include "../src/s5066_client.h"
 #include "../src/station.h"
 #include "../src/store.h"
@@ -566,6 +567,97 @@ void bbs_paths(const fs::path& dir) {
     CHECK(s.seen.size() >= 4);
 }
 
+// Traffic held for this station: the automatic QSL it gets, and forwarding
+// by a routing rule.
+void forward_paths(const fs::path& dir) {
+    const std::string db = (dir / "forward.db").string();
+    Core core(on_mars_link(CoreConfig{"AAM499", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
+    core.set_services(test_services());
+    core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
+    Station s{core, "forward.txt", {}};
+    s.run("bbs_set", {{"cmd", "bbs_set"}, {"machine_mode", "true"}, {"accept", "all"}, {"ack", "auto"},
+                      {"routing", "true"}, {"ack_delay_ms", "0"}}, 0);
+    s.run("route_set", {{"cmd", "route_set"}, {"match", "AAR8BB"}, {"route", "AAR9AA"}, {"ale", "AAR9AA"}, {"service", "mars"}}, -1);
+    bbs::Engine& engine = bbs::engine(core);
+    Store inbox(db);
+    auto hear = [&](const std::string& name, const std::string& id, const std::string& src, const std::string& body) {
+        received_row(inbox, id, src, "AAM499", body);
+        for (int i = 0; i < 3; ++i) engine.pump();
+        s.queued(name);
+    };
+    hear("plain traffic for us", "PLAIN-1", "AAR7ZZ", traffic("AAM499", "AAR7ZZ", 51, "QSL THIS ONE"));
+    hear("plain traffic to route", "PLAIN-2", "AAR7ZZ", traffic("AAM499 AAR8BB", "AAR7ZZ", 52, "SEND THIS ON"));
+    hear("framed traffic to route", "IN-9", "AAR7ZZ", traffic("AAR8BB", "AAR7ZZ", 53, "AND THIS ONE"));
+    add("forward.txt", "routing", ApiServer::handle(core, json_line({{"cmd", "route_list"}})));
+    CHECK(s.seen.size() >= 2);
+}
+
+// A part set: the receiver asks for the part it lacks, and the sender sends
+// that part again.
+void parts_paths(const fs::path& dir) {
+    const std::string db = (dir / "parts.db").string();
+    Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
+    core.set_services(test_services());
+    core.set_identity(fixed_identity("AAM497"), (dir / "parts.id").string());
+    Station s{core, "parts.txt", {}};
+    Store store(db);
+    std::string text;
+    for (int i = 0; i < 40; ++i) text += "LINE " + std::to_string(i) + " OF A BLOCK THAT GOES IN PARTS\n";
+    const auto pieces = parts::split("TAPE", parts::tag_of(text), text, 400);
+    CHECK(pieces.size() > 2);
+    if (pieces.size() <= 2) return;
+    // A part travels in a message its sender signs.
+    const auto sender = fixed_identity("AAR9AA");
+    received_row(store, "IN-1", "AAR9AA", "AAM497", station::sign(traffic("AAM497", "AAR9AA", 61, pieces[0]), *sender));
+    received_row(store, "IN-2", "AAR9AA", "AAM497", station::sign(traffic("AAM497", "AAR9AA", 63, pieces[2]), *sender));
+    s.run("parts_request", {{"cmd", "parts_request"}, {"id", "IN-1"}, {"service", "mars"}});
+    Message m;
+    m.id = "OUT-1";
+    m.direction = "out";
+    m.world = "mars";
+    m.src = "AAM497";
+    m.dst = "AAR9AA";
+    m.body = station::sign(traffic("AAR9AA", "AAM497", 62, pieces[1]), *fixed_identity("AAM497"));
+    m.state = "acked";
+    m.created_at = m.updated_at = kNow;
+    store.insert(m);
+    s.seen.insert(m.id);
+    s.run("parts_resend", {{"cmd", "parts_resend"}, {"to", "AAR9AA"}, {"tag", parts::tag_of(text)},
+                           {"parts", "2"}, {"service", "mars"}});
+}
+
+// A module that writes its own on-air text: codress out, and its plain copy
+// read back from what went out.
+void text_module_paths(const fs::path& dir) {
+    const std::string db = (dir / "text.db").string();
+    Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
+    core.set_services(test_services());
+    auto ring = std::make_shared<keys::Keyring>((dir / "text.keys").string());
+    std::string err;
+    CHECK(ring->load(&err));
+    core.set_keyring(ring);
+    auto slot = cipher::Slot::open(std::string(PNA_BUILD_DIR) + "/test_fixed_text_module.so", &err);
+    CHECK(slot);
+    if (!slot) return;
+    core.set_cipher(slot);
+    keys::Tape tape = fixed_tape();
+    tape.cipher = "test-fixed-text";
+    for (auto& k : tape.keys) k.cipher = tape.cipher;
+    Station s{core, "text_module.txt", {}};
+    s.run("key_import", {{"cmd", "key_import"}, {"text", keys::format_tape(tape)}}, 0);
+    const std::string reply =
+        s.run("compose_send codress", {{"cmd", "compose_send"}, {"service", "mars"}, {"template", "FREE_FORM"},
+                                       {"procedure", "ACP127_CODRESS"}, {"to_station", "AAR9AA"},
+                                       {"routing", "UHAAAA"}, {"to", "UHAAAA/TEST ONE"}, {"text", "TEST MESSAGE"},
+                                       {"key", "QXR01"}});
+    for (auto& m : core.list(10))
+        if (m.direction == "out") {
+            Store store(db);
+            received_row(store, "IN-1", "AAR9AA", "AAM497", m.body);
+        }
+    add("text_module.txt", "parse_traffic", ApiServer::handle(core, json_line({{"cmd", "parse_traffic"}, {"id", "IN-1"}})));
+}
+
 // A modem that keeps what it is given to send and takes what the test hands it.
 class TapeModem : public ModemDriver {
 public:
@@ -678,6 +770,9 @@ int main(int argc, char** argv) {
     send_paths(dir);
     voice_paths(dir);
     bbs_paths(dir);
+    forward_paths(dir);
+    parts_paths(dir);
+    text_module_paths(dir);
     air_paths(dir);
     receive_paths(dir);
     fs::remove_all(dir);

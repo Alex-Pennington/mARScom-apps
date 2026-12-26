@@ -1,0 +1,55 @@
+### key_import reply [157 bytes]
+{"ok":true,"net":"TEST NET","tape":"QXR","added":3,"already":0,"expired":0,"compliance":"not CNSA 2.0 compliant","cnsa2_compliant":false,"store_mode":"real"}
+### compose_send codress reply [940 bytes]
+{"ok":true,"id":"AAM497-1","procedure":"ACP127_CODRESS","message":"VZCZCMMM001     UU\r\r\nRR UHAAAA\r\r\nDE AAM497 #0001 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026 QXR01\r\r\nGR 8\r\r\nBT\r\r\n272C412C2033324132352035282E2F41\r\r\n20202C5558566B352E41342920202020\r\r\n4E35243235412E2F246B23356B342F22\r\r\n2D20326B35243235412C243232202624\r\r\n6B23356B3A2528262432355B53235222\r\r\n24575854555925205050592327575056\r\r\n2327252552522051575051593C76F4CF\r\r\n98\r\r\nBT\r\r\n[DIGEST:EF6A70E07C89EAD0C133739C8E22CA49]\r\r\n\n\n\n\n\n\n\nNNNN","codress_key":"QXR01","clear":"VZCZCMMM001     UU\r\r\nRR UHAAAA\r\r\nDE AAM497 #0001 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM MARS STATION AAM497\r\r\nTO UHAAAA/TEST ONE\r\r\nBT\r\r\nUNCLAS\r\r\nTEST MESSAGE\r\r\nBT\r\r\n[DIGEST:2B3CE69548DA118BF617BFDD33A06108]\r\r\n\n\n\n\n\n\n\nNNNN","signed":false,"ids":["AAM497-1"],"to_targets":["AAR9AA"],"issues":[],"store_mode":"real"}
+### compose_send codress queued 1 [774 bytes]
+id=AAM497-1 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM001     UU
+RR UHAAAA
+DE AAM497 #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 8
+BT
+272C412C2033324132352035282E2F41
+20202C5558566B352E41342920202020
+4E35243235412E2F246B23356B342F22
+2D20326B35243235412C243232202624
+6B23356B3A2528262432355B53235222
+24575854555925205050592327575056
+2327252552522051575051593C76F4CF
+98
+BT
+[DIGEST:EF6A70E07C89EAD0C133739C8E22CA49]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZCMMM001     UU
+RR UHAAAA
+DE AAM497 #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+BT
+UNCLAS
+TEST MESSAGE
+BT
+[DIGEST:2B3CE69548DA118BF617BFDD33A06108]
+
+
+
+
+
+
+
+NNNN
+### parse_traffic [919 bytes]
+{"ok":true,"id":"IN-1","form":"acp127","procedure":"ACP127_CODRESS","channel":"MMM","channel_serial":1,"prec":"R","precedence":"ROUTINE","routing":"UHAAAA","originator":"AAM497","relay":"","serial":"0001","time_filed":"3261200","security":"ZNR UUUUU","zek":"","key_indicator":"QXR01","group_count":8,"enciphered":true,"from":"","to":"","info":"","class_line":"","text":"272C412C2033324132352035282E2F41\n20202C5558566B352E41342920202020\n4E35243235412E2F246B23356B342F22\n2D20326B35243235412C243232202624\n6B23356B3A2528262432355B53235222\n24575854555925205050592327575056\n2327252552522051575051593C76F4CF\n98","warnings":"","digest":"pass","signature":"none","signer":"","codress":true,"codress_key":"QXR01","deciphered":false,"inner_digest":"none","why_not_deciphered":"its groups did not check with key QXR01 (damaged, changed or another key), or it came before the key was loaded: see the log","store_mode":"real"}
