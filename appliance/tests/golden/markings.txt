@@ -2882,713 +2882,2729 @@ BT
 
 
 NNNN
-### ACP127_PLAINDRESS UNCLAS Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+### ACP127_PLAINDRESS UNCLAS Z [484 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS O [480 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS P [480 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS R [471 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS EFTO Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS EFTO Z [482 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS EFTO O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS EFTO O [478 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS EFTO P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS EFTO P [478 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS EFTO R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS EFTO R [469 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS FOUO Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS FOUO Z [482 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS FOUO O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS FOUO O [478 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS FOUO P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS FOUO P [478 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS UNCLAS FOUO R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS FOUO R [469 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY EEEEE
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP127_PLAINDRESS RESTRICTED Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS RESTRICTED Z [497 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001     HH
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY RRRRR
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP127_PLAINDRESS RESTRICTED O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS RESTRICTED O [493 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY RRRRR
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP127_PLAINDRESS RESTRICTED P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS RESTRICTED P [493 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY RRRRR
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP127_PLAINDRESS RESTRICTED R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS RESTRICTED R [484 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001     HH
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY RRRRR
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP127_PLAINDRESS CONFIDENTIAL Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS CONFIDENTIAL Z [501 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001     HH
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY CCCCC
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP127_PLAINDRESS CONFIDENTIAL O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS CONFIDENTIAL O [497 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY CCCCC
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP127_PLAINDRESS CONFIDENTIAL P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS CONFIDENTIAL P [497 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY CCCCC
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP127_PLAINDRESS CONFIDENTIAL R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS CONFIDENTIAL R [488 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001     HH
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY CCCCC
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP127_PLAINDRESS SECRET Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS SECRET Z [489 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001     HH
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY SSSSS
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP127_PLAINDRESS SECRET O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS SECRET O [485 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY SSSSS
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP127_PLAINDRESS SECRET P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS SECRET P [485 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY SSSSS
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP127_PLAINDRESS SECRET R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS SECRET R [476 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001     HH
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY SSSSS
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP127_PLAINDRESS TOP SECRET Z [150 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS TOP SECRET Z [495 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 warning prec
 ---
+VZCZCABC001     HH
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY TTTTT
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP127_PLAINDRESS TOP SECRET O [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS TOP SECRET O [491 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY TTTTT
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP127_PLAINDRESS TOP SECRET P [146 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS TOP SECRET P [491 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 tip prec
 ---
+VZCZCABC001     HH
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY TTTTT
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP127_PLAINDRESS TOP SECRET R [137 bytes]
-ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS TOP SECRET R [482 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip 
 ---
+VZCZCABC001     HH
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNY TTTTT
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP127_CODRESS UNCLAS Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
 
-### ACP127_CODRESS UNCLAS O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
 
-### ACP127_CODRESS UNCLAS P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
 
-### ACP127_CODRESS UNCLAS R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
 
-### ACP127_CODRESS UNCLAS EFTO Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
 
-### ACP127_CODRESS UNCLAS EFTO O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
 
-### ACP127_CODRESS UNCLAS EFTO P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS UNCLAS EFTO R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP127_CODRESS UNCLAS FOUO Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
-
-### ACP127_CODRESS UNCLAS FOUO O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS UNCLAS FOUO P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS UNCLAS FOUO R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP127_CODRESS RESTRICTED Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
-
-### ACP127_CODRESS RESTRICTED O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS RESTRICTED P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS RESTRICTED R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP127_CODRESS CONFIDENTIAL Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
-
-### ACP127_CODRESS CONFIDENTIAL O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS CONFIDENTIAL P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS CONFIDENTIAL R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP127_CODRESS SECRET Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
-
-### ACP127_CODRESS SECRET O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS SECRET P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS SECRET R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP127_CODRESS TOP SECRET Z [182 bytes]
-ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-warning prec
-error 
----
-
-### ACP127_CODRESS TOP SECRET O [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS TOP SECRET P [178 bytes]
-ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-tip prec
-error 
----
-
-### ACP127_CODRESS TOP SECRET R [169 bytes]
-ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
-error 
----
-
-### ACP126_PLAINDRESS UNCLAS Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
-tip 
+NNNN
+### ACP127_CODRESS UNCLAS Z [479 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 warning prec
 ---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
 
-### ACP126_PLAINDRESS UNCLAS O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
-tip 
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS O [475 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip prec
 ---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
 
-### ACP126_PLAINDRESS UNCLAS P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
-tip 
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS P [475 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 tip prec
 ---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
 
-### ACP126_PLAINDRESS UNCLAS R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
-tip 
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS R [466 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
 ---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
 
-### ACP126_PLAINDRESS UNCLAS EFTO Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS EFTO Z [484 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS EFTO O [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS EFTO P [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS EFTO R [471 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS FOUO Z [484 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS FOUO O [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS FOUO P [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS UNCLAS FOUO R [471 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:378FD761C4E9A5CAB9CDDDD063CDCB43]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS RESTRICTED Z [492 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:BDC561FE49E48F4C4A5F1CD6792978D7]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS RESTRICTED O [488 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:BDC561FE49E48F4C4A5F1CD6792978D7]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS RESTRICTED P [488 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:BDC561FE49E48F4C4A5F1CD6792978D7]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS RESTRICTED R [479 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:BDC561FE49E48F4C4A5F1CD6792978D7]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS CONFIDENTIAL Z [496 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:9D85B993F41EF4DE5420A8E52E648B7A]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS CONFIDENTIAL O [492 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:9D85B993F41EF4DE5420A8E52E648B7A]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS CONFIDENTIAL P [492 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:9D85B993F41EF4DE5420A8E52E648B7A]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS CONFIDENTIAL R [483 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:9D85B993F41EF4DE5420A8E52E648B7A]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS SECRET Z [484 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:763D094A07D3F2590C54A5555D7A5468]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS SECRET O [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:763D094A07D3F2590C54A5555D7A5468]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS SECRET P [480 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:763D094A07D3F2590C54A5555D7A5468]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS SECRET R [471 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:763D094A07D3F2590C54A5555D7A5468]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS TOP SECRET Z [490 bytes]
+ready=1 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZCABC001     UU
+ZZ UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:A75373B6F55A3845371745BDC0999642]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS TOP SECRET O [486 bytes]
+ready=1 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+OO UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:A75373B6F55A3845371745BDC0999642]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS TOP SECRET P [486 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZCABC001     UU
+PP UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:A75373B6F55A3845371745BDC0999642]
+
+
+
+
+
+
+
+NNNN
+### ACP127_CODRESS TOP SECRET R [477 bytes]
+ready=1 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZCABC001     UU
+RR UHAAAA UHAAAB
+DE AAR4XX #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+CAPITALS (TEST): LINE 1.
+BT
+[DIGEST:A75373B6F55A3845371745BDC0999642]
+
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS Z [406 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS EFTO O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS O [402 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS EFTO P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS P [402 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS EFTO R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS R [393 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS FOUO Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS EFTO Z [411 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS FOUO O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS EFTO O [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS FOUO P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS EFTO P [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS UNCLAS FOUO R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS EFTO R [398 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS RESTRICTED Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS FOUO Z [411 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS RESTRICTED O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS FOUO O [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS RESTRICTED P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS FOUO P [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS RESTRICTED R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS UNCLAS FOUO R [398 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_PLAINDRESS CONFIDENTIAL Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS RESTRICTED Z [419 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_PLAINDRESS CONFIDENTIAL O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS RESTRICTED O [415 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_PLAINDRESS CONFIDENTIAL P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS RESTRICTED P [415 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_PLAINDRESS CONFIDENTIAL R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS RESTRICTED R [406 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_PLAINDRESS SECRET Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS CONFIDENTIAL Z [423 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_PLAINDRESS SECRET O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS CONFIDENTIAL O [419 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_PLAINDRESS SECRET P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS CONFIDENTIAL P [419 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_PLAINDRESS SECRET R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS CONFIDENTIAL R [410 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_PLAINDRESS TOP SECRET Z [150 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS SECRET Z [411 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 warning prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_PLAINDRESS TOP SECRET O [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS SECRET O [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_PLAINDRESS TOP SECRET P [146 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS SECRET P [407 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 tip prec
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_PLAINDRESS TOP SECRET R [137 bytes]
-ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS SECRET R [398 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_SIMPLE UNCLAS Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS TOP SECRET Z [417 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
+tip 
+warning prec
+---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+Z 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
+
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS TOP SECRET O [413 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
+tip 
+tip prec
+---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+O 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
+
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS TOP SECRET P [413 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
+tip 
+tip prec
+---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+P 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
+
+
+
+
+
+
+
+NNNN
+### ACP126_PLAINDRESS TOP SECRET R [404 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+R 221200Z NOV 2026
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP126_SIMPLE UNCLAS O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS Z [305 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS O [305 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS P [305 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS EFTO Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS R [305 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS EFTO O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS EFTO Z [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS EFTO P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS EFTO O [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS EFTO R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS EFTO P [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS FOUO Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS EFTO R [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS EFTO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS FOUO O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS FOUO Z [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS FOUO P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS FOUO O [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE UNCLAS FOUO R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS FOUO P [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE RESTRICTED Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE UNCLAS FOUO R [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+UNCLAS FOUO
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:3A3693F95F46869955EFF901B13E14D4]
 
-### ACP126_SIMPLE RESTRICTED O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE RESTRICTED Z [318 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_SIMPLE RESTRICTED P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE RESTRICTED O [318 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_SIMPLE RESTRICTED R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE RESTRICTED P [318 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_SIMPLE CONFIDENTIAL Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE RESTRICTED R [318 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+R E S T R I C T E D
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:395F05E8C9AD6A78DE0104C321609BDB]
 
-### ACP126_SIMPLE CONFIDENTIAL O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE CONFIDENTIAL Z [322 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_SIMPLE CONFIDENTIAL P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE CONFIDENTIAL O [322 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_SIMPLE CONFIDENTIAL R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE CONFIDENTIAL P [322 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_SIMPLE SECRET Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE CONFIDENTIAL R [322 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+C O N F I D E N T I A L
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:D6E18498C5883999BED66BA0FD2244AF]
 
-### ACP126_SIMPLE SECRET O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE SECRET Z [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_SIMPLE SECRET P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE SECRET O [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_SIMPLE SECRET R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE SECRET P [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_SIMPLE TOP SECRET Z [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE SECRET R [310 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:7C4150503752BC8BD40C6249E07F0F44]
 
-### ACP126_SIMPLE TOP SECRET O [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE TOP SECRET Z [316 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP126_SIMPLE TOP SECRET P [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE TOP SECRET O [316 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
-### ACP126_SIMPLE TOP SECRET R [133 bytes]
-ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
-error text
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE TOP SECRET P [316 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
 tip 
 ---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
 
+
+
+
+
+
+
+NNNN
+### ACP126_SIMPLE TOP SECRET R [316 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.AAR4XX wrap=999
+tip 
+---
+VZCZCABC001
+AAR9AA AAR8BB DE AAR4XX NR 001
+BT
+T O P S E C R E T
+LOWER CASE (TEST): LINE 1.
+BT
+[DIGEST:49D2FA1801972FEC7CDB6D054D04B97C]
+
+
+
+
+
+
+
+NNNN
 ### ACP201_CHAT UNCLAS Z [175 bytes]
 ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
 ---
