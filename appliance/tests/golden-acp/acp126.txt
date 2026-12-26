@@ -406,3 +406,17 @@ BT
 
 
 NNNN
+### a multiple call [80 bytes]
+UHBBBBB UHCCCCC DE UHAAAAA NR 016 NR 013
+BT
+UNCLAS
+TEST
+BT
+
+
+
+
+
+
+
+NNNN

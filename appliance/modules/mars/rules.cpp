@@ -166,6 +166,9 @@ bool Rules::line1(const acp126::Message& m, std::string& line, std::string* erro
     return true;
 }
 
+// One NR for every called station: no MARS source shows either way.
+bool Rules::one_serial_for_all_calls() const { return true; }
+
 // A net roster goes without UNCLAS (sample 44), and an address carries both
 // the routing indicator and the name (sample 43).
 bool Rules::may_omit_marking() const { return true; }

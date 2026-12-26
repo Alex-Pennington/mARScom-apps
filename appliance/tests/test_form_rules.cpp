@@ -417,6 +417,27 @@ void long_messages() {
     CHECK(all == a.text);
 }
 
+// ACP 126(C) 202.x(2): a serial number for each called station, in the order
+// of the call.
+void multiple_call() {
+    using namespace pna;
+    std::string err;
+    acp126::Message a, got;
+    a.calls = {"UHBBBBB", "UHCCCCC"};
+    a.station = "UHAAAAA";
+    a.serial = 16;
+    a.more_serials = {13};
+    a.text = "TEST";
+    const std::string sent = acp126::build(a, &err);
+    CHECK(has(sent, "UHBBBBB UHCCCCC DE UHAAAAA NR 016 NR 013\r\r\n"));
+    golden("acp126.txt", "a multiple call", sent);
+    CHECK(acp126::parse(sent, got, &err) && got.calls == a.calls && got.serial == 16 && got.more_serials == a.more_serials);
+    a.more_serials.clear();
+    a.text = lines_of_text(150).substr(1);
+    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::built_in_rules());
+    CHECK(secs.size() == 2 && has(secs[0], "NR 016 NR 017") && has(secs[1], "NR 018 NR 019"));
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -453,6 +474,7 @@ int main(int argc, char** argv) {
     designators();
     as_written();
     long_messages();
+    multiple_call();
     compare_golden(record);
 
     return check::report("test_form_rules");

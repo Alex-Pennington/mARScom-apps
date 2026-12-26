@@ -252,6 +252,8 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     if (acp126::build(m, &err, rules).empty()) return error_reply(err);
     if (!m.channel.empty()) m.channel_serial = static_cast<int>(core.next_counter("acp127.channel." + m.channel, 999));
     m.serial = static_cast<int>(core.next_counter("acp126.nr." + m.station, 999));
+    for (size_t i = 1; !rules.one_serial_for_all_calls() && i < m.calls.size(); ++i)
+        m.more_serials.push_back(static_cast<int>(core.next_counter("acp126.nr." + m.station, 999)));
     std::string text = acp126::build(m, &err, rules);
     if (text.empty()) return error_reply(err);
     const std::string format =

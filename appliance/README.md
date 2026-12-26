@@ -425,7 +425,7 @@ these in every service today.
 | 112 (line 12), 404: the text starts with the classification or `UNCLAS` | Omitted when `unclas` is false, the default for a net call-up | MARS samples (44, 45) | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): only the time group and corrections stand between the closing `BT` and `NNNN` | The core adds `[DIGEST:...]` | MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 112 (lines 14 to 16): the same | `[SIG:...]` on a signed message | this project | open: place to be decided |
-| 202.x(2): in a multiple call, one serial number for each called station | One `NR` for all of them | neither | fault: to be repaired to the paragraph |
+| 202.x(2): in a multiple call, one serial number for each called station | Default rules: an `NR` for each called station, in the order of the call, drawn from the calling station's one sequence. MARS rules: one `NR` for all of them | neither | repaired; MARS rules keep it, to be decided |
 | 401.a: the text goes as written | Default rules: as written; a line is cut only where the 69-character limit is on. MARS rules: runs of spaces become one and empty lines go | neither | repaired; MARS rules keep it, to be decided |
 | 104.f, 403.a: no line over 69 characters unless separate instructions allow it | `compose_send` sends long lines as written unless `wrap` is `Y` (default `N`) | MARS samples, MSC | MARS deviation: moves to the MARS service module (Alex, 2026-12-26) |
 | 409: more than 20 lines of heading and text are sent in pages | Default rules: pages, and transmission sections past five pages of text (410). MARS rules: neither | neither | repaired; MARS rules keep it, to be decided |

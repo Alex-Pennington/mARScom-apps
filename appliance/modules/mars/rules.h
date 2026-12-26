@@ -24,6 +24,7 @@ public:
     Line3 write_line3(const acp127::Message& m, std::string& line, std::string* error) const override;
     bool service_line3(const std::string& asked) const override;
     bool line1(const acp126::Message& m, std::string& line, std::string* error) const override;
+    bool one_serial_for_all_calls() const override;
     bool may_omit_marking() const override;
     bool joins_address() const override;
     bool read(const std::string& raw, received::Message& out, std::string* error) const override;

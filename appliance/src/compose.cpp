@@ -1587,6 +1587,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     std::tm u = utc(ctx);
     std::string msg;
     std::vector<std::string> parts;  // the transmissions of an ACP 126 or 127 form
+    size_t calls = 1;                // serial numbers to each transmission (202.x(2))
     switch (pi->env) {
         case Env::Codress:
             r.codress_key = val["key"];
@@ -1652,6 +1653,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp126.nr." + m.station;
             r.serial_wrap = 999;
+            if (!rules.one_serial_for_all_calls()) calls = m.calls.size();
             break;
         }
         case Env::Chat: {
@@ -1677,10 +1679,10 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     if (!parts.empty()) msg = parts[0];
     // Every message but a chat line and PLAIN is sealed by the service's rules.
     if (!msg.empty() && pi->env != Env::Chat && pi->env != Env::Plain) msg = rules.seal(msg);
+    if (!parts.empty()) r.serial_numbers = static_cast<int>(parts.size() * calls);
     if (parts.size() > 1) {
         for (const std::string& p : parts) r.sections.push_back(rules.seal(p));
-        r.serial_numbers = static_cast<int>(parts.size());
-        if (!r.channel_counter.empty()) r.channel_numbers = r.serial_numbers;
+        if (!r.channel_counter.empty()) r.channel_numbers = static_cast<int>(parts.size());
         c.add("", "tip",
               "The text is long: it goes as " + std::to_string(parts.size()) +
                   " transmission sections, each with its own serial number.",

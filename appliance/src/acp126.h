@@ -56,8 +56,9 @@ struct Message {
     std::string marking = "UNCLAS";   // an acp127::markings() name
     std::string text;                 // '\n' starts a new line
     bool limit_lines = true;          // wrap at 69 and refuse longer lines (see acp127.h)
-    // The numbers after the first NR: of the further transmission sections
-    // (410.d). Where one is missing it counts on from the one before.
+    // The numbers after the first NR: of the second and further called
+    // stations (202.x(2)), then of the further transmission sections (410.d),
+    // in order. Where one is missing it counts on from the one before.
     std::vector<int> more_serials;
     std::vector<int> more_channel_serials;
 };
@@ -76,6 +77,9 @@ public:
         (void)error;
         return true;
     }
+    // Whether one NR serves every called station. As written (202.x(2)): each
+    // has its own, in the order of the call signs.
+    virtual bool one_serial_for_all_calls() const { return false; }
     // Whether Message::unclas_line false may leave the marking out. As
     // written (112, line 12) the text starts with the classification or UNCLAS.
     virtual bool may_omit_marking() const { return false; }

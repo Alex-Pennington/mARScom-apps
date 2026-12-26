@@ -65,7 +65,16 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     if (!rules.routing_indicator(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
     if (m.serial < 1 || m.serial > 999) return bad("call-up: NR must be 1 to 999");
     std::snprintf(b, sizeof b, "DE %s NR %03d", m.station.c_str(), m.serial);
-    L.push_back(call + b);
+    std::string line = call + b;
+    if (!rules.one_serial_for_all_calls())
+        for (size_t i = 1; i < m.calls.size(); ++i) {
+            const int n = i <= m.more_serials.size() ? m.more_serials[i - 1]
+                                                     : (m.serial + static_cast<int>(i) - 1) % 999 + 1;
+            if (n < 1 || n > 999) return bad("call-up: NR must be 1 to 999");
+            std::snprintf(b, sizeof b, " NR %03d", n);
+            line += b;
+        }
+    L.push_back(line);
     out.counted = L.size();
 
     bool plain = m.procedure == Message::Procedure::Plaindress;
@@ -148,13 +157,19 @@ std::vector<std::string> build_sections(const Message& m, std::string* error, co
     const std::vector<std::vector<std::string>> texts =
         paged ? acp127::sections(first.text, marked ? marking->text : "", first.head.size() - first.counted)
               : std::vector<std::vector<std::string>>{first.text};
+    const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
+    auto number = [&](size_t k) {
+        if (!k) return m.serial;
+        return k <= m.more_serials.size() ? m.more_serials[k - 1] : (m.serial + static_cast<int>(k) - 1) % 999 + 1;
+    };
     std::vector<std::string> out;
     for (size_t i = 0; i < texts.size(); ++i) {
-        // 410.d.(2): the same heading with a serial of its own.
+        // 410.d.(2): the same heading with serials of its own.
         Message s = m;
+        s.serial = number(i * per);
+        s.more_serials.clear();
+        for (size_t c = 1; c < per; ++c) s.more_serials.push_back(number(i * per + c));
         if (i) {
-            s.serial = i <= m.more_serials.size() ? m.more_serials[i - 1]
-                                                  : (m.serial + static_cast<int>(i) - 1) % 999 + 1;
             s.channel_serial = i <= m.more_channel_serials.size()
                                    ? m.more_channel_serials[i - 1]
                                    : (m.channel_serial + static_cast<int>(i) - 1) % 999 + 1;
@@ -212,6 +227,10 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
     m.calls.assign(call.begin(), call.begin() + static_cast<long>(de));
     m.station = call[de + 1];
     m.serial = std::atoi(call[de + 3].c_str());
+    for (size_t k = de + 4; k < call.size(); k += 2) {
+        if (k + 1 >= call.size() || call[k] != "NR" || !digits(call[k + 1])) return bad("call-up: NR and a number");
+        m.more_serials.push_back(std::atoi(call[k + 1].c_str()));
+    }
 
     const auto dtg = i < L.size() ? words(L[i]) : std::vector<std::string>();
     if (!dtg.empty() && dtg[0].size() == 1 && acp127::prec_name(dtg[0][0])[0]) {
