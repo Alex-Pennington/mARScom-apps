@@ -10,6 +10,7 @@
 
 #include "acp126.h"
 #include "acp127.h"
+#include "compose_form.h"
 #include "received.h"
 
 #include <string>
@@ -65,6 +66,48 @@ public:
     virtual bool repeat_request(const received::Message& m, const std::string& id, RepeatRequest& out) const = 0;
 
     // ---- writing ----
+
+    // describe: what these rules add to ACP's forms, and change in them.
+    virtual void describe(compose::Catalog& catalog) const { (void)catalog; }
+    // The envelope fields of a procedure describe() added; false for any other.
+    virtual bool envelope(const compose::ProcInfo& proc, char prec, std::vector<compose::Field>& fields) const {
+        (void)proc;
+        (void)prec;
+        (void)fields;
+        return false;
+    }
+    // The "break lines at 69" field. As written (138.f): Y.
+    virtual compose::Field wrap_field() const;
+    // The procedure to offer for a message that a chat line cannot carry.
+    virtual std::string message_procedure() const { return "ACP127_PLAINDRESS"; }
+    // Added to the fix of a character a procedure cannot carry, and to the fix
+    // of a message that could not be built, when the rules have another form.
+    virtual std::string characters_hint() const { return ""; }
+    virtual std::string build_hint() const { return ""; }
+    // Further checks of a field of stations, and of the heading.
+    virtual void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
+                                const compose::ProcInfo& proc) const {
+        (void)c;
+        (void)f;
+        (void)stations;
+        (void)proc;
+    }
+    virtual void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,
+                               const compose::Context& ctx) const {
+        (void)c;
+        (void)proc;
+        (void)values;
+        (void)ctx;
+    }
+
+    // write: the text of a message in a procedure describe() added, with the
+    // counters of its serials set in result. "" with *error when it cannot.
+    virtual std::string write(const compose::Writing& w, compose::Result& result, std::string* error) const {
+        (void)w;
+        (void)result;
+        if (error) *error = "no rules write this form";
+        return "";
+    }
 
     // Format line 5 of a codress message. As written: the date-time group.
     virtual std::string codress_line5(const std::string& dtg, const std::string& indicator) const {

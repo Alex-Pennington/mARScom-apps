@@ -96,6 +96,9 @@ struct BookHit {
 // What the defaults are filled from.
 struct Context {
     std::string station;    // this station's call (the core's station name)
+    // Whose rules describe and write the forms (msg_form.h); null for a caller
+    // with no service in hand.
+    const Service* service = nullptr;
     // The service's own identity, from its table (services.h; docs/api.md,
     // compose_form, "Where the identity defaults come from"). Never a word in
     // code: with none, the FM line and the MSGID signer default to the call

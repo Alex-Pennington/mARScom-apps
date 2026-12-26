@@ -186,6 +186,7 @@ add_library(pna_core STATIC
   modules/mars/rules.cpp
   modules/mars/read.cpp
   modules/mars/digest.cpp
+  modules/mars/compose.cpp
   src/ops.cpp
   src/api_ops.cpp
   src/crypto.cpp

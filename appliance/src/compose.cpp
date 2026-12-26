@@ -2,12 +2,13 @@
 // (tests/fixtures/mars-samples and mars-samples-b2, and the samples' NOTES.md);
 // the sample each form is drawn from is named beside it.
 #include "compose.h"
+#include "compose_form.h"
 
 #include "acp126.h"
 #include "acp127.h"
 #include "acp201.h"
-#include "digest.h"
 #include "json.h"
+#include "msg_form.h"
 #include "run_program.h"
 #include "services.h"
 
@@ -15,6 +16,7 @@
 #include <cctype>
 #include <cstdio>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <sstream>
@@ -24,20 +26,12 @@ namespace compose {
 
 namespace {
 
-using Values = std::map<std::string, std::string>;
-
 const char* const kMonths[] = {"JANUARY", "FEBRUARY", "MARCH",     "APRIL",   "MAY",      "JUNE",
                                "JULY",    "AUGUST",   "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"};
 const char* const kMon3[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
 
 // ---------------------------------------------------------------- strings
 
-std::string trim(const std::string& s) {
-    size_t a = s.find_first_not_of(" \t\r\n");
-    if (a == std::string::npos) return std::string();
-    size_t b = s.find_last_not_of(" \t\r\n");
-    return s.substr(a, b - a + 1);
-}
 
 std::string upper(std::string s) {
     for (char& c : s)
@@ -59,6 +53,49 @@ bool all_digits(const std::string& s) {
 }
 
 bool starts_with(const std::string& s, const std::string& p) { return s.compare(0, p.size(), p) == 0; }
+
+
+
+
+
+
+// ---------------------------------------------------------------- time
+
+std::tm utc(const Context& ctx) {
+    std::time_t t = ctx.now ? ctx.now : std::time(nullptr);
+    std::tm u{};
+    gmtime_r(&t, &u);
+    return u;
+}
+
+std::string now_ddhhmm(const std::tm& u) { return two(u.tm_mday) + two(u.tm_hour) + two(u.tm_min); }
+std::string now_dtg(const std::tm& u) { return now_ddhhmm(u) + "Z"; }
+std::string now_full(const std::tm& u) { return std::to_string(u.tm_year + 1900) + two(u.tm_mon + 1) + now_dtg(u); }
+
+bool valid_ddhhmm(const std::string& s) {
+    if (s.size() != 6 || !all_digits(s)) return false;
+    int d = std::stoi(s.substr(0, 2)), h = std::stoi(s.substr(2, 2)), m = std::stoi(s.substr(4, 2));
+    return d >= 1 && d <= 31 && h <= 23 && m <= 59;
+}
+
+bool valid_dtg(const std::string& s) { return s.size() == 7 && s[6] == 'Z' && valid_ddhhmm(s.substr(0, 6)); }
+
+bool valid_datetime(const std::string& s) {
+    if (s.size() != 13 || s[12] != 'Z' || !all_digits(s.substr(0, 12))) return false;
+    int mo = std::stoi(s.substr(4, 2));
+    return mo >= 1 && mo <= 12 && valid_ddhhmm(s.substr(6, 6));
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- shared parts (compose_form.h)
+
+std::string trim(const std::string& s) {
+    size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return std::string();
+    size_t b = s.find_last_not_of(" \t\r\n");
+    return s.substr(a, b - a + 1);
+}
 
 std::vector<std::string> words(const std::string& s) {
     std::vector<std::string> out;
@@ -99,42 +136,9 @@ std::string pad(int v, int width) {
     return b;
 }
 
-// ---------------------------------------------------------------- time
-
-std::tm utc(const Context& ctx) {
-    std::time_t t = ctx.now ? ctx.now : std::time(nullptr);
-    std::tm u{};
-    gmtime_r(&t, &u);
-    return u;
-}
-
-std::string now_ddhhmm(const std::tm& u) { return two(u.tm_mday) + two(u.tm_hour) + two(u.tm_min); }
-std::string now_dtg(const std::tm& u) { return now_ddhhmm(u) + "Z"; }
-std::string now_full(const std::tm& u) { return std::to_string(u.tm_year + 1900) + two(u.tm_mon + 1) + now_dtg(u); }
-
-bool valid_ddhhmm(const std::string& s) {
-    if (s.size() != 6 || !all_digits(s)) return false;
-    int d = std::stoi(s.substr(0, 2)), h = std::stoi(s.substr(2, 2)), m = std::stoi(s.substr(4, 2));
-    return d >= 1 && d <= 31 && h <= 23 && m <= 59;
-}
-
-bool valid_dtg(const std::string& s) { return s.size() == 7 && s[6] == 'Z' && valid_ddhhmm(s.substr(0, 6)); }
-
-bool valid_datetime(const std::string& s) {
-    if (s.size() != 13 || s[12] != 'Z' || !all_digits(s.substr(0, 12))) return false;
-    int mo = std::stoi(s.substr(4, 2));
-    return mo >= 1 && mo <= 12 && valid_ddhhmm(s.substr(6, 6));
-}
-
-}  // namespace
-
-namespace {
-
-// ---------------------------------------------------------------- fields
-
 Field F(const std::string& key, const std::string& label, const std::string& kind, bool required,
         const std::string& def, const std::string& hint, const std::string& example,
-        std::vector<std::string> choices = {}) {
+        std::vector<std::string> choices) {
     Field f;
     f.key = key;
     f.label = label;
@@ -146,6 +150,55 @@ Field F(const std::string& key, const std::string& label, const std::string& kin
     f.choices = std::move(choices);
     return f;
 }
+
+std::string v(const Values& m, const std::string& k) {
+    auto it = m.find(k);
+    return it == m.end() ? std::string() : it->second;
+}
+
+Field f_prec(char prec) {
+    const std::string p(1, prec);
+    return F("prec", "Precedence", "prec", true, p,
+             "How urgent it is: R ROUTINE, P PRIORITY, O IMMEDIATE, Z FLASH. The template starts with what the "
+             "traffic samples use for this kind of message.",
+             p, {"R", "P", "O", "Z"});
+}
+Field f_to_station() {
+    return F("to_station", "Station to send to over the air", "call", false, "",
+             "The station your radio sends this to. Leave it empty to send it to the first addressee.", "AAR4XX");
+}
+// ACP 127(G) Annex B, format line 6: the originator, "Prosign FM;
+// originator's designation". The default is the service's (resolve()).
+Field f_from() {
+    return F("from", "From (FM line)", "address", true, "$ORIGINATOR",
+             "Who the message is from, as a plain name, or a routing indicator and a plain name with a "
+             "slash between them. It starts as your service's name for this station.",
+             "AAR4XX");
+}
+Field f_to() {
+    return F("to", "To (TO lines)", "addresses", true, "",
+             "Who the message is for, one per line: a routing indicator, a slash, and the plain name.",
+             "UHAAAA/REGION FOUR RJMOG");
+}
+Field f_info() {
+    return F("info", "Info copies (INFO lines)", "addresses", false, "",
+             "Anyone who gets a copy for information, one per line, written like the TO line.",
+             "UHAAAB/REGION FOUR OPS");
+}
+// The optional classification field of every formal procedure.
+Field f_class(const msgform::Rules& rules) {
+    std::vector<std::string> names;
+    for (auto& k : rules.markings()) names.push_back(k.name);
+    return F("class", "Classification", "choice", false, "UNCLAS",
+             "The classification of the text. It is written as ACP 127 has it in the security warnings and at the "
+             "start of the text. You are responsible for the content.",
+             "UNCLAS", names);
+}
+
+namespace {
+
+// ---------------------------------------------------------------- fields
+
 
 bool multi_line(const std::string& kind) {
     return kind == "lines" || kind == "strips" || kind == "addresses" || kind == "metars" || kind == "groups";
@@ -175,14 +228,6 @@ std::string resolve(const std::string& def, const Context& ctx) {
 
 // ---------------------------------------------------------------- procedures
 
-enum class Env { Acp127, L16Full, L16Abbr, L16Simple, Acp126Plain, Acp126Simple, Chat, Codress, Plain };
-
-struct ProcInfo {
-    Procedure p;
-    Env env;
-    bool ri = false;  // 16L RI
-};
-
 // The formats, each with whether it is enciphered by its own definition
 // (Procedure::enciphered; docs/api.md, Services, "Format eligibility").
 // Sources: CCEB ACP 127(G) "Tape Relay Procedures"; ACP 126(C)
@@ -201,116 +246,57 @@ struct ProcInfo {
 //   ACP201_CHAT        false  ACP 201(A) 313: chat "is conducted using
 //                             plaindress, or abbreviated plaindress message
 //                             format"; the QSL receipt is such a chat line.
-//   16L_*              false  not cited: no 16L publication on file. Drawn
-//                             from the MARS traffic samples, all plain text.
 //   PLAIN              false  this project's own form: "no cipher" (its
 //                             summary below). No publication defines it.
 //
 // EFTO is not a format here: it is a security marking, "UNCLAS EFTO" (ACP
 // 127 US SUP-1(K) Correction 1-1, addition to 203.A), one of the choices of
 // the classification field (acp127::markings()).
-const std::vector<ProcInfo>& proc_table() {
-    static const std::vector<ProcInfo> t = [] {
-        auto P = [](const char* id, const char* title, const char* summary, Env env, bool enciphered,
-                    bool ri = false, bool available = true, const char* why_not = "") {
-            ProcInfo i;
-            i.p.id = id;
-            i.p.title = title;
-            i.p.summary = summary;
-            i.p.available = available;
-            i.p.why_not = why_not;
-            i.p.enciphered = enciphered;
-            i.env = env;
-            i.ri = ri;
-            return i;
-        };
-        return std::vector<ProcInfo>{
-            P("16L_P2P_FULL", "16L station to station, full",
-              "The usual form for a station: one heading line with precedence, addressees, your call sign, serial "
-              "and time, then FM and TO lines. Mixed case is allowed.",
-              Env::L16Full, false),
-            P("16L_P2P_ABBR", "16L station to station, short",
-              "As 16L full, without the FM and TO lines. Used for acknowledgements, status strips and monthly "
-              "reports.",
-              Env::L16Abbr, false),
-            P("16L_P2P_SIMPLE", "16L station to station, simple",
-              "As 16L short, with no precedence prosign at all. Use it only when your instructions ask for it.",
-              Env::L16Simple, false),
-            P("16L_RI_FULL", "16L from a routing indicator, full",
-              "As 16L full, sent from a routing indicator (UH...) instead of a call sign: region and section "
-              "traffic.",
-              Env::L16Full, false, true),
-            P("16L_RI_ABBR", "16L from a routing indicator, short", "As 16L RI full, without the FM and TO lines.",
-              Env::L16Abbr, false, true),
-            P("ACP127_PLAINDRESS", "ACP 127 plaindress",
-              "Headquarters form: routing line, a DE line, ZNR UUUUU, the date-time group, then FM and TO. "
-              "Capitals only, and only A-Z, 0-9, space and - ? : ( ) . , /.",
-              Env::Acp127, false),
-            P("ACP127_CODRESS", "ACP 127 codress",
-              "Enciphered traffic: everything after the date-time group, addresses included, goes inside the "
-              "cipher, under your net's key from its key tape.",
-              Env::Codress, true),
-            P("ACP126_PLAINDRESS", "ACP 126 call-up with FM and TO",
-              "\"CALL DE STATION NR 051\", then the date-time group, FM and TO. Capitals only.", Env::Acp126Plain, false),
-            P("ACP126_SIMPLE", "ACP 126 call-up",
-              "\"NET DE STATION NR 175\", then the text. Used for net check-ins. Capitals only.", Env::Acp126Simple, false),
-            P("ACP201_CHAT", "Chat line",
-              "One line, \"CALL DE STATION // text // HHMMZ K\". For quick exchanges and strips, not formal "
-              "traffic.",
-              Env::Chat, false),
-            // docs/api.md, "Services": the operator's text alone.
-            P("PLAIN", "Plain text",
-              "Your text alone, as you write it: no ACP 127 envelope, no MSC digest, no signature and no cipher. "
-              "It is sent as plain text.",
-              Env::Plain, false),
-        };
-    }();
-    return t;
-}
-
-const ProcInfo* find_proc(const std::string& id) {
-    for (auto& i : proc_table())
-        if (i.p.id == id) return &i;
-    return nullptr;
+std::vector<ProcInfo> acp_procedures() {
+    auto P = [](const char* id, const char* title, const char* summary, Env env, bool enciphered,
+                bool available = true, const char* why_not = "") {
+        ProcInfo i;
+        i.p.id = id;
+        i.p.title = title;
+        i.p.summary = summary;
+        i.p.available = available;
+        i.p.why_not = why_not;
+        i.p.enciphered = enciphered;
+        i.env = env;
+        return i;
+    };
+    return {
+        P("ACP127_PLAINDRESS", "ACP 127 plaindress",
+          "Headquarters form: routing line, a DE line, ZNR UUUUU, the date-time group, then FM and TO. "
+          "Capitals only, and only A-Z, 0-9, space and - ? : ( ) . , /.",
+          Env::Acp127, false),
+        P("ACP127_CODRESS", "ACP 127 codress",
+          "Enciphered traffic: everything after the date-time group, addresses included, goes inside the "
+          "cipher, under your net's key from its key tape.",
+          Env::Codress, true),
+        P("ACP126_PLAINDRESS", "ACP 126 call-up with FM and TO",
+          "\"CALL DE STATION NR 051\", then the date-time group, FM and TO. Capitals only.", Env::Acp126Plain, false),
+        P("ACP126_SIMPLE", "ACP 126 call-up",
+          "\"NET DE STATION NR 175\", then the text. Used for net check-ins. Capitals only.", Env::Acp126Simple, false),
+        P("ACP201_CHAT", "Chat line",
+          "One line, \"CALL DE STATION // text // HHMMZ K\". For quick exchanges and strips, not formal "
+          "traffic.",
+          Env::Chat, false),
+        // docs/api.md, "Services": the operator's text alone.
+        P("PLAIN", "Plain text",
+          "Your text alone, as you write it: no ACP 127 envelope, no MSC digest, no signature and no cipher. "
+          "It is sent as plain text.",
+          Env::Plain, false),
+    };
 }
 
 bool strict(Env e) { return e == Env::Acp127 || e == Env::Acp126Plain || e == Env::Acp126Simple; }
-bool is_16l(Env e) { return e == Env::L16Full || e == Env::L16Abbr || e == Env::L16Simple; }
-
-// The optional classification field of every formal procedure.
-Field f_class() {
-    std::vector<std::string> names;
-    for (auto& k : acp127::markings()) names.push_back(k.name);
-    return F("class", "Classification", "choice", false, "UNCLAS",
-             "The classification of the text. It is written as ACP 127 has it in the security warnings and at the "
-             "start of the text. You are responsible for the content.",
-             "UNCLAS", names);
-}
 
 // Envelope fields for a procedure.
-std::vector<Field> envelope(const ProcInfo& pi, char prec) {
+std::vector<Field> envelope(const ProcInfo& pi, char prec, const msgform::Rules& rules) {
     std::vector<Field> f;
-    const std::string p(1, prec);
-    const Field fprec =
-        F("prec", "Precedence", "prec", true, p,
-          "How urgent it is: R ROUTINE, P PRIORITY, O IMMEDIATE, Z FLASH. The template starts with what the "
-          "traffic samples use for this kind of message.",
-          p, {"R", "P", "O", "Z"});
-    const Field fto_station =
-        F("to_station", "Station to send to over the air", "call", false, "",
-          "The station your radio sends this to. Leave it empty to send it to the first addressee.", "AAR4XX");
-    // ACP 127(G) Annex B, format line 6: the originator, "Prosign FM;
-    // originator's designation". The default is the service's (resolve()).
-    const Field ffrom = F("from", "From (FM line)", "address", true, "$ORIGINATOR",
-                          "Who the message is from, as a plain name, or a routing indicator and a plain name with a "
-                          "slash between them. It starts as your service's name for this station.",
-                          "AAR4XX");
-    const Field fto = F("to", "To (TO lines)", "addresses", true, "",
-                        "Who the message is for, one per line: a routing indicator, a slash, and the plain name.",
-                        "UHAAAA/REGION FOUR RJMOG");
-    const Field finfo = F("info", "Info copies (INFO lines)", "addresses", false, "",
-                          "Anyone who gets a copy for information, one per line, written like the TO line.",
-                          "UHAAAB/REGION FOUR OPS");
+    if (rules.envelope(pi, prec, f)) return f;
+    const Field fprec = f_prec(prec), fto_station = f_to_station(), ffrom = f_from(), fto = f_to(), finfo = f_info();
     switch (pi.env) {
         case Env::Codress:
             f.push_back(F("key", "Key", "choice", true, "",
@@ -336,31 +322,6 @@ std::vector<Field> envelope(const ProcInfo& pi, char prec) {
             f.push_back(F("channel", "Channel letters", "text", false, "$CHANNEL",
                           "The three station and channel letters after VZCZC. It starts as your service's; leave it "
                           "empty for a bare VZCZC.",
-                          "ABC"));
-            f.push_back(fto_station);
-            break;
-        case Env::L16Full:
-        case Env::L16Abbr:
-        case Env::L16Simple:
-            if (pi.env != Env::L16Simple) f.push_back(fprec);
-            f.push_back(F("routing", "Addressees (heading line)", "stations", true, "",
-                          pi.ri ? "The routing indicators this goes to, separated by spaces."
-                                : "The call signs, tactical calls or routing indicators this goes to, separated "
-                                  "by spaces.",
-                          pi.ri ? "UHAAAA" : "AAR4XY"));
-            f.push_back(F("originator", pi.ri ? "Your routing indicator (after DE)" : "Your call sign (after DE)",
-                          "call", true, pi.ri ? "" : "$CALL",
-                          pi.ri ? "The routing indicator you send from, starting UH. Your serial numbers count from it."
-                                : "Your own call sign. Your serial numbers count from it.",
-                          pi.ri ? "UHAAAC" : "AAR4XX"));
-            if (pi.env == Env::L16Full) {
-                f.push_back(ffrom);
-                f.push_back(fto);
-                f.push_back(finfo);
-            }
-            f.push_back(F("channel", "Channel letters", "text", false, "",
-                          "Three station and channel letters after VZCZC. Most 16L traffic leaves this empty and "
-                          "sends a bare VZCZC.",
                           "ABC"));
             f.push_back(fto_station);
             break;
@@ -395,39 +356,21 @@ std::vector<Field> envelope(const ProcInfo& pi, char prec) {
             f.push_back(F("station", "Your call sign", "call", true, "$CALL", "Your own call sign.", "AAR4XX"));
             f.push_back(fto_station);
             break;
+        case Env::Service:
+            break;  // the rules that added it give its fields
     }
     // Chat lines and plain text have no classification of their own.
-    if (pi.env != Env::Chat && pi.env != Env::Plain) f.push_back(f_class());
+    if (pi.env != Env::Chat && pi.env != Env::Plain) f.push_back(f_class(rules));
     if (pi.env != Env::Chat && pi.env != Env::Codress && pi.env != Env::Plain)
-        f.push_back(F("wrap", "Break lines at 69 characters", "yn", false, "N",
-                      "N sends each line as you write it, as the traffic samples do. Y breaks long lines at 69 "
-                      "characters, as ACP 127 asks; use it only when a station or net asks for that. A strip is "
-                      "never broken, so with Y a strip must fit in 69.",
-                      "N"));
+        f.push_back(rules.wrap_field());
     return f;
 }
 
 // ---------------------------------------------------------------- templates
 
-// The message text before the envelope goes round it.
-struct Body {
-    std::vector<std::string> lines;
-    std::set<size_t> keep_whole;  // strips: never wrapped
-    bool svc = false;             // "UNCLAS SVC"
-};
-
-struct RenderCtx {
-    std::string serial;  // MSGID serial
-};
-
-struct TemplateDef {
-    Template t;
-    std::vector<Field> fields;
-    std::function<Body(const Values&, const RenderCtx&)> render;
-};
-
-const std::vector<std::string> kEnvelopes = {"16L_P2P_FULL", "16L_P2P_ABBR", "16L_P2P_SIMPLE",   "16L_RI_FULL",
-                                             "16L_RI_ABBR",  "ACP127_PLAINDRESS", "ACP126_PLAINDRESS", "ACP126_SIMPLE"};
+// The procedures ACP has for a formal message. A service's rules add their own
+// (msgform::Rules::describe).
+const std::vector<std::string> kEnvelopes = {"ACP127_PLAINDRESS", "ACP126_PLAINDRESS", "ACP126_SIMPLE"};
 
 // Common fields.
 Field f_exer() {
@@ -462,10 +405,6 @@ std::vector<Field> f_ref(bool required, const std::string& def_type, std::vector
     };
 }
 
-std::string v(const Values& m, const std::string& k) {
-    auto it = m.find(k);
-    return it == m.end() ? std::string() : it->second;
-}
 
 void exer_line(const Values& m, std::vector<std::string>& L) {
     if (!v(m, "exer").empty()) L.push_back("EXER/" + v(m, "exer") + "//");
@@ -497,8 +436,8 @@ std::vector<std::string> or_dash(const std::string& s) {
     return l;
 }
 
-const std::vector<TemplateDef>& template_table() {
-    static const std::vector<TemplateDef> t = [] {
+std::vector<TemplateDef> acp_templates() {
+    const auto build = [] {
         std::vector<TemplateDef> T;
         auto add = [&](const char* id, const char* title, const char* summary, const char* proc, char prec,
                        std::vector<std::string> procs, std::vector<Field> fields,
@@ -521,7 +460,7 @@ const std::vector<TemplateDef>& template_table() {
         // Batch 1 12, 19, 21, 23, 24, 27, 29, 30, 33, 35-37, 39, 40; batch 2 09.
         add("GENADMIN_SIMPLE", "General admin message",
             "A short administrative message: subject and remarks. The most common form in MARS traffic.",
-            "16L_P2P_FULL", 'R', kEnvelopes,
+            "ACP127_PLAINDRESS", 'R', kEnvelopes,
             {f_exer(), f_msgid_from(), f_subj("NET SCHEDULE CHANGE"),
              F("remarks", "Remarks", "lines", true, "", "What you want to say. Each line goes as you write it.",
                "THE REGION NET MOVES TO 0100Z STARTING 1 DECEMBER.")},
@@ -548,7 +487,7 @@ const std::vector<TemplateDef>& template_table() {
         genadmin.push_back(f_auth());
         add("GENADMIN", "General admin message with references",
             "An administrative message that can refer to an earlier message and ask for an acknowledgement.",
-            "16L_P2P_FULL", 'R', kEnvelopes, genadmin, [msgid](const Values& m, const RenderCtx& r) {
+            "ACP127_PLAINDRESS", 'R', kEnvelopes, genadmin, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
                 b.lines.push_back(msgid(m, "GENADMIN", r));
@@ -565,7 +504,7 @@ const std::vector<TemplateDef>& template_table() {
         add("GENADMIN_AMARS_MONTHLY", "AMARS member monthly report",
             "The member's monthly report to the region. The samples show its shape (numbered answers) but not the "
             "questions; answer them as your region's report form asks.",
-            "16L_P2P_ABBR", 'R', kEnvelopes,
+            "ACP127_PLAINDRESS", 'R', kEnvelopes,
             {f_msgid_from(),
              F("region", "Region number", "number", true, "", "Your MARS region, as a number.", "4"),
              F("month", "Month reported", "choice", true, "$LAST_MONTH",
@@ -593,7 +532,7 @@ const std::vector<TemplateDef>& template_table() {
         add("GENADMIN_AAR", "After action report",
             "What you did in an exercise or event, in the five parts MARS uses: summary, notification, training, "
             "sustains and improves.",
-            "16L_P2P_FULL", 'R', kEnvelopes,
+            "ACP127_PLAINDRESS", 'R', kEnvelopes,
             {f_exer(), f_msgid_from(),
              F("summary", "A. Summary", "lines", true, "", "What you did, in a sentence or two.",
                "SENT RRIS AND CHECKED INTO NETS."),
@@ -627,7 +566,7 @@ const std::vector<TemplateDef>& template_table() {
         // Batch 2 04.
         add("GENADMIN_CODE_GROUPS", "Message passing on code groups",
             "Passes on a text that is in code groups, exactly as received. The groups are copied, never made here.",
-            "16L_P2P_FULL", 'R', kEnvelopes,
+            "ACP127_PLAINDRESS", 'R', kEnvelopes,
             {f_msgid_from(), f_subj("HQ ARMY MARS MSG/131539Z OCT 2021/40"),
              F("intro", "Introduction", "text", true, "FOLLOWING IS TEXT OF SUBJECT MSG",
                "One line saying what the groups are.", "FOLLOWING IS TEXT OF SUBJECT MSG"),
@@ -654,7 +593,7 @@ const std::vector<TemplateDef>& template_table() {
         add("AKNLDG", "Acknowledgement",
             "Acknowledges a message that asked for one: it names that message, and the message's authentication if "
             "it gave one.",
-            "16L_P2P_ABBR", 'P', kEnvelopes, ak, [msgid](const Values& m, const RenderCtx& r) {
+            "ACP127_PLAINDRESS", 'P', kEnvelopes, ak, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 b.lines.push_back(msgid(m, "AKNLDG", r));
                 ref_line(m, b.lines);
@@ -684,7 +623,7 @@ const std::vector<TemplateDef>& template_table() {
                        "The response strip, one line, fields separated by slashes. Leave it empty if there is none.",
                        "PUBLICLODG/DDHHMM/FIPS/LOC/HOTEL1/PHONE1/HOTEL2/PHONE2//"));
         add("RI", "Request for information",
-            "Asks stations to find something out and answer by RRI by a set time.", "16L_P2P_FULL", 'P', kEnvelopes,
+            "Asks stations to find something out and answer by RRI by a set time.", "ACP127_PLAINDRESS", 'P', kEnvelopes,
             ri, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
@@ -709,7 +648,7 @@ const std::vector<TemplateDef>& template_table() {
         for (auto& f : f_ref(true, "RI", {"RI", "GENADMIN"})) rri.push_back(f);
         rri.push_back(F("response", "Your answer", "lines", true, "", "The information the RI asked for.",
                         "THREE FACILITIES FOUND; DETAILS FOLLOW."));
-        add("RRI", "Response to a request for information", "Answers an RI in your own words.", "16L_P2P_FULL", 'P',
+        add("RRI", "Response to a request for information", "Answers an RI in your own words.", "ACP127_PLAINDRESS", 'P',
             kEnvelopes, rri, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
@@ -728,7 +667,7 @@ const std::vector<TemplateDef>& template_table() {
         add("RRI_PASTE_STRIPS", "Response with strips",
             "Answers an RI with one or more filled-in strips. Each strip stays on one line so the collector can "
             "read it.",
-            "16L_P2P_FULL", 'P', kEnvelopes, paste, [msgid](const Values& m, const RenderCtx& r) {
+            "ACP127_PLAINDRESS", 'P', kEnvelopes, paste, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
                 b.lines.push_back(msgid(m, "RRI", r));
@@ -748,7 +687,7 @@ const std::vector<TemplateDef>& template_table() {
                           "time as DDHHMMZ, then the report.",
                           "KAGS 071902Z 20006KT 10SM BKN070 26/16 A3005"));
         add("RRI_METAR", "Response with airport weather reports",
-            "Answers a weather RI with transcribed METAR reports, one per line.", "16L_P2P_FULL", 'P', kEnvelopes,
+            "Answers a weather RI with transcribed METAR reports, one per line.", "ACP127_PLAINDRESS", 'P', kEnvelopes,
             metar, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
@@ -772,7 +711,7 @@ const std::vector<TemplateDef>& template_table() {
             "The one-line MARSSTATUS strip for a status drill: where you are and whether you are on the air. The "
             "samples don't say what the three Y/N flags and the last number mean; fill them as your drill "
             "instructions say.",
-            "16L_P2P_ABBR", 'O', strip_procs,
+            "ACP127_PLAINDRESS", 'O', strip_procs,
             {F("time", "Time of report", "ddhhmm", true, "$NOW_DDHHMM",
                "When you report, as day, hour and minute (DDHHMM), in UTC.", "082020"),
              F("town", "Town", "value", true, "", "The town your station is in.", "SPRINGFIELD"),
@@ -798,7 +737,7 @@ const std::vector<TemplateDef>& template_table() {
             });
 
         add("BARE_STRIP", "Strip on its own",
-            "One or more strips with nothing around them, for a net that collects strips directly.", "16L_P2P_ABBR",
+            "One or more strips with nothing around them, for a net that collects strips directly.", "ACP127_PLAINDRESS",
             'R', strip_procs,
             {F("strips", "Strips", "strips", true, "",
                "Each strip on a line of its own, exactly as the net's instructions give it.",
@@ -866,7 +805,7 @@ const std::vector<TemplateDef>& template_table() {
         netrep.push_back(F("training", "Training", "text", false, "NONE", "Training done, or NONE.", "NONE"));
         netrep.push_back(F("net_remarks", "Remarks", "text", false, "NONE", "Anything else, or NONE.", "NONE"));
         add("COMSPOT_NET_REPORT", "Net report",
-            "The net control station's report after a net: who checked in, and any traffic.", "16L_P2P_FULL", 'R',
+            "The net control station's report after a net: who checked in, and any traffic.", "ACP127_PLAINDRESS", 'R',
             kEnvelopes, netrep, [msgid, comev_lines](const Values& m, const RenderCtx& r) {
                 Body b;
                 b.lines.push_back(msgid(m, "COMSPOT", r));
@@ -904,7 +843,7 @@ const std::vector<TemplateDef>& template_table() {
         gst.push_back(F("broadcast", "Broadcast messages", "lines", false, "-", "Broadcasts sent, or -.", "-"));
         add("COMSPOT_GST_NET_REPORT", "Gateway support team net report",
             "The longer net report the gateway support team sends: roles, stations heard, channels and traffic.",
-            "16L_P2P_FULL", 'R', kEnvelopes, gst, [msgid, comev_lines](const Values& m, const RenderCtx& r) {
+            "ACP127_PLAINDRESS", 'R', kEnvelopes, gst, [msgid, comev_lines](const Values& m, const RenderCtx& r) {
                 Body b;
                 b.lines.push_back(msgid(m, "COMSPOT", r));
                 comev_lines(m, b.lines);
@@ -945,7 +884,7 @@ const std::vector<TemplateDef>& template_table() {
         order.push_back(F("ack", "Ask for an acknowledgement", "choice", false, "NO",
                           "YES asks every addressee to acknowledge the order.", "NO", {"NO", "YES"}));
         add("ORDER", "Order", "A warning, operation or fragmentary order, in situation, mission and execution.",
-            "16L_P2P_FULL", 'R', kEnvelopes, order, [msgid](const Values& m, const RenderCtx& r) {
+            "ACP127_PLAINDRESS", 'R', kEnvelopes, order, [msgid](const Values& m, const RenderCtx& r) {
                 Body b;
                 exer_line(m, b.lines);
                 b.lines.push_back(msgid(m, "ORDER", r));
@@ -993,16 +932,14 @@ const std::vector<TemplateDef>& template_table() {
                 return b;
             });
 
-        // Batch 1 10; batch 2 13, 14. The samples send these as ACP 127
-        // plaindress with '#' in the text, which ACP 127(G) doesn't allow, so
-        // this sends them as 16L, which carries '#' as MSC does.
+        // Batch 1 10; batch 2 13, 14.
         add("SVC", "Service message",
             "A message between operators about earlier traffic: it names each message by its serial and "
             "date-time group, then says what is wrong or needed.",
-            "16L_P2P_FULL", 'P', {"16L_P2P_FULL", "16L_P2P_ABBR", "16L_RI_FULL", "16L_RI_ABBR"},
+            "ACP127_PLAINDRESS", 'P', kEnvelopes,
             {F("refs", "Messages referred to", "lines", true, "",
-               "Each message you are writing about, one per line: its serial after # and its date-time group.",
-               "#147 060426Z NOV 2026"),
+               "Each message you are writing about, one per line: its serial and its date-time group.",
+               "147 060426Z NOV 2026"),
              F("svc_text", "What you need to say", "lines", true, "",
                "What is wrong with those messages or what you need from their sender.",
                "1. THESE MESSAGES USE AN OLD STRIP. PLEASE RESEND WITH THE CURRENT ONE.")},
@@ -1020,7 +957,7 @@ const std::vector<TemplateDef>& template_table() {
         any.push_back("ACP127_CODRESS");
         add("FREE_FORM", "Free text",
             "Plain text with no set format: a net check-in, a note to another operator, or a chat line.",
-            "16L_P2P_FULL", 'R', any,
+            "ACP127_PLAINDRESS", 'R', any,
             {F("text", "Text", "lines", true, "", "What you want to send. A chat line takes one line only.",
                "QRU U,A")},
             [](const Values& m, const RenderCtx&) {
@@ -1038,30 +975,39 @@ const std::vector<TemplateDef>& template_table() {
                 return b;
             });
         return T;
-    }();
-    return t;
+    };
+    return build();
 }
 
-const TemplateDef* find_def(const std::string& id) {
-    for (auto& d : template_table())
+// The catalog of one set of rules: ACP's forms, then what the rules add.
+const Catalog& catalog(const msgform::Rules& rules) {
+    static std::mutex mu;
+    static std::map<const msgform::Rules*, std::unique_ptr<Catalog>> made;
+    std::lock_guard<std::mutex> lk(mu);
+    std::unique_ptr<Catalog>& c = made[&rules];
+    if (!c) {
+        c = std::make_unique<Catalog>(Catalog{acp_procedures(), acp_templates()});
+        rules.describe(*c);
+    }
+    return *c;
+}
+
+// The station's catalog, for a caller with no service in hand.
+const Catalog& station_catalog() { return catalog(msgform::rules_for(nullptr)); }
+
+const ProcInfo* find_proc(const Catalog& c, const std::string& id) {
+    for (auto& i : c.procedures)
+        if (i.p.id == id) return &i;
+    return nullptr;
+}
+
+const TemplateDef* find_def(const Catalog& c, const std::string& id) {
+    for (auto& d : c.templates)
         if (d.t.id == id) return &d;
     return nullptr;
 }
 
 // ---------------------------------------------------------------- checks
-
-struct Checker {
-    std::vector<Issue> issues;
-    void add(const std::string& field, const std::string& level, const std::string& text, const std::string& fix,
-             const std::string& example = "") {
-        issues.push_back(Issue{field, level, text, fix, example});
-    }
-    bool errors() const {
-        for (auto& i : issues)
-            if (i.level == "error") return true;
-        return false;
-    }
-};
 
 // Characters ACP 127 text may carry, as acp127::valid_chars.
 bool acp_char(char c) {
@@ -1087,13 +1033,14 @@ std::string first_line(const std::string& s) {
 }
 
 // One address line: "RI/PLAIN NAME" or a plain name alone.
-void check_address(Checker& c, const Field& f, const std::string& line, bool strict_chars) {
+void check_address(Checker& c, const Field& f, const std::string& line, bool strict_chars,
+                   const msgform::Rules& rules) {
     std::string l = trim(line);
     size_t slash = l.find('/');
     std::string head = slash == std::string::npos ? std::string() : l.substr(0, slash);
     std::string plain = slash == std::string::npos ? l : l.substr(slash + 1);
     if (slash != std::string::npos) {
-        if (!acp127::valid_ri(head) || has_lower(head)) {
+        if (!rules.routing_indicator(head) || has_lower(head)) {
             c.add(f.key, "error", f.label + ": \"" + head + "\" isn't a routing indicator.",
                   "Before the slash goes a routing indicator: 3 to 12 capital letters and digits.", f.example);
             return;
@@ -1109,7 +1056,7 @@ void check_address(Checker& c, const Field& f, const std::string& line, bool str
         return;
     }
     auto w = words(l);
-    if (!w.empty() && starts_with(upper(w[0]), "UH") && acp127::valid_ri(upper(w[0]))) {
+    if (!w.empty() && starts_with(upper(w[0]), "UH") && rules.routing_indicator(upper(w[0]))) {
         if (w.size() == 1) {
             c.add(f.key, "warning", f.label + ": " + w[0] + " is a routing indicator with no name.",
                   "Add a slash and the plain name after it.", upper(w[0]) + "/" + "REGION FOUR RJMOG");
@@ -1122,7 +1069,8 @@ void check_address(Checker& c, const Field& f, const std::string& line, bool str
     }
 }
 
-void check_field(Checker& c, const Field& f, const std::string& val, const ProcInfo& pi) {
+void check_field(Checker& c, const Field& f, const std::string& val, const ProcInfo& pi,
+                 const msgform::Rules& rules) {
     const bool strict_chars = strict(pi.env);
     if (val.empty()) {
         if (f.required)
@@ -1149,7 +1097,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
     if (k == "call") {
         if (has_lower(val)) {
             c.add(f.key, "error", f.label + " must be in capitals.", "Write it in capital letters.", upper(val));
-        } else if (!acp127::valid_ri(val)) {
+        } else if (!rules.routing_indicator(val)) {
             c.add(f.key, "error", f.label + " \"" + val + "\" isn't a call sign or routing indicator.",
                   "Use 3 to 12 capital letters, digits and -, with at least one letter.", f.example);
         }
@@ -1160,22 +1108,16 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
                 c.add(f.key, "error", f.label + " must be in capitals.", "Write them in capital letters.", upper(val));
                 return;
             }
-            if (!acp127::valid_ri(s) && !(pi.env == Env::Chat && s == "ALL")) {
+            if (!rules.routing_indicator(s) && !(pi.env == Env::Chat && s == "ALL")) {
                 c.add(f.key, "error", f.label + ": \"" + s + "\" isn't a call sign or routing indicator.",
                       "Use 3 to 12 capital letters, digits and -, separated by spaces.", f.example);
                 return;
             }
         }
-        if (pi.ri && is_16l(pi.env))
-            for (auto& s : w)
-                if (!starts_with(s, "UH")) {
-                    c.add(f.key, "warning", f.label + ": " + s + " isn't a routing indicator, and 16L RI messages go to RIs.",
-                          "Check the addressee, or send it as 16L station to station.");
-                    break;
-                }
+        rules.check_stations(c, f, w, pi);
     } else if (k == "address" || k == "addresses") {
         for (auto& l : lines_of(val))
-            if (!trim(l).empty()) check_address(c, f, l, strict_chars);
+            if (!trim(l).empty()) check_address(c, f, l, strict_chars, rules);
     } else if (k == "dtg") {
         if (!valid_dtg(val))
             c.add(f.key, "error", f.label + " \"" + val + "\" isn't a date-time group.",
@@ -1265,7 +1207,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
                 c.add(f.key, "error",
                       f.label + std::string(": '") + ch + "' can't be sent in " + pi.p.title +
                           ", which carries only A-Z, 0-9, space and - ? : ( ) . , /.",
-                      "Write AND for &, NR for #, and leave other symbols out; or send it as 16L, which carries them.",
+                      "Write AND for &, NR for #, and leave other symbols out" + rules.characters_hint() + ".",
                       acp_clean(val));
                 break;
             }
@@ -1285,7 +1227,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
 const std::vector<Procedure>& procedures() {
     static const std::vector<Procedure> p = [] {
         std::vector<Procedure> out;
-        for (auto& i : proc_table()) out.push_back(i.p);
+        for (auto& i : station_catalog().procedures) out.push_back(i.p);
         return out;
     }();
     return p;
@@ -1294,14 +1236,14 @@ const std::vector<Procedure>& procedures() {
 const std::vector<Template>& templates() {
     static const std::vector<Template> t = [] {
         std::vector<Template> out;
-        for (auto& d : template_table()) out.push_back(d.t);
+        for (auto& d : station_catalog().templates) out.push_back(d.t);
         return out;
     }();
     return t;
 }
 
 const Procedure* find_procedure(const std::string& id) {
-    const ProcInfo* i = find_proc(id);
+    const ProcInfo* i = find_proc(station_catalog(), id);
     return i ? &i->p : nullptr;
 }
 
@@ -1324,15 +1266,15 @@ std::string format_refusal(const std::string& procedure, const Service& service)
 }
 
 const Template* find_template(const std::string& id) {
-    const TemplateDef* d = find_def(id);
+    const TemplateDef* d = find_def(station_catalog(), id);
     return d ? &d->t : nullptr;
 }
 
 namespace {
 
 // The fields with defaults resolved, or empty with *error.
-std::vector<Field> raw_form(const TemplateDef& d, const ProcInfo& pi) {
-    std::vector<Field> out = envelope(pi, d.t.prec);
+std::vector<Field> raw_form(const TemplateDef& d, const ProcInfo& pi, const msgform::Rules& rules) {
+    std::vector<Field> out = envelope(pi, d.t.prec, rules);
     for (auto& f : d.fields) out.push_back(f);
     return out;
 }
@@ -1353,15 +1295,15 @@ void fill_keys(std::vector<Field>& fields, const Context& ctx) {
         }
 }
 
-bool pick(const std::string& template_id, const std::string& procedure, const TemplateDef*& d, const ProcInfo*& pi,
-          std::string* error) {
-    d = find_def(template_id);
+bool pick(const Catalog& cat, const std::string& template_id, const std::string& procedure, const TemplateDef*& d,
+          const ProcInfo*& pi, std::string* error) {
+    d = find_def(cat, template_id);
     if (!d) {
         if (error) *error = "There is no template called \"" + template_id + "\".";
         return false;
     }
     std::string proc = procedure.empty() ? d->t.procedure : procedure;
-    pi = find_proc(proc);
+    pi = find_proc(cat, proc);
     if (!pi) {
         if (error) *error = "There is no procedure called \"" + proc + "\".";
         return false;
@@ -1389,12 +1331,13 @@ std::vector<Field> form(const std::string& template_id, const std::string& proce
                         std::string* error) {
     const TemplateDef* d = nullptr;
     const ProcInfo* pi = nullptr;
-    if (!pick(template_id, procedure, d, pi, error)) return {};
+    const msgform::Rules& rules = msgform::rules_for(ctx.service);
+    if (!pick(catalog(rules), template_id, procedure, d, pi, error)) return {};
     if (pi->env == Env::Codress && !codress_why_not(ctx).empty()) {
         if (error) *error = codress_why_not(ctx);
         return {};
     }
-    std::vector<Field> out = raw_form(*d, *pi);
+    std::vector<Field> out = raw_form(*d, *pi, rules);
     fill_keys(out, ctx);
     for (auto& f : out) f.def = resolve(f.def, ctx);
     if (error) error->clear();
@@ -1402,55 +1345,6 @@ std::vector<Field> form(const std::string& template_id, const std::string& proce
 }
 
 namespace {
-
-// The 16L forms MSC sends (see received.h): format lines 2 and 3 folded.
-std::string build_16l(const ProcInfo& pi, const Values& m, const Body& body, const Serials& s, const std::tm& u,
-                      char prec, bool limit) {
-    std::vector<std::string> L;
-    std::string chan = v(m, "channel");
-    L.push_back(chan.empty() ? "VZCZC" : "VZCZC" + chan + pad(s.channel_serial, 3));
-    std::string head = pi.env == Env::L16Simple ? std::string() : std::string(2, prec) + " ";
-    head += join(words(v(m, "routing")), " ") + " DE " + v(m, "originator") + " #" + pad(s.station_serial, 4) + " " +
-            pad(u.tm_yday + 1, 3) + two(u.tm_hour) + two(u.tm_min);
-    L.push_back(head);
-    if (pi.env == Env::L16Full) {
-        L.push_back("FM " + trim(v(m, "from")));
-        auto put = [&](const char* p, const std::string& key) {
-            bool first = true;
-            for (auto& l : lines_of(v(m, key))) {
-                if (trim(l).empty()) continue;
-                L.push_back((first ? std::string(p) + " " : std::string()) + trim(l));
-                first = false;
-            }
-        };
-        put("TO", "to");
-        put("INFO", "info");
-    }
-    L.push_back("BT");
-    const acp127::Marking* mark = acp127::find_marking(v(m, "class"));
-    L.push_back(std::string(mark ? mark->text : "UNCLAS") + (body.svc ? " SVC" : ""));
-    for (size_t i = 0; i < body.lines.size(); ++i) {
-        const std::string& line = body.lines[i];
-        if (!limit || body.keep_whole.count(i) || line.size() <= acp127::kMaxLine) {
-            L.push_back(line);
-            continue;
-        }
-        std::string cur;
-        for (auto& w : words(line)) {
-            if (cur.empty()) cur = w;
-            else if (cur.size() + 1 + w.size() <= acp127::kMaxLine) cur += " " + w;
-            else {
-                L.push_back(cur);
-                cur = w;
-            }
-        }
-        if (!cur.empty()) L.push_back(cur);
-    }
-    L.push_back("BT");
-    std::string out;
-    for (size_t i = 0; i < L.size(); ++i) out += L[i] + (i + 1 < L.size() ? "\r\r\n" : "\r\r\n\n\n\n\n\n\n\n");
-    return out + "NNNN";
-}
 
 acp127::Address address(const std::string& s) {
     acp127::Address a;
@@ -1486,10 +1380,11 @@ std::string plain_error(const std::string& err) {
 Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     Result r;
     Checker c;
+    const msgform::Rules& rules = msgform::rules_for(ctx.service);
     const TemplateDef* def = nullptr;
     const ProcInfo* pi = nullptr;
     std::string err;
-    if (!pick(d.template_id, d.procedure, def, pi, &err)) {
+    if (!pick(catalog(rules), d.template_id, d.procedure, def, pi, &err)) {
         c.add("", "error", err, "Pick a template and a procedure from the lists.");
         r.issues = c.issues;
         return r;
@@ -1501,7 +1396,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         r.issues = c.issues;
         return r;
     }
-    std::vector<Field> fields = raw_form(*def, *pi);
+    std::vector<Field> fields = raw_form(*def, *pi, rules);
     fill_keys(fields, ctx);
 
     // Values: given, or the default. Strict procedures carry capitals only, so
@@ -1554,7 +1449,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     }
     for (auto& f : fields) {
         if (f.key == "to_station" && to_hit) continue;  // a book name, checked below
-        check_field(c, f, val[f.key], *pi);
+        check_field(c, f, val[f.key], *pi, rules);
     }
     if (upcased)
         c.add("", "tip", "Lower-case letters were changed to capitals: " + pi->p.title + " carries capitals only.",
@@ -1582,10 +1477,8 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
               "Say who to acknowledge to, like AKNLDG TO and your routing indicator.", "AKNLDG TO UHAAAA");
 
     // Precedence.
-    char prec = pi->env == Env::L16Simple || pi->env == Env::Acp126Simple || pi->env == Env::Chat ||
-                        pi->env == Env::Plain
-                    ? 'R'
-                    : def->t.prec;
+    // The template's precedence where the form has one, else ROUTINE.
+    char prec = val.count("prec") ? def->t.prec : 'R';
     if (val.count("prec") && val["prec"].size() == 1) prec = val["prec"][0];
     if (val.count("prec")) {
         if (prec == 'Z')
@@ -1599,22 +1492,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
                   "Keep it if your instructions say so.", std::string(1, def->t.prec));
     }
 
-    // Who the 16L forms come from.
-    if (is_16l(pi->env) && !val["originator"].empty()) {
-        bool ri = starts_with(val["originator"], "UH");
-        if (pi->ri && !ri)
-            c.add("originator", "error", "16L RI messages are sent from a routing indicator (UH...), and " +
-                                             val["originator"] + " isn't one.",
-                  "If you send from your call sign, use 16L station to station (16L_P2P_" +
-                      std::string(pi->env == Env::L16Full ? "FULL" : "ABBR") + ").",
-                  "UHAAAC");
-        if (!pi->ri && ri)
-            c.add("originator", "error", val["originator"] + " is a routing indicator, and 16L station to station "
-                                         "is sent from a call sign.",
-                  std::string("Use 16L RI (16L_RI_") + (pi->env == Env::L16Full ? "FULL" : "ABBR") +
-                      ") to send from a routing indicator.",
-                  ctx.station.empty() ? "AAR4XX" : ctx.station);
-    }
+    rules.check_heading(c, *pi, val, ctx);
     if (val.count("channel") && !val["channel"].empty()) {
         const std::string& ch = val["channel"];
         if (ch.size() != 3 || !std::isalpha(static_cast<unsigned char>(ch[0])) ||
@@ -1629,7 +1507,8 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         Body b0 = def->render(val, RenderCtx{"1"});
         if (b0.lines.size() > 1)
             c.add(def->t.id == "FREE_FORM" ? "text" : "", "error", "A chat line carries one line of text.",
-                  "Put it on one line, or send it as a message (16L_P2P_FULL).", b0.lines.empty() ? "" : b0.lines[0]);
+                  "Put it on one line, or send it as a message (" + rules.message_procedure() + ").",
+                  b0.lines.empty() ? "" : b0.lines[0]);
     }
 
     // Breaking lines at 69 is an option (Message Creator's), off by default:
@@ -1715,7 +1594,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.channel = val["channel"];
             m.channel_serial = serials.channel_serial;
             m.routing = words(val["routing"]);
-            m.mars_fl3 = true;
+            m.mars_fl3 = rules.service_line3("");
             m.originator_ri = val["originator"];
             m.station_serial = std::to_string(serials.station_serial);
             m.filing_yday = u.tm_yday + 1;
@@ -1732,22 +1611,15 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.limit_lines = limit;
             m.marking = val["class"];
             m.off_line = pi->env == Env::Codress;
-            msg = acp127::build(m, &err);
+            msg = acp127::build(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp127.station." + m.originator_ri;
             r.serial_wrap = 9999;
             break;
         }
-        case Env::L16Full:
-        case Env::L16Abbr:
-        case Env::L16Simple: {
-            Body b = def->render(val, RenderCtx{std::to_string(serials.station_serial)});
-            msg = build_16l(*pi, val, b, serials, u, prec, limit);
-            r.channel_counter = val["channel"].empty() ? "" : "acp127.channel." + val["channel"];
-            r.serial_counter = "acp127.station." + val["originator"];
-            r.serial_wrap = 9999;
+        case Env::Service:
+            msg = rules.write(Writing{*pi, *def, val, serials, u, prec, limit}, r, &err);
             break;
-        }
         case Env::Acp126Plain:
         case Env::Acp126Simple: {
             Body b = def->render(val, RenderCtx{std::to_string(serials.nr)});
@@ -1768,7 +1640,7 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             m.text = join(b.lines, "\n");
             m.limit_lines = limit;
             m.marking = val["class"];
-            msg = acp126::build(m, &err);
+            msg = acp126::build(m, &err, rules);
             r.channel_counter = m.channel.empty() ? "" : "acp127.channel." + m.channel;
             r.serial_counter = "acp126.nr." + m.station;
             r.serial_wrap = 999;
@@ -1794,10 +1666,10 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             break;
         }
     }
-    // Every message but a chat line and PLAIN carries the MSC digest (digest.h).
-    if (!msg.empty() && pi->env != Env::Chat && pi->env != Env::Plain) msg = digest::append(msg);
+    // Every message but a chat line and PLAIN is sealed by the service's rules.
+    if (!msg.empty() && pi->env != Env::Chat && pi->env != Env::Plain) msg = rules.seal(msg);
     if (msg.empty()) {
-        c.add("", "error", plain_error(err), "Check the fields marked above, or send it as 16L, which is less strict.");
+        c.add("", "error", plain_error(err), "Check the fields marked above" + rules.build_hint() + ".");
         r.issues = c.issues;
         return r;
     }
@@ -1883,7 +1755,7 @@ std::string advice_json(const AdviceRequest& req) {
         .field("question", req.question)
         .field("template", req.draft.template_id)
         .field("procedure", req.draft.procedure);
-    if (const TemplateDef* d = find_def(req.draft.template_id)) {
+    if (const TemplateDef* d = find_def(station_catalog(), req.draft.template_id)) {
         w.field("template_title", d->t.title).field("template_summary", d->t.summary);
         for (auto& f : d->fields)
             if (f.key == req.field) w.field("field_label", f.label).field("field_hint", f.hint).field("field_example", f.example);
@@ -1940,4 +1812,14 @@ std::string builtin_advice(const AdviceRequest& req, const Context& ctx) {
 }
 
 }  // namespace compose
+
+// ---------------------------------------------------------------- ACP's forms (msg_form.h)
+
+compose::Field msgform::Rules::wrap_field() const {
+    return compose::F("wrap", "Break lines at 69 characters", "yn", false, "Y",
+                      "Y breaks long lines at 69 characters, as ACP 127 asks. N sends each line as you write it. A "
+                      "strip is never broken, so with Y a strip must fit in 69.",
+                      "Y");
+}
+
 }  // namespace pna

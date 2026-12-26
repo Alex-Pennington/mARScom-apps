@@ -30,6 +30,18 @@ public:
     bool repeat_request(const received::Message& m, const std::string& id,
                         msgform::RepeatRequest& out) const override;
 
+    void describe(compose::Catalog& catalog) const override;
+    bool envelope(const compose::ProcInfo& proc, char prec, std::vector<compose::Field>& fields) const override;
+    compose::Field wrap_field() const override;
+    std::string message_procedure() const override;
+    std::string characters_hint() const override;
+    std::string build_hint() const override;
+    void check_stations(compose::Checker& c, const compose::Field& f, const std::vector<std::string>& stations,
+                        const compose::ProcInfo& proc) const override;
+    void check_heading(compose::Checker& c, const compose::ProcInfo& proc, const compose::Values& values,
+                       const compose::Context& ctx) const override;
+    std::string write(const compose::Writing& w, compose::Result& result, std::string* error) const override;
+
     std::string codress_line5(const std::string& dtg, const std::string& indicator) const override;
     std::string seal(const std::string& message) const override;
 };

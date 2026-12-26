@@ -333,6 +333,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
         if (c.station.empty() && refusal) *refusal = "refused: " + why;
     }
     if (const Service* sv = core.services() && !service.empty() ? core.services()->find(service) : nullptr) {
+        c.service = sv;
         c.originator_prefix = sv->originator_prefix;
         c.channel_designator = sv->channel_designator;
     }
