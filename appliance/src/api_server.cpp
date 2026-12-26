@@ -590,7 +590,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             // fills the slot; docs/cp-link.md, "The cipher hand-off".
             // ------------------------------------------------------------------
             std::string out;
-            if (!codress::encipher(*core.cipher(), r.message, r.codress_key, codress_key, out, &e)) {
+            if (!codress::encipher(*core.cipher(), r.message, r.codress_key, codress_key, out, &e,
+                                   core.services() ? core.services()->find(msg_service) : nullptr)) {
                 refused.push_back(t + ": " + e);
                 err = e;
                 continue;

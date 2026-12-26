@@ -94,5 +94,25 @@ msgform::Digest Rules::digest(const std::string& message) const {
     return d;
 }
 
+std::string Rules::seal(const std::string& message) const {
+    if (!digest(message).value.empty()) return message;
+    size_t nnnn = message.rfind("NNNN");
+    if (nnnn == std::string::npos) return message;
+    // Two BT lines before NNNN, or there is no text between BTs to digest.
+    int bts = 0;
+    for (const std::string& raw : lines_of(message.substr(0, nnnn))) {
+        std::string l = trim(raw);
+        if (l == "BT" || starts_with(l, "BT ")) ++bts;
+    }
+    if (bts < 2) return message;
+    // The end of the last line before NNNN, and the message's own line end.
+    size_t p = nnnn;
+    while (p > 0 && (message[p - 1] == '\r' || message[p - 1] == '\n')) --p;
+    std::string eol = message.find("\r\r\n") != std::string::npos ? "\r\r\n"
+                      : message.find("\r\n") != std::string::npos ? "\r\n"
+                                                                  : "\n";
+    return message.substr(0, p) + eol + "[DIGEST:" + digest_of(message) + "]" + message.substr(p);
+}
+
 }  // namespace mars
 }  // namespace pna

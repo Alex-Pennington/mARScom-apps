@@ -28,6 +28,7 @@
 #include <vector>
 
 namespace pna {
+struct Service;  // services.h
 namespace cipher {
 class Slot;
 }
@@ -43,10 +44,12 @@ inline bool is_codress(const std::string& text) { return !indicator_of(text).emp
 
 // Enciphers a built plaindress message (start to NNNN, as acp127::build and
 // digest::append make it) with the module in `slot`, under `key` (the tape
-// key) and its indicator. The result is the codress message with its own
+// key) and its indicator. The result is the codress message as the service's
+// rules write it: format line 5 (msgform::Rules::codress_line5) and the seal.
+// The built-in rules put the indicator after the date-time group and add a
 // [DIGEST:] line.
 bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
-              const std::string& key, std::string& out, std::string* error);
+              const std::string& key, std::string& out, std::string* error, const Service* service = nullptr);
 // The same with our built-in cipher.
 bool encipher(const std::string& plaindress, const std::string& indicator, const std::string& key,
               std::string& out, std::string* error);

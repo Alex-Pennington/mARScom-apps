@@ -2,7 +2,9 @@
 // message. src/ holds ACP as written; a service's departures from it are in a
 // module (modules/<name>/) behind this interface.
 //
-// It covers reading: the reading of received traffic and the digest check.
+// It covers reading (received traffic and the digest check) and writing:
+// describe (the forms and their fields), write (the text of a message) and
+// seal (the digest line). The defaults of the writing calls are ACP as written.
 // The built-in rules serve every service.
 #pragma once
 
@@ -59,6 +61,17 @@ public:
     // The service message to offer for a message whose digest is wrong; false
     // when the rules have none. id names a message that has no serial.
     virtual bool repeat_request(const received::Message& m, const std::string& id, RepeatRequest& out) const = 0;
+
+    // ---- writing ----
+
+    // Format line 5 of a codress message. As written: the date-time group.
+    virtual std::string codress_line5(const std::string& dtg, const std::string& indicator) const {
+        (void)indicator;
+        return dtg;
+    }
+    // A built message with the service's closing lines put on it. As written:
+    // nothing stands between the closing BT and NNNN but what was built.
+    virtual std::string seal(const std::string& message) const { return message; }
 };
 
 // The rules of a service; nullptr for a caller that has none in hand.

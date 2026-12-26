@@ -1247,7 +1247,9 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
             crypto::wipe(secret);
             return err_reply(err.empty() ? "no key " + key_name + " to send with on this station" : err);
         }
-        bool ok = core.cipher() && codress::encipher(*core.cipher(), body, ind, secret, out, &err);
+        bool ok = core.cipher() &&
+                  codress::encipher(*core.cipher(), body, ind, secret, out, &err,
+                                    core.services() ? core.services()->find(rt.service) : nullptr);
         crypto::wipe(secret);
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
         id = core.submit_codress(dst, prec, out, body, ind, &err, opts);

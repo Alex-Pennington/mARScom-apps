@@ -94,6 +94,11 @@ std::string Rules::key_indicator(const std::vector<std::string>& line5, size_t d
     return k;
 }
 
+// The key indicator goes after the date-time group, as MARS codress has it.
+std::string Rules::codress_line5(const std::string& dtg, const std::string& indicator) const {
+    return dtg + " " + indicator;
+}
+
 bool Rules::repeat_request(const received::Message& m, const std::string& id, msgform::RepeatRequest& out) const {
     out.form = "SVC";
     out.refs = repeat_ref(m, id);

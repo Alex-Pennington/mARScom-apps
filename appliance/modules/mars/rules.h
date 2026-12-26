@@ -1,5 +1,5 @@
-// The built-in message rules: MARS and MSC departures from ACP, on reading
-// (../../src/msg_form.h).
+// The built-in message rules: MARS and MSC departures from ACP, on reading and
+// writing (../../src/msg_form.h).
 #pragma once
 
 #include "msg_form.h"
@@ -21,6 +21,9 @@ public:
     std::string digest_of(const std::string& message) const override;
     bool repeat_request(const received::Message& m, const std::string& id,
                         msgform::RepeatRequest& out) const override;
+
+    std::string codress_line5(const std::string& dtg, const std::string& indicator) const override;
+    std::string seal(const std::string& message) const override;
 };
 
 }  // namespace mars
