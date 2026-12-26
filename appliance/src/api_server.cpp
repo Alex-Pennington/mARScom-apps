@@ -216,7 +216,7 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     return w.str();
 }
 
-// send_acp126: the call-up form "CALL DE STATION NR nnn" (see acp126.h),
+// send_acp126: a message headed "CALL DE STATION NR nnn" (see acp126.h),
 // with the next channel serial and NR. "procedure" is "simple" (the default)
 // or "plaindress", which adds the DTG line from the clock and needs FM and TO.
 std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {

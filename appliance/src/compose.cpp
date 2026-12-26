@@ -186,7 +186,7 @@ struct ProcInfo {
 // The formats, each with whether it is enciphered by its own definition
 // (Procedure::enciphered; docs/api.md, Services, "Format eligibility").
 // Sources: CCEB ACP 127(G) "Tape Relay Procedures"; ACP 126(C)
-// "Common Instructions Teletype (Teleprinter) Procedures"; ACP 201(A)
+// "Communications Instructions Teletypewriter (Teleprinter) Procedures"; ACP 201(A)
 // "Communication Instructions Internet Protocol (IP) Services".
 //
 //   ACP127_CODRESS     true   ACP 127(G) 146.a: "the entire address ... is

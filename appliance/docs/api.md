@@ -676,7 +676,9 @@ greybeard-ale's `tools/services.py` refuses it.
   definition: its whole address is "contained only within the encrypted text" [1, para. 146.a].
   Plaindress shows its addresses outside the text [1, para. 144.a]; its security warning
   follows the `class` field [1, paras. 124, 203]. The ACP 126 plaindress and simple forms
-  follow MARS traffic samples 43–45 and should be checked against ACP 126(C) [2].
+  are plaindress and abbreviated plaindress [2, paras. 106, 107]. Some details come from
+  MARS traffic samples 43–45 and differ from the publication (the appliance README,
+  "Message format: ACP 126").
   An ACP 201 chat line, the QSL receipt among them,
   is in plaindress or abbreviated plaindress format [3, para. 313]. The 16L forms come from
   the MARS traffic samples, and no publication on file defines them. EFTO is a security
@@ -4212,9 +4214,8 @@ can't be written is refused with "the round-trip trigger can't be written: WHY".
 
 [1] CCEB, *Tape Relay Procedures*, ACP 127(G).
 
-[2] CCEB, *Common Instructions Teletype (Teleprinter) Procedures*, ACP 126(C).
-No public edition was available to read. This is the edition to check against
-when verifying the sample-based forms.
+[2] CCEB, *Communications Instructions Teletypewriter (Teleprinter) Procedures*,
+ACP 126(C), May 1989.
 
 [3] CCEB, *Communication Instructions Internet Protocol (IP) Services*, ACP 201(A).
 

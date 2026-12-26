@@ -15,7 +15,7 @@
 //      Acp127Folded  "PP RI RI DE RI #0038 3102053" on one line: the MSC 16L
 //                    templates, format lines 2 and 3 folded (region and
 //                    station traffic); the time filed may spill to the next line
-//      Acp126        "CALL DE STATION NR 051", the radiotelegraph call-up with
+//      Acp126        "CALL DE STATION NR 051", the ACP 126(C) heading line with
 //                    the ACP 127 envelope around it (batch 1 samples 43, 44, 45)
 //  - Each message is also named by the template that composed it, as the
 //    samples' SOURCES.csv names them (procedure()):
