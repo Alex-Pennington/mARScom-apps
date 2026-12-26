@@ -309,14 +309,18 @@ scan.
 
 ## Message format: ACP 126
 
-`src/acp126.h` builds the ACP 126 forms MARS stations send: the call-up
-`CALLED DE STATION NR 051` inside the ACP 127 envelope. **No public ACP 126
-edition could be read**, so this is drawn from the traffic samples, not an
-edition, and should be checked against one when it can be. The samples' notes
-name two MSC templates, and the builder makes exactly those:
+`src/acp126.h` builds the ACP 126 message forms MARS stations send, inside the
+ACP 127 envelope. Their call line is `CALL DE STATION NR 051`, where `CALL`
+stands for the called stations.
 
-- **simple** (the default): call-up, BT, text, BT, NNNN (samples 44, 45).
-- **plaindress**: call-up, a DTG line from the clock, FM and TO, then BT and
+The publication is CCEB ACP 126(C), *Communications Instructions Teletypewriter
+(Teleprinter) Procedures*, May 1989. The builder follows its two plaindress
+forms. Some details come from the MARS traffic samples (43, 44 and 45) and
+differ from it. The samples' notes name two MSC templates, and the builder
+makes those two:
+
+- **simple** (the default): call line, BT, text, BT, NNNN (samples 44, 45).
+- **plaindress**: call line, a DTG line from the clock, FM and TO, then BT and
   text (sample 43). FM and at least one TO are required.
 
     {"cmd":"send_acp126","to_station":"B","calls":"NET","station":"AAR4XX",
@@ -325,6 +329,56 @@ name two MSC templates, and the builder makes exactly those:
 NR is three digits, 001 to 999 per calling station. MSC sent sample 45 as
 `ALL DE NR 001` when the station's own call wasn't set; the builder refuses an
 empty calling station instead.
+
+### What follows ACP 126(C)
+
+The numbers are paragraphs of ACP 126(C). Read the publication for the text.
+
+| Element | ACP 126(C) |
+|---|---|
+| Plaindress: precedence and date-time group always present | 106.a, 106.b |
+| Simple: abbreviated plaindress; the call serves as the address | 107, 303.d, 404.e |
+| Called stations, `DE`, calling station, on one line | 112 (lines 2 and 3), 404 |
+| `NR` and the station serial number | 201, 202.x(1) |
+| Precedence prosign `Z`, `O`, `P` or `R` | 201, 307.a(2) |
+| Date-time group, month name, four-digit year | 101.c, 106.b(2), 112 (line 5) |
+| `FM`, `TO`, further addressees on their own lines | 112 (lines 6 and 7), 404.a, 405.b |
+| `BT` before and after the text | 112 (lines 11 and 13), 202.f |
+| `UNCLAS` or the marking first in the text; spaced letters for a classification | 112 (line 12), 318.a |
+| Punctuation set | 105.a |
+| Two carriage returns and a line feed at each line end; 69 characters (see below) | 104.b, 104.f, 403.a |
+| Eight line feeds, then `NNNN`; no `K` or `AR` | 104.d, 112 (line 16), 305.a |
+
+### Where the messages differ from ACP 126(C)
+
+| ACP 126(C) | What we send |
+|---|---|
+| 104.a: five spaces, two carriage returns and a line feed before each transmission | Nothing before `VZCZC` |
+| 104.d, 112 (line 16): twelve letters-shift functions after `NNNN` | Nothing after `NNNN` |
+| 112 (line 1): format line 1 is for work with tape relay nets only | `VZCZC` on every message (ACP 127 envelope, samples) |
+| 302: a time group on its own line before the call | None |
+| 112 (line 12), 404: the text starts with the classification or `UNCLAS` | Omitted when `unclas` is false (samples 44 and 45), the default for a net call-up |
+| 112 (lines 14 to 16): only the time group and corrections stand between the closing `BT` and `NNNN` | The core adds `[DIGEST:...]`, and `[SIG:...]` on a signed message (MSC) |
+| 202.x(2): in a multiple call, one serial number for each called station | One `NR` for all of them |
+| 401.a: the text goes as written | Runs of spaces become one space, empty lines are dropped, long lines are broken where the 69-character limit is on |
+| 104.f, 403.a: no line over 69 characters unless separate instructions allow it | `compose_send` sends long lines as written unless `wrap` is `Y` (default `N`, as the samples do) |
+| 409: more than 20 lines of heading and text are sent in pages | No pages |
+| 112 (lines 6 and 7): no `RI/PLAIN` address form is shown | An address with both is sent as `RI/PLAIN` |
+
+The publication does not set a width or a top value for the serial number.
+Three digits and 001 to 999 come from the samples. The builder does not make
+format lines 4, 8, 9, 10, 14 or 15.
+
+### What the reader does not take
+
+`received::parse()` reads the forms above. It does not read all of ACP 126(C):
+
+- a message without `VZCZC` (112, line 1) is refused;
+- a time group before the call (302) is taken as a called station;
+- a serial number without `NR` (202.x(1)) does not mark the message as ACP 126;
+- a serial number with letters (202.x(1), 404.a) is refused;
+- several serial numbers in a multiple call (202.x(2)) are not read;
+- an ACP 126 page line with `NR` (409.e) stays in the text.
 
 ## Chat lines (ACP 201 style)
 

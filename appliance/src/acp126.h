@@ -1,10 +1,12 @@
-// The ACP 126 forms MARS stations send: the radiotelegraph call-up
-// "CALL DE STATION NR nnn" inside the ACP 127 envelope.
+// The ACP 126 message forms MARS stations send, inside the ACP 127 envelope.
 //
-// No public ACP 126 edition could be read, so this is drawn from the MARS
-// traffic samples (tests/fixtures/mars-samples 43, 44 and 45), not from an
-// edition, and should be checked against one when it can be. The samples'
-// notes name two MSC templates, and this builds exactly those two:
+// The forms follow CCEB ACP 126(C): plaindress (paras. 106, 404) and
+// abbreviated plaindress with the call serving as the address (paras. 107,
+// 303.d, 404.e). Some details come from the MARS traffic samples
+// (tests/fixtures/mars-samples 43, 44 and 45) and differ from the
+// publication. README.md, "Message format: ACP 126", lists each element and
+// each difference. The samples' notes name two MSC templates, and this builds
+// those two:
 //
 //   PLAINDRESS (sample 43)                SIMPLE (samples 44, 45)
 //   VZCZCMMM999                           VZCZC
@@ -36,7 +38,7 @@ namespace pna {
 namespace acp126 {
 
 constexpr const char* kSource =
-    "MARS traffic samples (call-up form of samples 43, 44, 45); no ACP 126 edition was available";
+    "ACP 126(C) paras. 106 and 107, with details from MARS traffic samples 43, 44 and 45 that differ from it";
 
 struct Message {
     std::string channel;              // three letters after VZCZC; empty for bare VZCZC
