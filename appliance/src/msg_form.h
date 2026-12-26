@@ -5,7 +5,8 @@
 // It covers reading (received traffic and the digest check) and writing:
 // describe (the forms and their fields), write (the text of a message) and
 // seal (the digest line). The defaults of the writing calls are ACP as written.
-// The built-in rules serve every service.
+// Each service has its own rules: the module its table names (messages.module)
+// or claims it, else ACP as written.
 #pragma once
 
 #include "acp126.h"
@@ -13,12 +14,14 @@
 #include "compose_form.h"
 #include "received.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace pna {
 
 struct Service;  // services.h
+class Services;
 
 namespace msgform {
 
@@ -48,6 +51,8 @@ struct RepeatRequest {
 // publications as written.
 class Rules : public acp126::WriteRules {
 public:
+    // The module's name, as a service table and the store write it.
+    virtual std::string name() const { return "acp"; }
     // Reads one message in any form the service's stations send (received.h).
     // As written: ACP 127 plaindress, abbreviated plaindress and codress, and
     // ACP 126 plaindress and abbreviated plaindress.
@@ -145,11 +150,33 @@ public:
     virtual std::string seal(const std::string& message) const { return message; }
 };
 
-// The rules of a service; nullptr for a caller that has none in hand.
+// A rules module in the program. services lists the service names whose tables
+// were in use before a table could name its module: such a table with no
+// messages.module keeps this module's rules.
+struct Module {
+    const Rules* rules;
+    std::vector<std::string> services;
+};
+// The modules linked into the program, the first of them the station's default.
+// Defined by modules/.
+const std::vector<Module>& built_in_modules();
+
+// ACP as written: the rules with no module.
+const Rules& acp_rules();
+// The rules of a service: its messages.module ("acp" is ACP as written); with
+// none, the module that claims the service's name, else ACP. A named module
+// that is not there gives ACP for reading and refuses to write (unusable()).
+// nullptr, for a caller with no service in hand: the first built-in module,
+// else ACP.
 const Rules& rules_for(const Service* service);
 
-// The built-in rules. Defined by the module linked into the program.
-const Rules& built_in_rules();
+// The service a stored message is read as: the named service of the tables,
+// with the rules module that wrote or read the message (the store's module
+// column; "" for a row older than the column, which follows the table).
+const Service* stored_service(const Service* service, const std::string& module);
+// The same for a row of the store, from the tables.
+const Service* stored_service(const Services* all, const std::string& world,
+                              const std::string& module);
 
 }  // namespace msgform
 }  // namespace pna

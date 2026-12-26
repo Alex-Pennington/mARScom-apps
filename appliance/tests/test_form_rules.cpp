@@ -2,7 +2,7 @@
 // test links the program's sources with its own rules that know nothing beyond
 // ACP, in place of the built-in module. A departure from ACP that returns to
 // src/ is then still taken on reading, or still written, and fails here. The
-// link fails if src/ needs anything of the module but built_in_rules().
+// link fails if src/ needs anything of a module but built_in_modules().
 #include "../src/acp126.h"
 #include "../src/acp127.h"
 #include "../src/acp201.h"
@@ -36,8 +36,6 @@
 
 namespace {
 
-struct AcpOnly : pna::msgform::Rules {};
-
 std::string message(const std::string& to, const std::string& line3, const std::string& line5,
                     const std::string& after) {
     return "VZCZCABC001\nRR " + to + "\n" + line3 + "\n" + line5 +
@@ -48,9 +46,9 @@ std::string message(const std::string& to, const std::string& line3, const std::
 
 namespace pna {
 namespace msgform {
-const Rules& built_in_rules() {
-    static const AcpOnly rules;
-    return rules;
+const std::vector<Module>& built_in_modules() {
+    static const std::vector<Module> none;
+    return none;
 }
 }  // namespace msgform
 }  // namespace pna
@@ -351,7 +349,7 @@ void long_messages() {
     m.text = lines_of_text(260);
     m.line10 = "GR 520";
     CHECK(acp127::build(m, &err).empty() && has(err, "3 transmission sections"));
-    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::built_in_rules());
+    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::acp_rules());
     CHECK(parts.size() == 3);
     std::string all;
     for (size_t i = 0; i < parts.size(); ++i) {
@@ -400,7 +398,7 @@ void long_messages() {
     a.from = {"", "TEST ONE"};
     a.to = {acp127::Address{"", "TEST TWO"}, acp127::Address{"UHCCCCC", ""}};
     a.text = lines_of_text(250).substr(1);
-    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::built_in_rules());
+    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::acp_rules());
     CHECK(secs.size() == 3);
     all.clear();
     for (size_t i = 0; i < secs.size(); ++i) {
@@ -429,7 +427,7 @@ void multiple_call() {
     CHECK(acp126::parse(sent, got, &err) && got.calls == a.calls && got.serial == 16 && got.more_serials == a.more_serials);
     a.more_serials.clear();
     a.text = lines_of_text(150).substr(1);
-    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::built_in_rules());
+    const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::acp_rules());
     CHECK(secs.size() == 2 && has(secs[0], "NR 016 NR 017") && has(secs[1], "NR 018 NR 019"));
 }
 
@@ -504,7 +502,7 @@ void reading() {
     // 208.e to 208.g: sections are recognised, and joined in any order.
     m = sample();
     m.text = lines_of_text(260);
-    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::built_in_rules());
+    const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::acp_rules());
     std::vector<received::Message> got;
     for (size_t i : {size_t(2), size_t(0), size_t(1)}) got.push_back(read_as(parts[i], "ACP127_PLAINDRESS"));
     CHECK(got[0].section == 3 && got[0].sections == 3 && got[1].section == 1);
@@ -633,12 +631,18 @@ std::string joined_sections(const std::vector<std::string>& bodies) {
     return received::text_of(whole);
 }
 
-// The fixture's table with encryption, less the forms only a module makes.
+// The fixture's table with encryption, less the module and the forms only a
+// module makes.
 std::shared_ptr<const pna::Services> acp_services() {
     std::ifstream in(test_services_source_dir() + "/mars.json");
     std::string table(std::istreambuf_iterator<char>(in), {});
     for (size_t at; (at = table.find("\"16L_")) != std::string::npos;)
         table.erase(at, table.find('"', table.find(',', at)) - at);
+    // This program links no module: the service is one with none.
+    const std::string named = "\"module\": \"mars\",";
+    const size_t at = table.find(named);
+    CHECK(at != std::string::npos);
+    table.erase(at, named.size());
     auto s = pna::Services::from_texts({{"mars", table}}, nullptr);
     CHECK(s && s->find("mars"));
     return s;

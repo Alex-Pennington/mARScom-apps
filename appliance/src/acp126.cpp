@@ -156,6 +156,10 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
 }  // namespace
 
 std::vector<std::string> build_sections(const Message& m, std::string* error, const WriteRules& rules) {
+    if (!rules.unusable().empty()) {
+        if (error) *error = rules.unusable();
+        return {};
+    }
     Parts first;
     if (!parts_of(m, rules, first, error)) return {};
     const acp127::Marking* marking = acp127::find_marking(m.marking, rules);

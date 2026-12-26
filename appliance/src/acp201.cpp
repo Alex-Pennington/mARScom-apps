@@ -1,4 +1,5 @@
 // See acp201.h.
+#include "msg_form.h"
 #include "acp201.h"
 
 #include "acp127.h"
@@ -129,7 +130,7 @@ const char* kind_name(Kind k) {
     return "";
 }
 
-bool parse(const std::string& raw, Chat& c, std::string* error) {
+bool parse(const std::string& raw, Chat& c, std::string* error, const Service* service) {
     c = Chat();
     std::string line;
     std::string body = raw;
@@ -171,7 +172,7 @@ bool parse(const std::string& raw, Chat& c, std::string* error) {
     size_t last = line.rfind("//");
     // As written (ACP 201(A) 313 to 316) the time may be left to the
     // application, and one "//" may set the text off from the heading.
-    const bool timed = acp127::chat_needs_time();
+    const bool timed = msgform::rules_for(service).chat_needs_time();
     if (last == first && timed) return fail(error, "chat: only one \"//\"; the time needs a second");
 
     auto head = words(line.substr(0, first));

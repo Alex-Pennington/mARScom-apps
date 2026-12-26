@@ -1,13 +1,77 @@
 // Which rules a service reads by. See msg_form.h.
 #include "msg_form.h"
 
+#include "services.h"
+
 #include <cstdlib>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <sstream>
 
 namespace pna {
 namespace msgform {
 
-const Rules& rules_for(const Service*) { return built_in_rules(); }
+const Rules& acp_rules() {
+    static const Rules rules;
+    return rules;
+}
+
+namespace {
+
+// Stands for a module a table names and the program lacks.
+class Missing : public Rules {
+public:
+    explicit Missing(std::string module) : module_(std::move(module)) {}
+    std::string name() const override { return module_; }
+    std::string unusable() const override {
+        return "the service names the rules module '" + module_ + "', which this appliance does not have";
+    }
+
+private:
+    std::string module_;
+};
+
+const Rules& named(const std::string& module) {
+    if (module == "acp") return acp_rules();
+    for (const Module& m : built_in_modules())
+        if (m.rules->name() == module) return *m.rules;
+    static std::mutex mu;
+    static std::map<std::string, std::unique_ptr<Missing>> made;
+    std::lock_guard<std::mutex> lock(mu);
+    auto& r = made[module];
+    if (!r) r = std::make_unique<Missing>(module);
+    return *r;
+}
+
+}  // namespace
+
+const Rules& rules_for(const Service* service) {
+    if (!service) return built_in_modules().empty() ? acp_rules() : *built_in_modules().front().rules;
+    if (!service->module.empty()) return named(service->module);
+    for (const Module& m : built_in_modules())
+        for (const std::string& s : m.services)
+            if (s == service->name) return *m.rules;
+    return acp_rules();
+}
+
+const Service* stored_service(const Services* all, const std::string& world,
+                              const std::string& module) {
+    return stored_service(all && !world.empty() ? all->find(world) : nullptr, module);
+}
+
+const Service* stored_service(const Service* service, const std::string& module) {
+    if (module.empty() || (service && rules_for(service).name() == module)) return service;
+    // Kept for the life of the program: one per service and module.
+    static std::mutex mu;
+    static std::map<std::pair<std::string, std::string>, std::unique_ptr<Service>> made;
+    std::lock_guard<std::mutex> lock(mu);
+    auto& copy = made[{service ? service->name : std::string(), module}];
+    if (!copy) copy = std::make_unique<Service>(service ? *service : Service{});
+    if (service) *copy = *service;
+    copy->module = module;
+    return copy.get();
+}
 
 // ---------------------------------------------------------------- reading ACP's forms
 

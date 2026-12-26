@@ -35,6 +35,7 @@
     "automatic": 30
   },
   "messages": {
+    "module": "mars",
     "encryption": false,
     "key_source": null,
     "acks": "none",

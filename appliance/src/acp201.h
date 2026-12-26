@@ -41,6 +41,7 @@
 #include <vector>
 
 namespace pna {
+struct Service;  // services.h
 namespace acp201 {
 
 enum class Kind { Text, Ver, QruUA, Zee, Qsl, TrafficComplete, Receipt, SqlQuery };
@@ -83,7 +84,8 @@ std::string cp_chat_id(const std::string& call, int64_t unix_ms);
 
 // Reads one chat line (trailing CR/LF and spaces allowed). False with *error
 // when it has no " DE ", fewer than two "//", or no time and K at the end.
-bool parse(const std::string& line, Chat& out, std::string* error);
+// service: whose rules say whether the line needs its time (msg_form.h).
+bool parse(const std::string& line, Chat& out, std::string* error, const Service* service = nullptr);
 
 // True when raw has no VZCZC envelope and its first non-empty line reads as
 // chat. parse_traffic uses this to choose the reader.

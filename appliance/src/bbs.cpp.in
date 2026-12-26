@@ -1,3 +1,4 @@
+#include "msg_form.h"
 #include "bbs.h"
 
 #include "acp201.h"
@@ -148,9 +149,9 @@ bool matches(const std::string& pattern, const std::string& recipient) {
     return r.compare(0, p.size(), p) == 0;
 }
 
-std::vector<std::string> recipients(const std::string& body) {
+std::vector<std::string> recipients(const std::string& body, const Service* service) {
     received::Message m;
-    if (!received::parse(body, m, nullptr)) return {};
+    if (!received::parse(body, m, nullptr, service)) return {};
     std::vector<std::string> out;
     std::set<std::string> seen;
     auto add = [&](const std::string& s) {
@@ -690,12 +691,12 @@ std::string Engine::world_block(const std::string& msg_id, const std::string& sr
 
 bool Engine::held_for(const Held& m, const Settings& s, const std::vector<std::string>& guard) {
     received::Message rm;
-    if (!received::parse(m.body, rm, nullptr)) return false;  // chat, cards, garbled: not traffic to hold
+    if (!received::parse(m.body, rm, nullptr, read_as(m.id))) return false;  // chat, cards, garbled: not traffic to hold
     if (static_cast<int>(rm.warnings.size()) > s.max_errors && !s.accept_malformed) return false;
     if (m.state == "received") return true;
     if (s.accept == "all") return true;
     if (s.accept == "calls_ris") {
-        for (auto& r : recipients(m.body))
+        for (auto& r : recipients(m.body, read_as(m.id)))
             for (auto& gd : guard)
                 if (matches(gd, r)) return true;
     }
@@ -786,12 +787,17 @@ std::string Engine::answer(const std::string& to, const std::string& body, const
     return id;
 }
 
+const Service* Engine::read_as(const std::string& id) {
+    const auto m = core_.get(id);
+    return m ? msgform::stored_service(core_.services(), m->world, m->module) : nullptr;
+}
+
 // ---- machine commands ----
 
 void Engine::command(const Held& m, const std::string& text, bool enciphered) {
     Settings s = load();
     acp201::Chat c;
-    if (!acp201::parse(text, c, nullptr)) return;
+    if (!acp201::parse(text, c, nullptr, read_as(m.id))) return;
     // The answer is from the address the command came in on (process() takes
     // only a command to an address of ours), never the station-wide call.
     const std::string me = strip_cm(first_word_of(c.to));
@@ -845,7 +851,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
                 q.bind(1, h.id).bind(2, req);
                 if (q.step()) continue;  // that station has it
             }
-            auto rs = recipients(h.body);
+            auto rs = recipients(h.body, read_as(h.id));
             bool hit = false;
             for (auto& p : pats)
                 for (auto& r : rs) hit = hit || matches(p, r);
@@ -865,7 +871,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
         for (auto& [h, rs] : hits) {
             ++n;
             received::Message rm;
-            received::parse(h.body, rm, nullptr);
+            received::parse(h.body, rm, nullptr, read_as(h.id));
             int nlines = static_cast<int>(std::count(h.body.begin(), h.body.end(), '\n')) + 1;
             lines += "\n" + std::to_string(n) + " - " + std::to_string(nlines) + " " +
                      (rm.originator.empty() ? h.src : rm.originator) + " #" + (rm.serial.empty() ? "0000" : rm.serial) +

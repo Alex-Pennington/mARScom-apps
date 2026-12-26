@@ -9,6 +9,7 @@ namespace mars {
 
 class Rules : public msgform::Rules {
 public:
+    std::string name() const override { return "mars"; }
     bool routing_indicator(const std::string& s) const override;
     bool text_as_written() const override;
     bool pages() const override;
@@ -54,6 +55,14 @@ public:
 
     std::string codress_line5(const std::string& dtg, const std::string& indicator) const override;
     std::string seal(const std::string& message) const override;
+};
+
+// The amateur service's module: what that service has sent and read so far,
+// which is the MARS rules as they stand. The bare VZCZC is Alex's ruling of
+// 2026-11-29; the rest is kept so that no byte changes.
+class AmateurRules : public Rules {
+public:
+    std::string name() const override { return "amateur"; }
 };
 
 }  // namespace mars

@@ -1384,6 +1384,11 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     const TemplateDef* def = nullptr;
     const ProcInfo* pi = nullptr;
     std::string err;
+    if (!rules.unusable().empty()) {
+        c.add("", "error", rules.unusable(), "Change messages.module in the service's table, or install that module.");
+        r.issues = c.issues;
+        return r;
+    }
     if (!pick(catalog(rules), d.template_id, d.procedure, def, pi, &err)) {
         c.add("", "error", err, "Pick a template and a procedure from the lists.");
         r.issues = c.issues;

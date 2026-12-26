@@ -21,7 +21,7 @@ namespace {
 
 
 constexpr const char* kCols =
-    "id, direction, src, dst, prec, body, state, attempts, created_at, updated_at, next_try_at, last_error, sends, world, want_channel, link, resend_of, payload_mode, transport, scanner_only";
+    "id, direction, src, dst, prec, body, state, attempts, created_at, updated_at, next_try_at, last_error, sends, world, want_channel, link, resend_of, payload_mode, transport, scanner_only, module";
 
 Message row(Stmt& s) {
     Message m;
@@ -48,6 +48,7 @@ Message row(Stmt& s) {
     m.payload_mode = s.text(17);
     m.transport = s.text(18);
     m.scanner_only = s.i64(19) != 0;
+    m.module = s.text(20);
     return m;
 }
 
@@ -248,6 +249,15 @@ Store::Store(const std::string& path, bool durable) {
             }
         }
     }
+    // The rules module of each message. The column is added empty: a row
+    // older than it keeps its text and is read by its service's table.
+    {
+        bool has = false;
+        Stmt t(db_, "PRAGMA table_info(messages)");
+        while (t.step())
+            if (t.text(1) == "module") has = true;
+        if (!has) exec("ALTER TABLE messages ADD COLUMN module TEXT NOT NULL DEFAULT ''");
+    }
     // gale-key's caller (gale_key.h): the channel a burst was written for,
     // the standing mode of an automatic send, and whether gale-key was asked.
     for (const char* col : {"key_channel", "key_mode", "key_asked"}) {
@@ -385,13 +395,14 @@ void Store::insert(const Message& m) {
     WriteQueries::Use use(*writes_, writes_->insert, db_,
            "INSERT INTO messages(id, direction, src, dst, prec, body, state, attempts, created_at,"
            " updated_at, next_try_at, last_error, world, want_channel, link, resend_of, payload_mode, transport,"
-           " scanner_only) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+           " scanner_only, module) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     auto& s = use.stmt;
     s.bind(1, m.id).bind(2, m.direction).bind(3, m.src).bind(4, m.dst).bind(5, std::string(1, m.prec));
     s.bind_blob(6, m.body).bind(7, m.state).bind(8, static_cast<int64_t>(m.attempts));
     s.bind(9, m.created_at).bind(10, m.updated_at).bind(11, m.next_try_at).bind(12, m.last_error);
     s.bind(13, m.world).bind(14, m.channel).bind(15, m.link).bind(16, m.resend_of).bind(17, m.payload_mode).bind(18, m.transport);
     s.bind(19, static_cast<int64_t>(m.scanner_only));
+    s.bind(20, !m.module.empty() || !module_of ? m.module : module_of(m.world));
     s.step();
 }
 
