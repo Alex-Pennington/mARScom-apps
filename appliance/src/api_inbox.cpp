@@ -1248,17 +1248,37 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
             return err_reply("refused: the " + rt.service + " service carries no enciphered traffic");
         if (enciphered) return err_reply("it is enciphered already; send it without a key");
         ind = resolve_key(core.keyring(), key_name);
-        std::string secret, out;
+        std::string secret;
         if (ind.empty() || !core.keyring()->send_key(ind, secret, &err)) {
             crypto::wipe(secret);
             return err_reply(err.empty() ? "no key " + key_name + " to send with on this station" : err);
         }
+        // A long message goes as transmission sections (208.e). Those of one
+        // this station sent take serials from its own counters.
+        codress::Sections how;
+        received::Message own;
+        if (r->m.direction == "out" && received::parse(body, own, nullptr, service_of(core, r->m.world)))
+            how.numbers = [&core, own](size_t) {
+                std::pair<int, int> n{0, 0};
+                if (!own.channel.empty())
+                    n.first = static_cast<int>(core.next_counter("acp127.channel." + own.channel, 999));
+                n.second = static_cast<int>(core.next_counter("acp127.station." + own.originator, 9999));
+                return n;
+            };
+        std::vector<std::string> air;
         bool ok = core.cipher() &&
-                  codress::encipher(*core.cipher(), body, ind, secret, out, &err,
-                                    core.services() ? core.services()->find(rt.service) : nullptr);
+                  codress::encipher_sections(*core.cipher(), body, ind, secret, air, &err,
+                                             core.services() ? core.services()->find(rt.service) : nullptr, how);
         crypto::wipe(secret);
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
-        id = core.submit_codress(dst, prec, out, body, ind, &err, opts);
+        for (const std::string& part : air) {
+            const std::string one = core.submit_codress(dst, prec, part, body, ind, &err, opts);
+            if (one.empty()) {
+                if (id.empty()) return err_reply(err);
+                return err_reply(err + " (sections were queued before this)");
+            }
+            if (id.empty()) id = one;
+        }
     } else {
         opts.format = received::format_of(body, service_of(core, r->m.world));
         opts.enciphered = opts.format == "ACP127_CODRESS";
