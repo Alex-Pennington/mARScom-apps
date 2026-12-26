@@ -307,6 +307,45 @@ Further TO, INFO and XMT addressees go on lines of their own, as the samples
 show. Annex B of the edition, the format line table, was not readable in the
 scan.
 
+### Where the messages differ from ACP 127(G) and US SUPP-1(K)
+
+Status "not yet put to Alex" means that no decision covers the difference.
+"Source" says where the form came from: a MARS traffic sample, MSC practice
+(its templates and tools), or neither. A sample or MSC practice does not
+authorize a difference. Only Correction 1-1 to US SUPP-1(K) is on file, so the
+rest of that supplement is not compared. "16L" is the folded forms
+(`16L_P2P_*`, `16L_RI_*`).
+
+| ACP 127(G) | What we send | Source | Status |
+|---|---|---|---|
+| Format lines 14 to 16: no digest line | `[DIGEST:...]` after the closing `BT` (and after a correction line) | MSC | accepted 2026-12-26 |
+| Format lines 14 to 16: no signature line; 138.f: no line over 69 characters | `[SIG:...]` before `NNNN`, one line over 69 characters | neither | accepted 2026-12-26 |
+| 138.f: no line over 69 characters | The limit is off by default in `compose_send` (`wrap` is `N`), which also sends blocks. `send_acp127`, which files use, keeps it on | MARS samples, MSC | accepted 2026-12-26 |
+| 114.b, 138.d: twelve letters-shift functions after `NNNN` | Nothing after `NNNN`. No publication on file gives an ASCII form | neither (ASCII text) | accepted 2026-12-26 |
+| 131, 202.a: each message has a transmission identification | Bare `VZCZC` in the amateur service, which has no channel letters assigned | neither | accepted 2026-11-29 (amateur) |
+| 131, 202.a, outside the amateur service | Bare `VZCZC` when no channel letters are given; the 16L forms give none by default | MARS samples, MSC | not yet put to Alex |
+| 138.a: five spaces before the two carriage returns and line feed, with or without a security prosign | No spaces when line 1 has no prosign: `UNCLAS EFTO`, `UNCLAS FOUO` and all 16L forms | neither for EFTO and FOUO; MSC for 16L | not yet put to Alex |
+| 138.g, 202.c.(1): letters and figures shifts in format line 1 and after a Julian date | Not written (ASCII text) | neither | not yet put to Alex |
+| 137.e.(1), 151.b: bell signal before `ZZ` | No bell (ASCII text; the bell is a shifted letter sequence) | neither | not yet put to Alex |
+| 143, 145.b: format lines 2 and 3 are separate lines | 16L: one line | MARS samples, MSC | not yet put to Alex |
+| 115, 129, 134, 140, format line 3: station serial number is a number; `#` is not an authorized character | `#0038`: a `#` and four digits, from `send_acp127`, `compose_send` and in 16L (only `send_acp127` with `"fl3":"edition"` leaves it off) | MARS samples, MSC | not yet put to Alex |
+| 151.a: precedence in the routing line and in format line 5 | No 16L form has format line 5; 16L SIMPLE has no precedence prosign at all | MARS samples, MSC | not yet put to Alex |
+| 124, 203.b: a security warning in line 1 or line 4; without one the message needs an approved channel | 16L: no `UU`/`HH` and no `ZNR`/`ZNY`, also for a classified marking | MARS samples, MSC | not yet put to Alex |
+| 203.e: avoid `H` and `U` in the transmission identification where practicable | Channel letters are not checked for them | neither | not yet put to Alex |
+| 203.a with US SUPP-1(K) Correction 1-1: `ZNY EEEEE` is for unclassified encrypt-for-transmission traffic, normally not sent in the clear | `UNCLAS EFTO` is sent as the operator's marking, with no encryption added | neither | not yet put to Alex |
+| 124.b, 203.a: no `UNCLAS FOUO` form | `ZNY EEEEE` and `UNCLAS FOUO` (from the 2014 training guidance, not ACP 127) | MARS samples (`ZNY EEEEE`) | not yet put to Alex |
+| Format line 5: date-time group and operating signals | CODRESS adds its key indicator after the date-time group | MARS samples (batch 2, 02 and 03) | not yet put to Alex |
+| 204.a: only ACP 117 routing indicators | Call signs, tactical calls, collectives and suffixed indicators in lines 2, 3 and 6 to 9 | MARS samples | not yet put to Alex |
+| 204.c: a routing indicator appears once in format line 2 | Repeated indicators are not removed | neither | not yet put to Alex |
+| 205.a: plain language addresses are not used with call signs in one address component | Not checked: `FM` and `TO` may mix them | neither | not yet put to Alex |
+| 201.b, 138.e, 210.a: text exactly as written, tables kept | ACP127 plaindress and CODRESS: runs of spaces become one space and empty lines are dropped. A broken 16L line loses its extra spaces | neither | not yet put to Alex |
+| 201.b: text exactly as written | Plaindress forms put lower case into capitals, with a tip to the operator | neither (the character set has no lower case) | not yet put to Alex |
+| 134.b, 140: only the listed characters | 16L: characters are not checked, and lower case goes as typed | MARS samples, MSC | not yet put to Alex |
+| 208.a to 208.d: more than 20 lines from format line 5 are sent in pages | No pages | neither (MSC samples have pages) | not yet put to Alex |
+| 208.e to 208.g: more than five pages are sent as transmission sections | No sections | neither | not yet put to Alex |
+| 405.a, 405.c: a service message is abbreviated plaindress with its security warning | The `SVC` template is offered in 16L forms only, with no line 4 and no line 1 prosign | MSC | not yet put to Alex |
+| 134.b, 140: `#` is not an authorized character | The `SVC` template and the repeat request name a message as `#147` in the text | MARS samples, MSC | not yet put to Alex |
+
 ## Message format: ACP 126
 
 `src/acp126.h` builds the ACP 126 message forms MARS stations send, inside the
@@ -350,6 +389,10 @@ The numbers are paragraphs of ACP 126(C). Read the publication for the text.
 | Eight line feeds, then `NNNN`; no `K` or `AR` | 104.d, 112 (line 16), 305.a |
 
 ### Where the messages differ from ACP 126(C)
+
+Alex accepted the differences in this table on 2026-12-26, for MARS
+compatibility: they let the program work with MARS. This includes the
+`[DIGEST:...]` and `[SIG:...]` lines.
 
 | ACP 126(C) | What we send |
 |---|---|
