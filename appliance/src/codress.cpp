@@ -5,7 +5,10 @@
 #include "crypto.h"
 #include "digest.h"
 
+#include <sqlite3.h>
+
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace pna {
@@ -239,8 +242,9 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 }
 
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error) {
+              std::string* error, std::string* raw) {
     plaindress.clear();
+    if (raw) raw->clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     Lines L = split(codress);
     size_t i5 = find_fl5(L);
@@ -296,6 +300,7 @@ bool decipher(const cipher::Slot& slot, const std::string& codress, const std::s
     bool ok = slot.decrypt(indicator, key, dtg, air, plain, error);
     crypto::wipe(air);
     if (!ok) return false;
+    if (raw) *raw = plain;
 
     std::string o;
     for (size_t k = 0; k < i5; ++k) o += L.v[k] + L.eol;
@@ -320,6 +325,53 @@ bool decipher(const cipher::Slot& slot, const std::string& codress, const std::s
 
 bool decipher(const std::string& codress, const std::string& key, std::string& plaindress, std::string* error) {
     return decipher(*cipher::Slot::builtin(), codress, key, plaindress, error);
+}
+
+namespace {
+
+// A second connection to the message store's file, for one statement.
+struct RawDb {
+    sqlite3* db = nullptr;
+    RawDb(const std::string& path, int flags) {
+        if (sqlite3_open_v2(path.c_str(), &db, flags, nullptr) == SQLITE_OK) sqlite3_busy_timeout(db, 5000);
+    }
+    ~RawDb() { sqlite3_close(db); }
+};
+using Query = std::unique_ptr<sqlite3_stmt, int (*)(sqlite3_stmt*)>;
+
+Query query(sqlite3* db, const char* sql) {
+    sqlite3_stmt* s = nullptr;
+    if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK) s = nullptr;
+    return Query(s, sqlite3_finalize);
+}
+
+}  // namespace
+
+bool save_raw(const std::string& db_path, const std::string& id, const std::string& raw, std::string* error) {
+    RawDb d(db_path, SQLITE_OPEN_READWRITE);
+    if (sqlite3_exec(d.db,
+                     "CREATE TABLE IF NOT EXISTS clear_raw (id TEXT PRIMARY KEY, bytes BLOB NOT NULL);"
+                     "CREATE TRIGGER IF NOT EXISTS clear_raw_gone AFTER DELETE ON clear "
+                     "BEGIN DELETE FROM clear_raw WHERE id = OLD.id; END",
+                     nullptr, nullptr, nullptr) != SQLITE_OK)
+        return fail(error, sqlite3_errmsg(d.db));
+    Query s = query(d.db, "INSERT OR REPLACE INTO clear_raw(id, bytes) VALUES(?,?)");
+    if (!s || sqlite3_bind_text(s.get(), 1, id.data(), static_cast<int>(id.size()), SQLITE_TRANSIENT) != SQLITE_OK ||
+        sqlite3_bind_blob(s.get(), 2, raw.data(), static_cast<int>(raw.size()), SQLITE_TRANSIENT) != SQLITE_OK ||
+        sqlite3_step(s.get()) != SQLITE_DONE)
+        return fail(error, sqlite3_errmsg(d.db));
+    return true;
+}
+
+std::optional<std::string> raw_of(const std::string& db_path, const std::string& id) {
+    RawDb d(db_path, SQLITE_OPEN_READONLY);
+    Query s = query(d.db, "SELECT bytes FROM clear_raw WHERE id = ?");
+    if (!s || sqlite3_bind_text(s.get(), 1, id.data(), static_cast<int>(id.size()), SQLITE_TRANSIENT) != SQLITE_OK ||
+        sqlite3_step(s.get()) != SQLITE_ROW)
+        return std::nullopt;
+    const void* b = sqlite3_column_blob(s.get(), 0);
+    const int n = sqlite3_column_bytes(s.get(), 0);
+    return b ? std::string(static_cast<const char*>(b), static_cast<size_t>(n)) : std::string();
 }
 
 }  // namespace codress

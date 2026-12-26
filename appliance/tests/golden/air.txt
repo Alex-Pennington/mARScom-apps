@@ -1,0 +1,12 @@
+### chat heard [63 bytes]
+chat|ABC123|AAM497 DE AAR9AA // 
+
+TEST CHAT
+
+ // K 22-1200Z
+### CP ack [12 bytes]
+ack|ABC123
+
+### CP nack [13 bytes]
+nack|ABC124
+

@@ -449,14 +449,17 @@ void Core::read_codress(const std::string& id, const std::string& body) {
     // checksum and compression are the library's side and are not read here.
     // docs/cp-link.md, "The cipher hand-off".
     // --------------------------------------------------------------------------
-    std::string plain, err;
-    bool ok = codress::decipher(*slot, body, key, plain, &err);
+    std::string plain, raw, err;
+    bool ok = codress::decipher(*slot, body, key, plain, &err, &raw);
     crypto::wipe(key);
     if (!ok) {
         log(id, "codress in key " + ind + " could not be read: " + err);
         return;
     }
     store_.set_clear(id, plain, ind);
+    // The text above has the message's line endings; keep the bytes too.
+    if (!codress::save_raw(cfg_.db_path, id, raw, &err)) log(id, "the deciphered bytes were not kept: " + err);
+    crypto::wipe(raw);
     log(id, "deciphered with key " + ind);
 }
 

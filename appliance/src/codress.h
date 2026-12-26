@@ -23,6 +23,7 @@
 // docs/crypto.md and docs/cipher-slot.md have the whole design.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -53,9 +54,21 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 // Turns a codress message back into the plaindress it was made from, with
 // the tape key for its indicator. False with *error when the groups are
 // damaged or missing, or the module refuses them (tampered or wrong key).
+// plaindress is text: each newline the cipher gave is written as the
+// message's line ending. raw, when asked for, gets the bytes exactly as the
+// cipher gave them (the part after format line 5).
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error);
+              std::string* error, std::string* raw = nullptr);
 bool decipher(const std::string& codress, const std::string& key, std::string& plaindress, std::string* error);
+
+// The raw decrypted bytes of a received message, kept beside its plain copy
+// in the message store's file, in a table of their own (clear_raw). No
+// existing table or column changes, and a program that doesn't know the
+// table leaves it alone. A trigger drops the bytes with the plain copy, so a
+// purge takes both. Neither is part of any reply of the API.
+bool save_raw(const std::string& db_path, const std::string& id, const std::string& raw, std::string* error);
+// Empty when none are kept for that message.
+std::optional<std::string> raw_of(const std::string& db_path, const std::string& id);
 
 // The group form on its own, for other blocks that travel as text (sealed
 // key tapes, station.h): bytes (a multiple of 5) to 8-character groups, and
