@@ -1,0 +1,41 @@
+### bbs_set reply [591 bytes]
+{"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":false,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":0,"zee_limit":8192,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":false,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
+### command VER queued 1 [153 bytes]
+id=AAM499-1 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+VER PNA MESSAGE CORE BBS 1
+AR
+### command QRU U,A queued 1 [178 bytes]
+id=AAM499-2 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+QTC 1
+1 - 8 AAR7ZZ #0041 3261200 ---> AAM499 AAR9AA
+AR
+### command ZEE 1 queued 1 [193 bytes]
+id=AAM499-3 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM499 AAR9AA DE AAR7ZZ #0041 3261200
+BT
+UNCLAS
+HELD FOR A MEMBER
+BT
+NNNN
+### command QRU U,A queued 1 [130 bytes]
+id=AAM499-4 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+QRU
+AR
+### command NOSUCHCOMMAND queued 1 [186 bytes]
+id=AAM499-5 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+ERROR UNKNOWN COMMAND NOSUCHCOMMAND TRY VER QRU ZEE ZDK QSL
+AR

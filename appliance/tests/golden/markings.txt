@@ -1,0 +1,3815 @@
+### 16L_P2P_FULL UNCLAS Z [411 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS O [407 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS P [407 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS R [398 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS EFTO Z [416 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS EFTO O [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS EFTO P [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS EFTO R [403 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS FOUO Z [416 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS FOUO O [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS FOUO P [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL UNCLAS FOUO R [403 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL RESTRICTED Z [424 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL RESTRICTED O [420 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL RESTRICTED P [420 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL RESTRICTED R [411 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL CONFIDENTIAL Z [428 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL CONFIDENTIAL O [424 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL CONFIDENTIAL P [424 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL CONFIDENTIAL R [415 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL SECRET Z [416 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL SECRET O [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL SECRET P [412 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL SECRET R [403 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL TOP SECRET Z [422 bytes]
+ready=1 procedure=16L_P2P_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL TOP SECRET O [418 bytes]
+ready=1 procedure=16L_P2P_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL TOP SECRET P [418 bytes]
+ready=1 procedure=16L_P2P_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_FULL TOP SECRET R [409 bytes]
+ready=1 procedure=16L_P2P_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS Z [307 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS O [303 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS P [303 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS R [294 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS EFTO Z [312 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS EFTO O [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS EFTO P [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS EFTO R [299 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS FOUO Z [312 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS FOUO O [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS FOUO P [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR UNCLAS FOUO R [299 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR RESTRICTED Z [320 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR RESTRICTED O [316 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR RESTRICTED P [316 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR RESTRICTED R [307 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR CONFIDENTIAL Z [324 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR CONFIDENTIAL O [320 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR CONFIDENTIAL P [320 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR CONFIDENTIAL R [311 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR SECRET Z [312 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR SECRET O [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR SECRET P [308 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR SECRET R [299 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR TOP SECRET Z [318 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR TOP SECRET O [314 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR TOP SECRET P [314 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_ABBR TOP SECRET R [305 bytes]
+ready=1 procedure=16L_P2P_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS Z [293 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS O [293 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS P [293 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS R [293 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS EFTO Z [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS EFTO O [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS EFTO P [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS EFTO R [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS FOUO Z [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS FOUO O [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS FOUO P [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE UNCLAS FOUO R [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE RESTRICTED Z [306 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE RESTRICTED O [306 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE RESTRICTED P [306 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE RESTRICTED R [306 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE CONFIDENTIAL Z [310 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE CONFIDENTIAL O [310 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE CONFIDENTIAL P [310 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE CONFIDENTIAL R [310 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE SECRET Z [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE SECRET O [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE SECRET P [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE SECRET R [298 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE TOP SECRET Z [304 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE TOP SECRET O [304 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE TOP SECRET P [304 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_P2P_SIMPLE TOP SECRET R [304 bytes]
+ready=1 procedure=16L_P2P_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.AAR4XX wrap=9999
+---
+VZCZC
+UHAAAA UHAAAB DE AAR4XX #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS Z [410 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS O [406 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS P [406 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS R [397 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS EFTO Z [415 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS EFTO O [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS EFTO P [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS EFTO R [402 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS FOUO Z [415 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS FOUO O [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS FOUO P [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL UNCLAS FOUO R [402 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL RESTRICTED Z [423 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL RESTRICTED O [419 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL RESTRICTED P [419 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL RESTRICTED R [410 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL CONFIDENTIAL Z [427 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL CONFIDENTIAL O [423 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL CONFIDENTIAL P [423 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL CONFIDENTIAL R [414 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL SECRET Z [415 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL SECRET O [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL SECRET P [411 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL SECRET R [402 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL TOP SECRET Z [421 bytes]
+ready=1 procedure=16L_RI_FULL prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL TOP SECRET O [417 bytes]
+ready=1 procedure=16L_RI_FULL prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL TOP SECRET P [417 bytes]
+ready=1 procedure=16L_RI_FULL prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_FULL TOP SECRET R [408 bytes]
+ready=1 procedure=16L_RI_FULL prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+FM UHAAAC/TEST ORIGIN
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS Z [306 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS O [302 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS P [302 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS R [293 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS EFTO Z [311 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS EFTO O [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS EFTO P [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS EFTO R [298 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS EFTO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS FOUO Z [311 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS FOUO O [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS FOUO P [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR UNCLAS FOUO R [298 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+UNCLAS FOUO
+Lower case & symbols # "here"
+BT
+[DIGEST:7FBE8D795FE51186081D51624352CDF0]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR RESTRICTED Z [319 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR RESTRICTED O [315 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR RESTRICTED P [315 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR RESTRICTED R [306 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+R E S T R I C T E D
+Lower case & symbols # "here"
+BT
+[DIGEST:AC7A2C83B0D6B258FE8A31C8F446527E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR CONFIDENTIAL Z [323 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR CONFIDENTIAL O [319 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR CONFIDENTIAL P [319 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR CONFIDENTIAL R [310 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+C O N F I D E N T I A L
+Lower case & symbols # "here"
+BT
+[DIGEST:5FEEB1A12F92D55D3EBEE693A0EC1C2E]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR SECRET Z [311 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR SECRET O [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR SECRET P [307 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR SECRET R [298 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:2710841999B77C085368993DFCF27091]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR TOP SECRET Z [317 bytes]
+ready=1 procedure=16L_RI_ABBR prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+warning prec
+---
+VZCZC
+ZZ UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR TOP SECRET O [313 bytes]
+ready=1 procedure=16L_RI_ABBR prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+OO UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR TOP SECRET P [313 bytes]
+ready=1 procedure=16L_RI_ABBR prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+tip prec
+---
+VZCZC
+PP UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### 16L_RI_ABBR TOP SECRET R [304 bytes]
+ready=1 procedure=16L_RI_ABBR prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter=acp127.station.UHAAAC wrap=9999
+---
+VZCZC
+RR UHAAAA UHAAAB DE UHAAAC #0001 3261200
+BT
+T O P S E C R E T
+Lower case & symbols # "here"
+BT
+[DIGEST:9BB2F8E2FB3DF309F68585D3687424E8]
+
+
+
+
+
+
+
+NNNN
+### ACP127_PLAINDRESS UNCLAS Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS UNCLAS O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS UNCLAS EFTO Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS UNCLAS EFTO O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS EFTO P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS EFTO R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS UNCLAS FOUO Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS UNCLAS FOUO O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS FOUO P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS UNCLAS FOUO R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS RESTRICTED Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS RESTRICTED O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS RESTRICTED P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS RESTRICTED R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS CONFIDENTIAL Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS CONFIDENTIAL O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS CONFIDENTIAL P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS CONFIDENTIAL R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS SECRET Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS SECRET O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS SECRET P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS SECRET R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_PLAINDRESS TOP SECRET Z [150 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP127_PLAINDRESS TOP SECRET O [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS TOP SECRET P [146 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP127_PLAINDRESS TOP SECRET R [137 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP127_CODRESS UNCLAS Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS UNCLAS EFTO Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS EFTO O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS EFTO P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS EFTO R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS UNCLAS FOUO Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS FOUO O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS FOUO P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS UNCLAS FOUO R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS RESTRICTED Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS RESTRICTED O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS RESTRICTED P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS RESTRICTED R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS CONFIDENTIAL Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS CONFIDENTIAL O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS CONFIDENTIAL P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS CONFIDENTIAL R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS SECRET Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS SECRET O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS SECRET P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS SECRET R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP127_CODRESS TOP SECRET Z [182 bytes]
+ready=0 procedure=ACP127_CODRESS prec=Z to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+warning prec
+error 
+---
+
+### ACP127_CODRESS TOP SECRET O [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=O to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS TOP SECRET P [178 bytes]
+ready=0 procedure=ACP127_CODRESS prec=P to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+tip prec
+error 
+---
+
+### ACP127_CODRESS TOP SECRET R [169 bytes]
+ready=0 procedure=ACP127_CODRESS prec=R to=AAR9AA targets=AAR9AA, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.AAR4XX wrap=9999
+error 
+---
+
+### ACP126_PLAINDRESS UNCLAS Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS UNCLAS O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS UNCLAS EFTO Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS UNCLAS EFTO O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS EFTO P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS EFTO R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS UNCLAS FOUO Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS UNCLAS FOUO O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS FOUO P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS UNCLAS FOUO R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS RESTRICTED Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS RESTRICTED O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS RESTRICTED P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS RESTRICTED R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS CONFIDENTIAL Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS CONFIDENTIAL O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS CONFIDENTIAL P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS CONFIDENTIAL R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS SECRET Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS SECRET O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS SECRET P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS SECRET R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_PLAINDRESS TOP SECRET Z [150 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=Z to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+warning prec
+---
+
+### ACP126_PLAINDRESS TOP SECRET O [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=O to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS TOP SECRET P [146 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+tip prec
+---
+
+### ACP126_PLAINDRESS TOP SECRET R [137 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS EFTO Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS EFTO O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS EFTO P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS EFTO R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS FOUO Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS FOUO O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS FOUO P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE UNCLAS FOUO R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE RESTRICTED Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE RESTRICTED O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE RESTRICTED P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE RESTRICTED R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE CONFIDENTIAL Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE CONFIDENTIAL O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE CONFIDENTIAL P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE CONFIDENTIAL R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE SECRET Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE SECRET O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE SECRET P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE SECRET R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE TOP SECRET Z [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE TOP SECRET O [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE TOP SECRET P [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP126_SIMPLE TOP SECRET R [133 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+error text
+tip 
+---
+
+### ACP201_CHAT UNCLAS Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS EFTO Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS EFTO O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS EFTO P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS EFTO R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS FOUO Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS FOUO O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS FOUO P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT UNCLAS FOUO R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT RESTRICTED Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT RESTRICTED O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT RESTRICTED P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT RESTRICTED R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT CONFIDENTIAL Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT CONFIDENTIAL O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT CONFIDENTIAL P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT CONFIDENTIAL R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT SECRET Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT SECRET O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT SECRET P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT SECRET R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT TOP SECRET Z [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT TOP SECRET O [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT TOP SECRET P [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### ACP201_CHAT TOP SECRET R [175 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+AAR9AA DE AAR4XX // Lower case & symbols # "here" // 1200Z K
+### PLAIN UNCLAS Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS EFTO Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS EFTO O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS EFTO P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS EFTO R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS FOUO Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS FOUO O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS FOUO P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN UNCLAS FOUO R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN RESTRICTED Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN RESTRICTED O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN RESTRICTED P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN RESTRICTED R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN CONFIDENTIAL Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN CONFIDENTIAL O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN CONFIDENTIAL P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN CONFIDENTIAL R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN SECRET Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN SECRET O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN SECRET P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN SECRET R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN TOP SECRET Z [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN TOP SECRET O [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN TOP SECRET P [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
+### PLAIN TOP SECRET R [138 bytes]
+ready=1 procedure=PLAIN prec=R to=AAR9AA targets=AAR9AA, key= channel_counter= serial_counter= wrap=9999
+---
+Lower case & symbols # "here"
