@@ -858,6 +858,7 @@ int main() {
         const JsonValue kl = sample(k, R"({"cmd":"keys_list"})");
         CHECK(kl.get("keys") && kl.get("keys")->arr.size() == 6);
         sample(k, R"({"cmd":"rally_status"})");
+        sample(k, R"({"cmd":"tx_state"})");  // no controller: ok, unread
         for (auto* t : {&t1, &t2, &t3})
             for (auto& x : t->keys) crypto::wipe(x.secret);
         km.wipe();
