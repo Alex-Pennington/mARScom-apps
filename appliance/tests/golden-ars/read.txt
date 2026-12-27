@@ -89,6 +89,27 @@ routing=[QQRBB2][QQRCC3] from=| to= info=
 class_line=UNCLAS EFTO security= enciphered=0 group_count=-1
 text=[MARKING TEST]
 warnings=
+### service message ACP127_PLAINDRESS [387 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS SVC security=ZNR UUUUU enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
+### service message ACP126_PLAINDRESS [357 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
+### service message ACP126_SIMPLE [307 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
 ### chat line [81 bytes]
 format=ACP201_CHAT digest=none
 not read: format line 1: no line starts with VZCZC

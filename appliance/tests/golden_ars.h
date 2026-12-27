@@ -80,6 +80,12 @@ void ars_compose_cases() {
             v["class"] = mark;
             ars_composed(sv, std::string("marking ") + mark + " " + proc, "FREE_FORM", proc, v);
         }
+    for (const char* proc : {"ACP127_PLAINDRESS", "ACP126_PLAINDRESS", "ACP126_SIMPLE"}) {
+        auto v = envelope;
+        v["refs"] = "147 060426Z NOV 2026";
+        v["svc_text"] = "PLEASE SEND THIS MESSAGE AGAIN.";
+        ars_composed(sv, std::string("service message ") + proc, "SVC", proc, v);
+    }
     ars_composed(sv, "chat line", "FREE_FORM", "ACP201_CHAT",
                  {{"call", "QQRBB2"}, {"station", "QQRAA1"}, {"text", "Test chat # 1"}});
     ars_composed(sv, "plain text", "PLAIN", "PLAIN", {{"text", lines}, {"to_station", "QQRBB2"}});

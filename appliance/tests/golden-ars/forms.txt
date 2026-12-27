@@ -383,6 +383,85 @@ warning to
 error class
 ---
 
+### service message ACP127_PLAINDRESS [498 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS SVC
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
+### service message ACP126_PLAINDRESS [461 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
+### service message ACP126_SIMPLE [422 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
 ### chat line [159 bytes]
 ready=1 procedure=ACP201_CHAT prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
 ---

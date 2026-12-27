@@ -10,3 +10,5 @@ files into a temporary directory and pass it as `--services-dir`.
 ("MARS STATION") and `messages.channel_designator` ("MMM"), the words of the public
 traffic samples. `amateur.json` carries neither, so it is the table that loads
 without them (docs/api.md, compose_form, "Where the identity defaults come from").
+`mars.json` names `"module": "mars"` in `messages`; `amateur.json` has no
+`messages.module`, so it is the table from before the column.
