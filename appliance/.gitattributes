@@ -1,3 +1,4 @@
 tests/fixtures/** -text
 tests/golden/** -text
 tests/golden-acp/** -text
+tests/golden-mars/** -text

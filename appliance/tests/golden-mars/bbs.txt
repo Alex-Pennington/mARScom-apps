@@ -1,0 +1,134 @@
+### bbs_set reply [592 bytes]
+{"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":false,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":256,"zee_limit":256,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":false,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
+### command QRU U,A queued 1 [225 bytes]
+id=AAM499-1 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+QTC 2
+1 - 20 AAR7ZZ #0041 3261200 ---> AAM499 AAR9AA
+2 - 8 AAR7ZZ #0042 3261200 ---> AAM499 AAR9AA
+AR
+### command ZEE 1 queued 1 [309 bytes]
+id=AAM499-2 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 1 OF 3
+VZCZC
+RR AAM499 AAR9AA DE AAR7ZZ #0041 3261200
+BT
+UNCLAS
+LINE 1 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 2 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 3 OF A LONG MESSAGE THAT IS SENT WHOLE
+### command ZEE 1 queued 2 [336 bytes]
+id=AAM499-3 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 2 OF 3
+LINE 4 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 5 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 6 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 7 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 8 OF A LONG MESSAGE THAT IS SENT WHOLE
+### command ZEE 1 queued 3 [306 bytes]
+id=AAM499-4 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 3 OF 3
+LINE 9 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 10 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 11 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 12 OF A LONG MESSAGE THAT IS SENT WHOLE
+
+BT
+NNNN
+### command ZDK 2 queued 1 [336 bytes]
+id=AAM499-5 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 2 OF 3
+LINE 4 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 5 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 6 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 7 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 8 OF A LONG MESSAGE THAT IS SENT WHOLE
+### command ZDK queued 1 [309 bytes]
+id=AAM499-6 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 1 OF 3
+VZCZC
+RR AAM499 AAR9AA DE AAR7ZZ #0041 3261200
+BT
+UNCLAS
+LINE 1 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 2 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 3 OF A LONG MESSAGE THAT IS SENT WHOLE
+### command ZDK queued 2 [336 bytes]
+id=AAM499-7 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 2 OF 3
+LINE 4 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 5 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 6 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 7 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 8 OF A LONG MESSAGE THAT IS SENT WHOLE
+### command ZDK queued 3 [306 bytes]
+id=AAM499-8 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+PAGE 3 OF 3
+LINE 9 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 10 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 11 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 12 OF A LONG MESSAGE THAT IS SENT WHOLE
+
+BT
+NNNN
+### command ZDK 99 queued 1 [172 bytes]
+id=AAM499-9 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+ERROR ZDK NO SUCH PAGE OF THE LAST ZEE TO YOU
+AR
+### command ZEE 2 9 queued 1 [229 bytes]
+id=AAM499-10 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM499 AAR9AA DE AAR7ZZ #0042 3261200
+BT
+UNCLAS
+SHORT ONE
+BT
+NNNN
+
+1200Z
+DE AAM499-CM
+NOT ON YOUR LIST: 9
+AR
+### command ZEE queued 1 [172 bytes]
+id=AAM499-11 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+ERROR ZEE NEEDS A LINE NUMBER SEND QRU FIRST
+AR
+### command QSL 9 queued 1 [156 bytes]
+id=AAM499-12 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+ERROR QSL 9 NOT ON YOUR LIST
+AR
+### command SYNC queued 1 [157 bytes]
+id=AAM499-13 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+ERROR REMOTE SYNC NOT ALLOWED
+AR
+### command QRU AAR9AA queued 1 [233 bytes]
+id=AAM499-14 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+1200Z
+DE AAM499-CM
+QTC 2 AAR9AA
+1 - 20 AAR7ZZ #0041 3261200 ---> AAM499 AAR9AA
+2 - 8 AAR7ZZ #0042 3261200 ---> AAM499 AAR9AA
+AR
