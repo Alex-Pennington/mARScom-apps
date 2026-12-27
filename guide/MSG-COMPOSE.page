@@ -9,8 +9,9 @@ page with what goes in each box, and the box checks as you go: format,
 precedence, addresses from the station book, date-time groups.
 F1 shows this page and the page for the message type you picked.
 
-A message is sent only when it has no errors left. Frequencies are never
-sent in the clear: name the channel by its designator.
+A message is sent only when it has no errors left. Do not write a frequency
+in a message. Name the channel by its designator. The station does not check
+the text for frequencies: it sends the text as you write it.
 
 Under the boxes, the rows filled in for you are shown, not asked. The rows the
 standards set stay in view: the addressees, the precedence, your call sign,
