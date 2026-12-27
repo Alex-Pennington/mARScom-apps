@@ -25,7 +25,7 @@ bool check_address(const acp127::Address& a, const std::string& what, const Writ
     if (a.ri.empty() && a.plain.empty()) return error && (*error = what + ": empty address", false);
     if (!a.ri.empty() && !a.plain.empty() && !rules.joins_address())
         return error && (*error = what + ": write a routing indicator or a name, not both", false);
-    if (!a.ri.empty() && !rules.routing_indicator(a.ri)) return error && (*error = what + ": bad routing indicator", false);
+    if (!a.ri.empty() && !rules.call_sign(a.ri)) return error && (*error = what + ": bad routing indicator", false);
     if (!acp127::valid_chars(a.plain, &bad) || a.plain.find('/') != std::string::npos) {
         if (error) *error = what + ": character not allowed in the address";
         return false;
@@ -66,10 +66,10 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     if (m.calls.empty()) return bad("call-up: at least one called station");
     std::string call;
     for (auto& c : m.calls) {
-        if (!rules.routing_indicator(c)) return bad("call-up: '" + c + "' must be 3 to 12 of A-Z, 0-9 and -");
+        if (!rules.call_sign(c)) return bad("call-up: '" + c + "' must be 3 to 12 of A-Z, 0-9 and -");
         call += c + " ";
     }
-    if (!rules.routing_indicator(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
+    if (!rules.call_sign(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
     if (m.serial < 1 || m.serial > 999) return bad("call-up: NR must be 1 to 999");
     std::snprintf(b, sizeof b, "DE %s NR %03d", m.station.c_str(), m.serial);
     std::string line = call + b;
@@ -248,7 +248,7 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         if (!acp127::parse_dtg(dtg, 1, m.dtg, error)) return false;
         ++i;
         auto address = [](const std::string& s) {
-            return msgform::rules_for(nullptr).routing_indicator(s) ? acp127::Address{s, ""} : acp127::Address{"", s};
+            return msgform::rules_for(nullptr).call_sign(s) ? acp127::Address{s, ""} : acp127::Address{"", s};
         };
         if (i >= L.size() || L[i].compare(0, 3, "FM ") != 0) return bad("FM missing");
         m.from = address(L[i++].substr(3));

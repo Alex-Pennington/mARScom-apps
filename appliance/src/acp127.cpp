@@ -116,6 +116,16 @@ bool ReadRules::routing_indicator(const std::string& s) const {
     return true;
 }
 
+bool ReadRules::call_sign(const std::string& s) const {
+    if (s.size() < 3 || s.size() > 12) return false;
+    bool letter = false;
+    for (char c : s) {
+        if (c >= 'A' && c <= 'Z') letter = true;
+        else if (c < '0' || c > '9') return false;
+    }
+    return letter;
+}
+
 bool valid_ri(const std::string& s) { return msgform::rules_for(nullptr).routing_indicator(s); }
 
 const std::vector<Marking>& markings() { return msgform::rules_for(nullptr).markings(); }

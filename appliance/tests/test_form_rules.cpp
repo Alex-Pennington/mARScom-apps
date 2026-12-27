@@ -449,6 +449,85 @@ pna::received::Message read_as(const std::string& raw, const char* procedure) {
     return m;
 }
 
+// ACP 126(C) 301.a: call signs are station designations, and they hold digits.
+// Every call here is invented. ACP 127 204.a still takes letters only (main).
+void call_signs() {
+    using namespace pna;
+    std::string err;
+    acp126::Message a, got;
+    a.calls = {"XX1AAA"};
+    a.station = "XX2BBB";
+    a.serial = 5;
+    a.dtg = acp127::Dtg{2, 0, 9, 'Z', 11, 2026};
+    a.text = "TEST MESSAGE";
+    const std::string simple = acp126::build(a, &err);
+    CHECK(has(simple, "XX1AAA DE XX2BBB NR 005\r\r\n"));
+    golden("callsigns.txt", "simple", simple);
+    CHECK(acp126::parse(simple, got, &err) && got.calls == a.calls && got.station == a.station);
+    received::Message r = read_as(simple, "ACP126_SIMPLE");
+    CHECK(r.routing == a.calls && r.originator == "XX2BBB");
+
+    // Several called, one of them a tactical call that starts with a figure.
+    a.calls = {"5G7", "PQ6", "XX1AAA"};
+    a.more_serials = {6, 7};
+    const std::string several = acp126::build(a, &err);
+    CHECK(has(several, "5G7 PQ6 XX1AAA DE XX2BBB NR 005 NR 006 NR 007"));
+    golden("callsigns.txt", "a multiple call", several);
+    r = read_as(several, "ACP126_SIMPLE");
+    CHECK(r.routing == a.calls);
+
+    a.procedure = acp126::Message::Procedure::Plaindress;
+    a.calls = {"XX1AAA"};
+    a.more_serials.clear();
+    a.from = {"XX2BBB", ""};
+    a.to = {acp127::Address{"XX1AAA", ""}};
+    const std::string plain = acp126::build(a, &err);
+    CHECK(has(plain, "FM XX2BBB\r\r\nTO XX1AAA\r\r\n"));
+    golden("callsigns.txt", "plaindress", plain);
+    CHECK(acp126::parse(plain, got, &err) && got.calls == a.calls && got.station == a.station);
+    read_as(plain, "ACP126_PLAINDRESS");
+
+    // Neither figures alone nor a mark of punctuation makes a call sign.
+    for (const char* bad : {"1234", "XX1-A", "X1", "xx1aaa"}) {
+        acp126::Message b = a;
+        b.calls = {bad};
+        CHECK(acp126::build(b, &err).empty());
+        CHECK(!received::parse(std::string(bad) + " DE XX2BBB NR 001\r\nBT\r\nUNCLAS\r\nTEST\r\nBT\r\nNNNN", r, &err));
+    }
+    // ACP 127 does not take a call sign (204.a).
+    acp127::Message m = sample();
+    m.routing = {"XX1AAA"};
+    CHECK(acp127::build(m, &err).empty());
+    CHECK(!received::parse("VZCZCABC001\nRR XX1AAA\nDE UHAAAAA 12 02/0009Z\nBT\nUNCLAS\nTEST\nBT\nNNNN", r, &err));
+
+    // The composed forms, checked and read back.
+    compose::Context ctx;
+    ctx.station = "XX2BBB";
+    ctx.now = 1795348800;
+    for (const char* proc : {"ACP126_SIMPLE", "ACP126_PLAINDRESS"}) {
+        std::map<std::string, std::string> values = {{"calls", "XX1AAA PQ6"}, {"to_station", "XX1AAA"},
+                                                     {"msgid_from", "TEST ONE"}, {"subj", "TEST"},
+                                                     {"remarks", "TEST"}};
+        if (std::string(proc) == "ACP126_PLAINDRESS") {
+            values["from"] = "XX2BBB";
+            values["to"] = "XX1AAA";
+        }
+        const compose::Result c = compose::check({"GENADMIN_SIMPLE", proc, values}, ctx);
+        for (auto& i : c.issues)
+            if (i.level == "error") std::cout << proc << ": " << i.field << ": " << i.text << "\n";
+        CHECK(c.ready);
+        if (!c.ready) continue;
+        golden("callsigns.txt", std::string("composed ") + proc, c.message);
+        read_as(c.message, proc);
+    }
+    const compose::Result no = compose::check(
+        {"GENADMIN_SIMPLE", "ACP127_PLAINDRESS",
+         {{"routing", "XX1AAA"}, {"originator", "UHAAAAA"}, {"from", "UHAAAAA/TEST ONE"}, {"to", "UHBBBBB/TEST TWO"},
+          {"msgid_from", "TEST ONE"}, {"subj", "TEST"}, {"remarks", "TEST"}, {"channel", "ABC"}}},
+        ctx);
+    CHECK(!no.ready);
+}
+
 void reading() {
     using namespace pna;
     std::string err;
@@ -804,6 +883,7 @@ int main(int argc, char** argv) {
     as_written();
     long_messages();
     multiple_call();
+    call_signs();
     reading();
     codress_messages();
     send_paths();

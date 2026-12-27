@@ -138,6 +138,10 @@ public:
     virtual ~ReadRules() = default;
     // 204.a: routing indicators are the ACP 117 ones, all letters.
     virtual bool routing_indicator(const std::string& s) const;
+    // A station designation of ACP 126: a call sign (ACP 126(C) 301.a), which
+    // may hold digits, or a routing indicator (301.c). 3 to 12 of A-Z and 0-9,
+    // with at least one letter. ACP 127 takes routing_indicator() only.
+    virtual bool call_sign(const std::string& s) const;
     // Format line 3 in another form than "serial DD/HHMMZ". Edition: read it
     // as the edition's; Taken: the serial and time filed are set in m;
     // Refused: *error says why.

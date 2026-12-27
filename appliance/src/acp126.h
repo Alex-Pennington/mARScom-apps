@@ -66,8 +66,8 @@ struct Message {
 };
 
 // The points where a service's rules may depart from the publication on
-// writing. The defaults are ACP 126(C) as written. Routing indicators and call
-// signs go by acp127::ReadRules::routing_indicator.
+// writing. The defaults are ACP 126(C) as written. Station designations go by
+// acp127::ReadRules::call_sign.
 class WriteRules : public acp127::WriteRules {
 public:
     // Whether each transmission opens with five spaces, two carriage returns
