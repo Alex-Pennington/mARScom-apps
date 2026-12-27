@@ -5,6 +5,7 @@
 #include "../src/gale_key.h"
 #include "../src/link_monitor.h"
 #include "radio_calls_fixture.h"
+#include "../src/web_server.h"
 
 using namespace rc;
 
@@ -29,7 +30,8 @@ public:
         r.ok = ok && ok->type == pna::JsonValue::Type::Bool && ok->b;
         return r;
     }
-    std::string where() const override { return "fake"; }
+    std::string path = "fake";
+    std::string where() const override { return path; }
 };
 
 static const pna::JsonValue& radio(const pna::JsonValue& v, const std::string& name) {
@@ -56,7 +58,95 @@ static bool no_dial(const std::string& r) {
     return !contains(r, "14109") && !contains(r, "7102") && !contains(r, "khz") && !contains(r, "Hz");
 }
 
+// tx_state (docs/api.md): on, off or unread, from the controller's cpu_activity.
+static void test_tx_state() {
+    Scratch s("pna_tx_state");
+    auto core = make_core(s.dir);
+    auto state = [&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));  // past the shared answer
+        return parsed(api(*core, R"({"cmd":"tx_state"})"));
+    };
+    pna::JsonValue v = state();
+    CHECK(okv(v) && str(v, "state") == "unread" && contains(str(v, "why"), "controller-socket"));
+
+    std::mutex mu;
+    std::string tx = R"({"keyed":false,"unknown":false,"orders":0})";
+    int asked = 0, slow_ms = 0;
+    auto set = [&](const std::string& t) {
+        std::lock_guard<std::mutex> g(mu);
+        tx = t;
+    };
+    auto ctl = std::make_shared<FakeController>();
+    ctl->path = (s.dir / "ctl.sock").string();
+    core->set_gale_key(std::make_shared<pna::GaleKey>(ctl, (s.dir / "outbox").string()));
+    {
+        FakeSocket sock(ctl->path, [&](const std::string& line) -> std::string {
+            std::string t;
+            int wait;
+            {
+                std::lock_guard<std::mutex> g(mu);
+                if (line == R"({"cmd":"cpu_activity"})") ++asked;
+                t = tx;
+                wait = slow_ms;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(wait));
+            return R"({"ok":true,"instance":7,"counts":{},"active":[])" + (t.empty() ? std::string() : ",\"tx\":" + t) + "}";
+        });
+        v = state();
+        CHECK(str(v, "state") == "off" && !has(v, "why") && nm(v, "orders") == 0 && str(v, "instance") == "7");
+        set(R"({"keyed":true,"unknown":false,"orders":1})");
+        v = state();
+        CHECK(str(v, "state") == "on" && nm(v, "orders") == 1);
+        // A key that began and ended between two questions: off, and the count tells of it.
+        set(R"({"keyed":false,"unknown":false,"orders":3})");
+        v = state();
+        CHECK(str(v, "state") == "off" && nm(v, "orders") == 3);
+        // An unknown result is never "off"; an open order is "on" whatever else.
+        set(R"({"keyed":false,"unknown":true,"orders":3})");
+        v = state();
+        CHECK(str(v, "state") == "unread" && contains(str(v, "why"), "may be keyed"));
+        set(R"({"keyed":true,"unknown":true,"orders":4})");
+        CHECK(str(state(), "state") == "on");
+        // A controller that reports no key orders (an older one).
+        set("");
+        v = state();
+        CHECK(str(v, "state") == "unread" && !has(v, "orders"));
+        // In training it is still the real transmitter's.
+        set(R"({"keyed":true,"unknown":false,"orders":4})");
+        CHECK(okv(parsed(api(*core, R"({"cmd":"training","on":"Y"})"))));
+        v = state();
+        CHECK(str(v, "state") == "on" && bl(v, "training"));
+        CHECK(okv(parsed(api(*core, R"({"cmd":"training","on":"N"})"))));
+        // Two screens that ask together: one question to the controller, one answer for both.
+        set(R"({"keyed":true,"unknown":false,"orders":5})");
+        state();
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        {
+            std::lock_guard<std::mutex> g(mu);
+            asked = 0;
+            slow_ms = 50;
+        }
+        std::string a, b;
+        std::thread one([&] { a = api(*core, R"({"cmd":"tx_state"})"); });
+        std::thread two([&] { b = api(*core, R"({"cmd":"tx_state"})"); });
+        one.join();
+        two.join();
+        {
+            std::lock_guard<std::mutex> g(mu);
+            CHECK(asked == 1 && a == b);
+            slow_ms = 600;  // past the core's limit
+        }
+        CHECK(str(state(), "state") == "unread");
+    }
+    // The controller is gone.
+    v = state();
+    CHECK(str(v, "state") == "unread" && contains(str(v, "why"), "does not answer"));
+    // A socket the screen's poll of it must not hold up: run apart, as the other calls that wait.
+    CHECK(pna::web::waits_on_controller(R"({"cmd":"tx_state","rid":1})"));
+}
+
 int main() {
+    test_tx_state();
     Scratch s("pna_receivers_status");
     auto core = make_core(s.dir);
 
