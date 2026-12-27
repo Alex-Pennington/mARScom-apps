@@ -1259,6 +1259,22 @@ bool needs_encipherment(const std::string& procedure) {
     return p && p->enciphered;
 }
 
+bool service_has_procedure(const Service& service, const std::string& procedure) {
+    const msgform::Rules& rules = msgform::rules_for(&service);
+    return rules.refusal().empty() && find_proc(catalog(rules), procedure);
+}
+
+bool service_has_template(const Service& service, const std::string& template_id) {
+    const msgform::Rules& rules = msgform::rules_for(&service);
+    return rules.refusal().empty() && find_def(catalog(rules), template_id);
+}
+
+std::vector<std::string> service_template_procedures(const Service& service, const std::string& template_id) {
+    const msgform::Rules& rules = msgform::rules_for(&service);
+    const TemplateDef* d = rules.refusal().empty() ? find_def(catalog(rules), template_id) : nullptr;
+    return d ? d->t.procedures : std::vector<std::string>{};
+}
+
 std::string format_refusal(const std::string& procedure, const Service& service) {
     if (!service.encryption && needs_encipherment(procedure))
         return procedure + " is enciphered by definition; the " + shown_service(service.name) + " service is locked to plaintext";
@@ -1339,6 +1355,10 @@ std::vector<Field> form(const std::string& template_id, const std::string& proce
     const TemplateDef* d = nullptr;
     const ProcInfo* pi = nullptr;
     const msgform::Rules& rules = msgform::rules_for(ctx.service);
+    if (!rules.refusal().empty()) {
+        if (error) *error = rules.refusal();
+        return {};
+    }
     if (!pick(catalog(rules), template_id, procedure, d, pi, error)) return {};
     if (pi->env == Env::Codress && !codress_why_not(ctx).empty()) {
         if (error) *error = codress_why_not(ctx);
@@ -1391,6 +1411,11 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     const TemplateDef* def = nullptr;
     const ProcInfo* pi = nullptr;
     std::string err;
+    if (!rules.refusal().empty()) {
+        c.add("", "error", rules.refusal(), "Set messages.module in the service's table to a module of this program.");
+        r.issues = c.issues;
+        return r;
+    }
     if (!pick(catalog(rules), d.template_id, d.procedure, def, pi, &err)) {
         c.add("", "error", err, "Pick a template and a procedure from the lists.");
         r.issues = c.issues;

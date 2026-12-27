@@ -6,6 +6,7 @@
 #include "cipher_slot.h"
 #include "codress.h"
 #include "compose.h"
+#include "msg_form.h"
 #include "core.h"
 #include "crypto.h"
 #include "digest.h"
@@ -1106,6 +1107,8 @@ std::string qsl(Core& core, Db& db, std::map<std::string, std::string>& req) {
             // message went to.
             Route rt = core.route_for(svc, to);
             if (!rt.ok) return refused("receipt refused: " + rt.refusal);
+            const msgform::Rules& rules = msgform::rules_for(service_of(core, rt.service));
+            if (!rules.refusal().empty()) return refused("receipt refused: " + rules.refusal());
             std::string why_no_address;
             const std::string me = core.service_address(rt.service, &why_no_address);
             if (me.empty()) return refused("receipt refused: " + why_no_address);
@@ -1124,6 +1127,7 @@ std::string qsl(Core& core, Db& db, std::map<std::string, std::string>& req) {
             c.receipt_by.push_back(me);
             c.hour = tm.tm_hour;
             c.minute = tm.tm_min;
+            rules.receipt(c);
             std::string err;
             std::string line = acp201::build(c, &err);
             if (line.empty()) return refused("no receipt could be made: " + err);
@@ -1401,6 +1405,8 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
     ctx.station = core.station();
     ctx.service = source;
     std::string err;
+    // A service whose rules have no general admin message answers in free text.
+    if (source && tmpl == "GENADMIN" && !compose::service_has_template(*source, tmpl)) tmpl = "FREE_FORM";
     if (!proc.empty() && compose::form(tmpl, proc, ctx, &err).empty()) proc.clear();
     // Fall back to PLAIN only if the source service allows it.
     const std::string service = r->m.world;

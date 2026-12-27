@@ -5,6 +5,7 @@
 #include "acp201.h"
 #include "codress.h"
 #include "compose.h"
+#include "msg_form.h"
 #include "crypto.h"
 #include "received.h"
 #include "filemsg.h"
@@ -430,7 +431,10 @@ void Core::tie_cipher() {
 }
 
 void Core::read_codress(const std::string& id, const std::string& body) {
-    std::string ind = codress::indicator_of(body);
+    // Read by the rules of the message's service.
+    const auto row = store_.get(id);
+    const Service* sv = services() && row && !row->world.empty() ? services()->find(row->world) : nullptr;
+    std::string ind = codress::indicator_of(body, sv);
     if (ind.empty()) return;
     auto slot = cipher();
     if (!slot->usable()) {
@@ -450,7 +454,7 @@ void Core::read_codress(const std::string& id, const std::string& body) {
     // docs/cp-link.md, "The cipher hand-off".
     // --------------------------------------------------------------------------
     std::string plain, raw, err;
-    bool ok = codress::decipher(*slot, body, key, plain, &err, &raw);
+    bool ok = codress::decipher(*slot, body, key, plain, &err, &raw, sv);
     crypto::wipe(key);
     if (!ok) {
         log(id, "codress in key " + ind + " could not be read: " + err);
@@ -803,7 +807,9 @@ void Core::plain_chat(const std::string& text, Hearings& hearings) {
     // CP answers chat to its own address, never to ALL, and answers a repeat
     // again. Any address of ours: the station's call, or a service's own; the
     // answer is from the address it was sent to, as a frame's ACK is.
-    if (!c.cp_id.empty() && is_own_address(dst) && cfg_.send_acks) {
+    const bool rx_cp_chat = msgform::rules_for(services() && !rx_service_.empty() ? services()->find(rx_service_)
+                                                                                  : nullptr).cp_chat();
+    if (!c.cp_id.empty() && is_own_address(dst) && cfg_.send_acks && rx_cp_chat) {
         Answer a;
         a.f.type = FrameType::Ack;
         a.f.id = id;
@@ -868,7 +874,10 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
         if (!store_.exists(gid))
             store_in(gid, src, dst, 'R', u, "garbled",
                      "garbled chat" + (src.empty() ? std::string() : " from " + src) + ": ask for a repeat");
-        if (!loose_passive_ && !cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks) {
+        const bool rx_cp_chat = msgform::rules_for(services() && !rx_service_.empty() ? services()->find(rx_service_)
+                                                                                      : nullptr).cp_chat();
+        if (!loose_passive_ && !cp_id.empty() && is_own_address(dst) && !src.empty() && cfg_.send_acks &&
+            rx_cp_chat) {
             Answer n;
             n.f.type = FrameType::Ack;
             n.f.id = "CHAT-" + cp_id;

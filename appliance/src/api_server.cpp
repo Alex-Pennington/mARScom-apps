@@ -62,8 +62,13 @@ std::string Core::submit_acp127(const std::string& to, acp127::Message& msg, std
                                  std::string* error, const SendOpts& options) {
     msg.channel_serial = 1;
     msg.station_serial = "1";
-    const msgform::Rules& rules = msgform::rules_for(
-        services() && !options.service.empty() ? services()->find(options.service) : nullptr);
+    // With no service named, the rules of the one the route picks.
+    const std::string svc = options.service.empty() ? route_for("", to).service : options.service;
+    const msgform::Rules& rules = msgform::rules_for(services() && !svc.empty() ? services()->find(svc) : nullptr);
+    if (!rules.refusal().empty()) {
+        if (error) *error = "refused: " + rules.refusal();
+        return {};
+    }
     text = acp127::build(msg, error, rules);
     if (text.empty()) return {};
     auto render = [&] {
@@ -173,6 +178,13 @@ std::string join_addresses(const std::vector<acp127::Address>& v) {
     return out;
 }
 
+// The rules of a composed message: those of the service named, else of the one
+// the route function picks for `to`.
+const msgform::Rules& send_rules(Core& core, std::string service, const std::string& to) {
+    if (service.empty() && !to.empty()) service = core.route_for("", to).service;
+    return msgform::rules_for(core.services() && !service.empty() ? core.services()->find(service) : nullptr);
+}
+
 // send_acp127: builds an ACP 127 message from the request, takes the next
 // channel and station serials, stamps the filing time and DTG from the clock
 // (UTC, zone Z, four-digit year), and queues it for to_station.
@@ -200,10 +212,9 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     // Format line 3 is the service's (msg_form.h). The built-in rules write it
     // as MARS stations do, "DE RI #0038 3102053"; "fl3":"edition" gives the
     // ACP 127(G) form "DE RI 38 06/2053Z".
-    m.mars_fl3 = msgform::rules_for(core.services() && !req["service"].empty()
-                                        ? core.services()->find(req["service"])
-                                        : nullptr)
-                     .service_line3(req["fl3"]);
+    const msgform::Rules& rules = send_rules(core, req["service"], req["to_station"]);
+    if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
+    m.mars_fl3 = rules.service_line3(req["fl3"]);
     m.filing_yday = u.tm_yday + 1;
     m.filing_day = m.dtg.day = u.tm_mday;
     m.filing_hour = m.dtg.hour = u.tm_hour;
@@ -216,8 +227,6 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     std::string err;
     std::string text;
     const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS");
-    const msgform::Rules& rules = msgform::rules_for(
-        core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
     m.channel_serial = 1;
     m.station_serial = "1";
     const size_t sections = acp127::build_sections(m, &err, rules).size();
@@ -284,8 +293,8 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     gmtime_r(&t, &u);
     m.dtg = acp127::Dtg{u.tm_mday, u.tm_hour, u.tm_min, 'Z', u.tm_mon + 1, u.tm_year + 1900};
 
-    const msgform::Rules& rules = msgform::rules_for(
-        core.services() && !req["service"].empty() ? core.services()->find(req["service"]) : nullptr);
+    const msgform::Rules& rules = send_rules(core, req["service"], req["to_station"]);
+    if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
     std::string err;
     const size_t sections = acp126::build_sections(m, &err, rules).size();
     if (!sections) return error_reply(err);
@@ -340,9 +349,11 @@ std::string send_chat(Core& core, std::map<std::string, std::string>& req) {
     gmtime_r(&t, &u);
     c.hour = u.tm_hour;
     c.minute = u.tm_min;
+    const msgform::Rules& rules = send_rules(core, req["service"], req["to_station"]);
+    if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
     // A station reached as plain text is an MSC CP station: its chat window
     // takes CP's chat form, with an ID it answers "ack|ID".
-    if (!req["to_station"].empty() && core.link_format(req["to_station"]) == "plain") {
+    if (rules.cp_chat() && !req["to_station"].empty() && core.link_format(req["to_station"]) == "plain") {
         c.day = u.tm_mday;
         c.cp_id = acp201::cp_chat_id(c.from, static_cast<int64_t>(t) * 1000 +
                                                   static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -448,15 +459,18 @@ std::string compose_templates(Core& core) {
     // Codress can be sent only with a key current now.
     std::string codress_no = compose::codress_why_not(compose_ctx(core));
     // Apply the same format rules here as on send.
-    auto services_of = [&](const std::vector<std::string>& procs) {
+    // Those of `procs` that the service's rules have and its table allows.
+    auto allowed = [&](const Service& sv, const std::vector<std::string>& procs) {
+        std::vector<std::string> out;
+        for (auto& p : procs)
+            if (compose::service_has_procedure(sv, p) && compose::format_refusal(p, sv).empty()) out.push_back(p);
+        return out;
+    };
+    auto services_of = [&](const std::string& procedure) {
         std::vector<std::string> out;
         if (core.services())
             for (const Service* sv : core.services()->all())
-                for (auto& p : procs)
-                    if (compose::format_refusal(p, *sv).empty()) {
-                        out.push_back(sv->name);
-                        break;
-                    }
+                if (!allowed(*sv, {procedure}).empty()) out.push_back(sv->name);
         return out;
     };
     JsonWriter w;
@@ -467,7 +481,7 @@ std::string compose_templates(Core& core) {
         w.begin_object().field("id", p.id).field("title", p.title).field("summary", p.summary).field("available", available);
         if (!available) w.field("why_not", why_not);
         w.begin_array("services");
-        for (auto& sv : services_of({p.id})) w.field("", sv);
+        for (auto& sv : services_of(p.id)) w.field("", sv);
         w.end_array().end_object();
     }
     w.end_array().begin_array("templates");
@@ -480,17 +494,34 @@ std::string compose_templates(Core& core) {
             .field("prec", std::string(1, t.prec))
             .begin_array("procedures");
         for (auto& p : t.procedures) w.field("", p);
+        // A service's rules may send the template in other procedures than the
+        // list above: service_procedures names each service's own.
+        std::vector<std::pair<std::string, std::vector<std::string>>> own;
+        if (core.services())
+            for (const Service* sv : core.services()->all()) {
+                auto procs = allowed(*sv, compose::service_template_procedures(*sv, t.id));
+                if (!procs.empty()) own.emplace_back(sv->name, std::move(procs));
+            }
         w.end_array().begin_array("services");
-        for (auto& sv : services_of(t.procedures)) w.field("", sv);
+        for (auto& [sv, procs] : own) w.field("", sv);
+        w.end_array().begin_array("service_procedures");
+        for (auto& [sv, procs] : own) {
+            w.begin_object().field("service", sv).begin_array("procedures");
+            for (auto& p : procs) w.field("", p);
+            w.end_array().end_object();
+        }
         w.end_array().end_object();
     }
     w.end_array().end_object();
     return w.str();
 }
 
+std::string draft_service(Core& core, std::map<std::string, std::string>& req);
+
 std::string compose_form(Core& core, std::map<std::string, std::string>& req) {
     std::string err, refusal;
-    compose::Context ctx = compose_ctx(core, req["service"], &refusal);
+    // With no service named, the one the route picks for to_station.
+    compose::Context ctx = compose_ctx(core, draft_service(core, req), &refusal);
     if (!refusal.empty()) return error_reply(refusal);
     auto fields = compose::form(req["template"], req["procedure"], ctx, &err);
     if (fields.empty()) return error_reply(err);
@@ -535,6 +566,17 @@ std::string draft_service(Core& core, std::map<std::string, std::string>& req) {
     return t.empty() ? std::string() : core.route_for("", t[0]).service;
 }
 
+// compose::check, in the rules of the service the message goes in. A draft that
+// names no service and no to_station takes them from its first addressee's route.
+compose::Result routed_check(Core& core, const compose::Draft& d, compose::Context& ctx) {
+    compose::Result r = compose::check(d, ctx);
+    if (ctx.service || r.to_targets.empty() || !core.services()) return r;
+    const std::string service = core.route_for("", r.to_targets[0]).service;
+    if (service.empty()) return r;
+    ctx.service = core.services()->find(service);
+    return ctx.service ? compose::check(d, ctx) : r;
+}
+
 std::string compose_check(Core& core, std::map<std::string, std::string>& req) {
     std::string refusal;
     const std::string service = draft_service(core, req);
@@ -542,7 +584,7 @@ std::string compose_check(Core& core, std::map<std::string, std::string>& req) {
     if (const auto why = core.payload_mode_refusal(service, req["payload_mode"]); !why.empty()) return error_reply(why);
     compose::Context ctx = compose_ctx(core, service, &refusal);
     if (!refusal.empty()) return error_reply(refusal);
-    compose::Result r = compose::check(draft_of(req, {"sign", "hold"}), ctx);
+    compose::Result r = routed_check(core, draft_of(req, {"sign", "hold"}), ctx);
     JsonWriter w;
     w.begin_object().field("ok", true).field("ready", r.ready).field("procedure", r.procedure);
     write_issues(w, r.issues);
@@ -590,7 +632,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     compose::Context ctx = compose_ctx(core, draft_service(core, req), &refusal);
     if (!refusal.empty()) return error_reply(refusal);
     ctx.now = std::time(nullptr);
-    compose::Result r = compose::check(d, ctx);
+    compose::Result r = routed_check(core, d, ctx);
     if (!r.ready) {
         JsonWriter w;
         w.begin_object().field("ok", false).field("error", "the message has errors to fix first").field("ready", false);
@@ -637,8 +679,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     // PLAIN is the operator's text alone: never signed.
     // Only in a service whose address is the keypair's call: anywhere else the
     // [SIG] would name another call than DE, FM and the frame source.
-    const bool would_sign =
-        core.identity() && req["sign"] != "N" && r.procedure != "ACP201_CHAT" && r.procedure != "PLAIN";
+    const bool would_sign = core.identity() && req["sign"] != "N" && r.procedure != "ACP201_CHAT" &&
+                            r.procedure != "PLAIN" && send_rules(core, msg_service, "").signs();
     const std::string mismatch = would_sign ? keypair_mismatch(core, msg_service) : std::string();
     const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": sent unsigned";
     const bool signed_msg = would_sign && mismatch.empty();
@@ -3265,7 +3307,8 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
                     // Offer eligible formats in procedure order.
                     std::vector<std::string> fs;
                     for (auto& p : compose::procedures())
-                        if (compose::format_refusal(p.id, *x).empty()) fs.push_back(p.id);
+                        if (compose::service_has_procedure(*x, p.id) && compose::format_refusal(p.id, *x).empty())
+                            fs.push_back(p.id);
                     strs("formats", fs);
                 }
                 w.field("encryption", x->encryption).field("acks", x->acks);

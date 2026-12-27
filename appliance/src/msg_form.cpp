@@ -1,13 +1,77 @@
 // Which rules a service reads by. See msg_form.h.
 #include "msg_form.h"
 
+#include "acp201.h"
+#include "services.h"
+
+#include <algorithm>
 #include <cstdlib>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <sstream>
 
 namespace pna {
 namespace msgform {
 
-const Rules& rules_for(const Service*) { return built_in_rules(); }
+namespace {
+
+// messages.module null: ACP as written, with what the program did before the
+// column taken out.
+class Acp : public Rules {
+public:
+    bool signs() const override { return false; }
+    bool cp_chat() const override { return false; }
+    void receipt(acp201::Chat& c) const override {
+        c.kind = acp201::Kind::Text;
+        c.text = "R";
+    }
+    void describe(compose::Catalog& catalog) const override { acp_templates(catalog); }
+};
+
+// A table that names a module the program does not have. Nothing is composed.
+// Received traffic is still read, by ACP as written, and says so.
+class Missing : public Acp {
+public:
+    explicit Missing(std::string why) : why_(std::move(why)) {}
+    std::string refusal() const override { return why_; }
+    bool read(const std::string& raw, received::Message& out, std::string* error) const override {
+        if (!Rules::read(raw, out, error)) return false;
+        out.warnings.push_back("read as ACP as written: " + why_);
+        return true;
+    }
+
+private:
+    std::string why_;
+};
+
+}  // namespace
+
+const Rules& rules_for(const Service* service) {
+    if (!service || !service->module) return built_in_rules();
+    static const Acp as_written;
+    const std::string& name = *service->module;
+    if (name.empty()) return as_written;
+    for (const Module& m : built_in_modules())
+        if (name == m.name) return *m.rules;
+    const std::string why = "the " + shown_service(service->name) + " service's table names the module `" + name +
+                            "`, which this program does not have, so it composes nothing for that service";
+    static std::mutex mu;
+    static std::map<std::string, std::unique_ptr<Missing>> made;
+    std::lock_guard<std::mutex> lock(mu);
+    std::unique_ptr<Missing>& r = made[why];
+    if (!r) r = std::make_unique<Missing>(why);
+    return *r;
+}
+
+void acp_templates(compose::Catalog& catalog) {
+    auto& t = catalog.templates;
+    t.erase(std::remove_if(t.begin(), t.end(),
+                           [](const compose::TemplateDef& d) {
+                               return d.t.id != "FREE_FORM" && d.t.id != "SVC" && d.t.id != "PLAIN";
+                           }),
+            t.end());
+}
 
 // ---------------------------------------------------------------- reading ACP's forms
 
