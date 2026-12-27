@@ -1270,7 +1270,7 @@ std::string station_health(AleHost& core) {
                 std::string line = n + ": " + (r.transmit ? "transmit" : "receive only");
                 if (!r.source.empty()) line += ", " + radio_state(r.source);
                 if (!r.channel.empty()) line += " on " + printable(r.channel);
-                if (!r.service.empty()) line += " (" + printable(r.service) + ")";
+                if (!r.service.empty()) line += " (" + printable(shown_service(r.service)) + ")";
                 if (r.source.empty() && !r.why.empty()) line += ", " + no_frequency(printable(r.why));
                 why += (why.empty() ? "" : "; ") + line;
             }
@@ -3484,14 +3484,14 @@ std::map<std::string, KnownCall> service_calls(const Services* services) {
             WordLog L = read_word_log(q);
             for (auto& t : group_words(L.words)) {
                 if (!t.service.empty() && t.service != s.service) continue;
-                const std::string why = "heard in the " + s.service + " service's word log";
+                const std::string why = "heard in the " + shown_service(s.service) + " service's word log";
                 put(t.caller, s.service, why);
                 for (auto& c : t.called) put(c, s.service, why);
             }
         }
         if (!s.own.empty()) {
             bool found = false;
-            for (auto& [a, n] : load_addresses(s.own, &found)) put(a, s.service, "this station's own call in the " + s.service + " service");
+            for (auto& [a, n] : load_addresses(s.own, &found)) put(a, s.service, "this station's own call in the " + shown_service(s.service) + " service");
         }
     }
     for (auto& c : clash) out.erase(c);
