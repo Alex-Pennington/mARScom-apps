@@ -1032,15 +1032,22 @@ std::string first_line(const std::string& s) {
     return nl == std::string::npos ? s : s.substr(0, nl);
 }
 
+// Whether s names a station in a procedure: a call sign or routing indicator
+// in ACP 126 (301.a), else a routing indicator.
+bool names_station(const std::string& s, const ProcInfo& pi, const msgform::Rules& rules) {
+    const bool acp126 = pi.env == Env::Acp126Plain || pi.env == Env::Acp126Simple;
+    return acp126 ? rules.call_sign(s) : rules.routing_indicator(s);
+}
+
 // One address line: "RI/PLAIN NAME" or a plain name alone.
 void check_address(Checker& c, const Field& f, const std::string& line, bool strict_chars,
-                   const msgform::Rules& rules) {
+                   const ProcInfo& pi, const msgform::Rules& rules) {
     std::string l = trim(line);
     size_t slash = l.find('/');
     std::string head = slash == std::string::npos ? std::string() : l.substr(0, slash);
     std::string plain = slash == std::string::npos ? l : l.substr(slash + 1);
     if (slash != std::string::npos) {
-        if (!rules.routing_indicator(head) || has_lower(head)) {
+        if (!names_station(head, pi, rules) || has_lower(head)) {
             c.add(f.key, "error", f.label + ": \"" + head + "\" isn't a routing indicator.",
                   "Before the slash goes a routing indicator: 3 to 12 capital letters and digits.", f.example);
             return;
@@ -1097,7 +1104,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
     if (k == "call") {
         if (has_lower(val)) {
             c.add(f.key, "error", f.label + " must be in capitals.", "Write it in capital letters.", upper(val));
-        } else if (!rules.routing_indicator(val)) {
+        } else if (!names_station(val, pi, rules)) {
             c.add(f.key, "error", f.label + " \"" + val + "\" isn't a call sign or routing indicator.",
                   "Use 3 to 12 capital letters, digits and -, with at least one letter.", f.example);
         }
@@ -1108,7 +1115,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
                 c.add(f.key, "error", f.label + " must be in capitals.", "Write them in capital letters.", upper(val));
                 return;
             }
-            if (!rules.routing_indicator(s) && !(pi.env == Env::Chat && s == "ALL")) {
+            if (!names_station(s, pi, rules) && !(pi.env == Env::Chat && s == "ALL")) {
                 c.add(f.key, "error", f.label + ": \"" + s + "\" isn't a call sign or routing indicator.",
                       "Use 3 to 12 capital letters, digits and -, separated by spaces.", f.example);
                 return;
@@ -1117,7 +1124,7 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
         rules.check_stations(c, f, w, pi);
     } else if (k == "address" || k == "addresses") {
         for (auto& l : lines_of(val))
-            if (!trim(l).empty()) check_address(c, f, l, strict_chars, rules);
+            if (!trim(l).empty()) check_address(c, f, l, strict_chars, pi, rules);
     } else if (k == "dtg") {
         if (!valid_dtg(val))
             c.add(f.key, "error", f.label + " \"" + val + "\" isn't a date-time group.",

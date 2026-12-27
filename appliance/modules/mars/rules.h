@@ -10,6 +10,9 @@ namespace mars {
 class Rules : public msgform::Rules {
 public:
     bool routing_indicator(const std::string& s) const override;
+    // MARS has one rule for both: what stands as a routing indicator also
+    // stands as a call sign in ACP 126.
+    bool call_sign(const std::string& s) const override { return routing_indicator(s); }
     bool text_as_written() const override;
     bool pages() const override;
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,

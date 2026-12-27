@@ -180,18 +180,21 @@ bool Rules::read(const std::string& raw, received::Message& m, std::string* erro
     const bool tape = line1 && !numbered && !before.empty() && prec_pair(before[0]);
     m.form = tape ? received::Form::Acp127 : received::Form::Acp126;
 
+    // Who may stand in format lines 2, 3 and 6 to 9: routing indicators in
+    // ACP 127 (204.a), station designations in ACP 126 (301.a).
+    auto station = [&](const std::string& s) { return tape ? routing_indicator(s) : call_sign(s); };
     size_t k = 0;
     if (!before.empty() && prec_pair(before[0])) {
         m.prec = before[0][0];
         k = 1;
     }
     for (; k < before.size(); ++k) {
-        if (!routing_indicator(before[k]))
+        if (!station(before[k]))
             return bad("format line 2: '" + before[k] + "' is not a routing indicator or call sign");
         m.routing.push_back(before[k]);
     }
     if (m.routing.empty()) return bad("format line 2: no station called");
-    if (after.empty() || !routing_indicator(after[0])) return bad("format line 3: no calling station after DE");
+    if (after.empty() || !station(after[0])) return bad("format line 3: no calling station after DE");
     m.originator = after[0];
     if (tape) {
         size_t a = 1;
@@ -211,7 +214,7 @@ bool Rules::read(const std::string& raw, received::Message& m, std::string* erro
     auto address = [&](const std::string& s) {
         acp127::Address a;
         const size_t slash = s.find('/');
-        if (slash != std::string::npos && routing_indicator(s.substr(0, slash))) {
+        if (slash != std::string::npos && station(s.substr(0, slash))) {
             a.ri = s.substr(0, slash);
             a.plain = s.substr(slash + 1);
         } else {
