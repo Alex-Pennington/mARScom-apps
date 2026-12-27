@@ -1245,7 +1245,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
         Route rt = core.route_for(svc, dst);
         if (!rt.ok) return err_reply(rt.refusal);
         if (const Service* sv = core.services() ? core.services()->find(rt.service) : nullptr; sv && !sv->encryption)
-            return err_reply("refused: the " + rt.service + " service carries no enciphered traffic");
+            return err_reply("refused: the " + shown_service(rt.service) + " service carries no enciphered traffic");
         if (enciphered) return err_reply("it is enciphered already; send it without a key");
         ind = resolve_key(core.keyring(), key_name);
         std::string secret;

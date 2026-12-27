@@ -1261,13 +1261,13 @@ bool needs_encipherment(const std::string& procedure) {
 
 std::string format_refusal(const std::string& procedure, const Service& service) {
     if (!service.encryption && needs_encipherment(procedure))
-        return procedure + " is enciphered by definition; the " + service.name + " service is locked to plaintext";
+        return procedure + " is enciphered by definition; the " + shown_service(service.name) + " service is locked to plaintext";
     if (service.formats) {
         // Raw text with no recognized procedure is plain text.
         const std::string id = procedure.empty() ? "PLAIN" : procedure;
         const auto& formats = *service.formats;
         if (std::find(formats.begin(), formats.end(), id) == formats.end())
-            return id + " is not listed in messages.formats for the " + service.name + " service";
+            return id + " is not listed in messages.formats for the " + shown_service(service.name) + " service";
     }
     return "";
 }

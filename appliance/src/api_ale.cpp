@@ -239,14 +239,14 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     } else if (const std::string pick = no_frequency(req["channel"]); !pick.empty()) {
         std::optional<Channel> c = core.channel_plan() ? core.channel_plan()->by_label(pick) : std::nullopt;
         if (!c || c->world != service)
-            return err("channel `" + pick + "` is not a channel of " + service + " in the channel plan; not prepared");
+            return err("channel `" + pick + "` is not a channel of " + shown_service(service) + " in the channel plan; not prepared");
         channel = c->label.empty() ? c->name : c->label;
     } else {
         const JsonValue* sc = member(st, "send_channel");
         channel = sc ? str_of(*sc, service.c_str()) : std::string();
     }
     if (channel.empty())
-        return err("the station controller names no send channel for " + service + ": no ALE call in it; not prepared");
+        return err("the station controller names no send channel for " + shown_service(service) + ": no ALE call in it; not prepared");
     GaleKey::Held h;
     h.service = service;
     h.item.service = service;
@@ -272,7 +272,7 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (!h.amd.empty()) w.field("amd", h.amd).field("text", "AMD: " + h.amd);
     if (address.call != AleCall::individual) w.field("call", ale_call_name(address.call));
     w.end_object().end_object();
-    core.note("ALE call to " + to + " (" + service + ", " + channel + ") prepared for the operator's y");
+    core.note("ALE call to " + to + " (" + shown_service(service) + ", " + channel + ") prepared for the operator's y");
     return w.str();
 }
 
@@ -328,7 +328,7 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         d.push_front({claim, h.item.to, h.service, h.item.channel, now_text()});
         while (d.size() > kAleCallsKept) d.pop_back();
     }
-    core.note("ALE call to " + h.item.to + " (" + h.service + ", " + h.item.channel +
+    core.note("ALE call to " + h.item.to + " (" + shown_service(h.service) + ", " + h.item.channel +
               ") placed on the operator's y: claim " + claim + (granted ? ", granted" : ", waiting for the radio"));
     JsonWriter w;
     w.begin_object()

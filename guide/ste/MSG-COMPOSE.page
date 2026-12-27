@@ -1,4 +1,4 @@
-; EN_SHA256 5e6f3c305c6cd8f2e6dc118324712c71861e32ce341fa5cf34f2f75054e4dbb8
+; EN_SHA256 06e81b9f570f5ced88d5b14880038a378d0b5556f537625b82d3d07eef2c762a
 PAGE MSG-COMPOSE
 TITLE Write a message
 KIND screen
@@ -13,8 +13,9 @@ As you enter data, the station checks the format, precedence, addresses
 from the station book and date-time groups. The station sends a message
 only if it has no errors.
 
-The station never sends frequencies in the clear.
-Use the channel designator.
+Do not write a frequency in a message. Use the channel designator. The
+station does not examine the text for frequencies. It sends the text as you
+write it.
 
 Below the fields, the station shows rows that it completes for you. The
 station does not ask you for these rows. These standard fields stay in
