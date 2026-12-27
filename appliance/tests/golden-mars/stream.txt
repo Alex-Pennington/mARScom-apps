@@ -1,0 +1,78 @@
+### send_chat [141 bytes]
+{"ok":true,"id":"AAM497-1","message":"chat|AAM49722120000123|AAR9AA DE AAM497 // \r\n\r\nOUR CHAT\r\n\r\n // K 22-1200Z","store_mode":"real"}
+### our chat sent 1 [73 bytes]
+chat|AAM49722120000123|AAR9AA DE AAM497 // 
+
+OUR CHAT
+
+ // K 22-1200Z
+### burst sent 1 [21 bytes]
+ack|AAR9AA221200000
+
+### cut off sent 1 [22 bytes]
+nack|AAR9AA221200001
+
+### row in CHAT-12036CD6 [157 bytes]
+id=CHAT-12036CD6 src=AAR8BB dst=AAM497 prec=R state=received service=mars link= mode= transport= resend_of=
+---
+AAM497 DE AAR8BB // OLD CHAT LINE // 1200Z K
+### row in CHAT-AAR9AA221200000 [200 bytes]
+id=CHAT-AAR9AA221200000 src=AAR9AA dst=AAM497 prec=R state=received service=mars link= mode= transport= resend_of=
+---
+chat|AAR9AA221200000|AAM497 DE AAR9AA //
+
+CP CHAT IN THE BURST
+
+// K 22-1200Z
+### row in CHAT-G8BCF6C2D [162 bytes]
+id=CHAT-G8BCF6C2D src=AAR9AA dst=AAM497 prec=R state=garbled service=mars link= mode= transport= resend_of=
+---
+chat|AAR9AA221200001|AAM497 DE AAR9AA // CUT SHORT
+### row in PLAIN-07D9D491 [195 bytes]
+id=PLAIN-07D9D491 src=AAR9AA dst=AAM497 prec=R state=received service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM497 DE AAR9AA #0081 3261200
+BT
+UNCLAS
+FIRST IN THE BURST
+BT
+NNNN
+### row in PLAIN-35B3FDD4 [191 bytes]
+id=PLAIN-35B3FDD4 src=UNKNOWN dst=UNKNOWN prec=R state=garbled service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM497 DE AAR9AA #0082 3261200
+BT
+UNCLAS
+SECOND IN THE BURST
+BT
+### row in PLAIN-8093E3A7 [120 bytes]
+id=PLAIN-8093E3A7 src=UNKNOWN dst=UNKNOWN prec=R state=garbled service=mars link= mode= transport= resend_of=
+---
+ZCZC
+
+### row in PLAIN-A1D2DE5C [156 bytes]
+id=PLAIN-A1D2DE5C src=UNKNOWN dst=UNKNOWN prec=R state=garbled service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM497 DE AAR9AA #0081 3261200
+
+### row in PLAIN-ADD127DE [196 bytes]
+id=PLAIN-ADD127DE src=AAR9AA dst=AAM497 prec=R state=received service=mars link= mode= transport= resend_of=
+---
+VZCZC
+RR AAM497 DE AAR9AA #0082 3261200
+BT
+UNCLAS
+SECOND IN THE BURST
+BT
+NNNN
+### row out AAM497-1 [177 bytes]
+id=AAM497-1 src=AAM497 dst=AAR9AA prec=R state=acked service=mars link= mode= transport= resend_of=
+---
+chat|AAM49722120000123|AAR9AA DE AAM497 // 
+
+OUR CHAT
+
+ // K 22-1200Z

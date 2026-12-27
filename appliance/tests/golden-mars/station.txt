@@ -1,0 +1,736 @@
+### key_import reply [157 bytes]
+{"ok":true,"net":"TEST NET","tape":"QXR","added":3,"already":0,"expired":0,"compliance":"not CNSA 2.0 compliant","cnsa2_compliant":false,"store_mode":"real"}
+### book collective reply [31 bytes]
+{"ok":true,"store_mode":"real"}
+### codress long reply [4149 bytes]
+{"ok":true,"id":"AAM497-1","procedure":"ACP127_CODRESS","message":"VZCZCMMM001     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0001 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026 QXR01\r\r\nGR 235\r\r\nBT\r\r\nCFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA\r\r\nC1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW\r\r\nC64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5Q4EBV6 DU5J8XBT DUR8SERK\r\r\nCVBCOZAU C1BQLVV6 DUX1L3LZ DUUF369G B9OHVZC4 CJJC49ML CRDTQQB3\r\r\nEUJXO9ZN B1XCW31T CDRJJZC0 C06Q1L1F C66B1SCZ CHLGRQ82 CVFIIX0R\r\r\nCTD8DOZJ CHKLOBMS DUV3MBAQ DUVTWGB8 DUVJITVO B1PUVJC3 CJFHMCHM\r\r\nC1FW42GX C7C0MVNK CRCR4OMY CVASP0NN CTCLKGCZ CRFHOA0Z CPDOSK9U\r\r\nCDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIV7UO CFQJ7B8V\r\r\nCTESFGLA B9PBQC90 B9THOJHU C7CZ29HV C07VCP1F C85DPGOM F5Q4EBV6\r\r\nDU7H52Z9 DUR8SERK CVBCOZAU C1BQLVV6 DUX1L3LZ DUUF369G B9OHVZC4\r\r\nCJJC49ML CRDTQQB3 E0G01FWZ B1XCW31T CDRJJZC0 C06Q1L1F C66B1SCZ\r\r\nCHLGRQ82 CVFIIX0R CTD8DOZJ CHKLOBMZ DUV3MBAQ DUVTWGB8 DUVJITVO\r\r\nB1PUVJC3 CJFHMCHM C1FW42GX C7C0MVNK CRCR4OMY CVASP08Z CTCLKGCZ\r\r\nCRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9\r\r\nB9TIQOQ7 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3\r\r\nDUYBLRQ3 B944V8T9 B9TIQOJ3 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF\r\r\nB1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQO5F CTCLKGCZ CRFHOA0Z\r\r\nCPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQOYB\r\r\nCTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3\r\r\nB944V8T9 B9TIQPJN CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS\r\r\nDUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQPCJ CTCLKGCZ CRFHOA0Z CPDOSK9U\r\r\nCDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQPXV CTCLKGCZ\r\r\nCRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9\r\r\nB9TIQPQR CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3\r\r\nDUYBLRQ3 B944V8T9 B9TIQQB3 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF\r\r\nB1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQP4Z CTCLKGCZ CRFHOA0Z\r\r\nCPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIUWGJ\r\r\nCTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3\r\r\nB944H9RX DG0DYT9I C1CMVIQ9 B7Z9PQEE B13H8LPL E6I3TM7D B9LHANCK\r\r\nEQDA6WMX EWAYO9Z4 DLHV3VLM CDYQSJPA EYOE8IQU B50GGNAH B11IFQH0\r\r\nCFVJ5QEH B128AC2U EUOO3XYV CFIKHFQG E362YQ3M B7ZFTHIC ESCWLDRB\r\r\nEUOW3W7M EORLK0HG EQRESF40 B1OQVVSI EQCPGH37 EOSFG0OI E6ITQ8AC\r\r\nB7YLNW7S CBX3XVCA EUQMRIZR B7ZREORP E36Q7NB5 EYL7C5NM B7L51MUA\r\r\nB1N8TI3D E4LIHUJR EQQ5TQDX F8T7A9M6\r\r\nBT\r\r\n[DIGEST:2D51C1B336B5E0DDF7B13B8D9288307C]\r\r\n\n\n\n\n\n\n\nNNNN","codress_key":"QXR01","clear":"VZCZCMMM001     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0001 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM MARS STATION AAM497\r\r\nTO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nINFO UHAAAC/TEST THREE\r\r\nBT\r\r\nUNCLAS\r\r\nLINE 1 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 2 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 3 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 4 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 5 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 6 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 7 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 8 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 9 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 10 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 11 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 12 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 13 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 14 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 15 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 16 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 17 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 18 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 19 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nLINE 20 OF A LONG MESSAGE THAT IS SENT WHOLE\r\r\nBT\r\r\n[DIGEST:CBB7D75A648682DDFEE7DC0C0DF5E7E3]\r\r\n[SIG:AAM497:5C25D6A1DD7F2E16A771E236BDFE3079E06AB2FE33E8E422EF11333C04C7CACB9A0AEED1419A83BBCB1C17D492928134B51F29BEA241691BB321AA5869957405]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["AAM497-1"],"to_targets":["AAR9AA"],"issues":[],"store_mode":"real"}
+### codress long queued 1 [3840 bytes]
+id=AAM497-1 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM001     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 235
+BT
+CFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA
+C1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW
+C64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5Q4EBV6 DU5J8XBT DUR8SERK
+CVBCOZAU C1BQLVV6 DUX1L3LZ DUUF369G B9OHVZC4 CJJC49ML CRDTQQB3
+EUJXO9ZN B1XCW31T CDRJJZC0 C06Q1L1F C66B1SCZ CHLGRQ82 CVFIIX0R
+CTD8DOZJ CHKLOBMS DUV3MBAQ DUVTWGB8 DUVJITVO B1PUVJC3 CJFHMCHM
+C1FW42GX C7C0MVNK CRCR4OMY CVASP0NN CTCLKGCZ CRFHOA0Z CPDOSK9U
+CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIV7UO CFQJ7B8V
+CTESFGLA B9PBQC90 B9THOJHU C7CZ29HV C07VCP1F C85DPGOM F5Q4EBV6
+DU7H52Z9 DUR8SERK CVBCOZAU C1BQLVV6 DUX1L3LZ DUUF369G B9OHVZC4
+CJJC49ML CRDTQQB3 E0G01FWZ B1XCW31T CDRJJZC0 C06Q1L1F C66B1SCZ
+CHLGRQ82 CVFIIX0R CTD8DOZJ CHKLOBMZ DUV3MBAQ DUVTWGB8 DUVJITVO
+B1PUVJC3 CJFHMCHM C1FW42GX C7C0MVNK CRCR4OMY CVASP08Z CTCLKGCZ
+CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9
+B9TIQOQ7 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3
+DUYBLRQ3 B944V8T9 B9TIQOJ3 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF
+B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQO5F CTCLKGCZ CRFHOA0Z
+CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQOYB
+CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3
+B944V8T9 B9TIQPJN CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS
+DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQPCJ CTCLKGCZ CRFHOA0Z CPDOSK9U
+CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQPXV CTCLKGCZ
+CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9
+B9TIQPQR CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3
+DUYBLRQ3 B944V8T9 B9TIQQB3 CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF
+B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIQP4Z CTCLKGCZ CRFHOA0Z
+CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3 B944V8T9 B9TIUWGJ
+CTCLKGCZ CRFHOA0Z CPDOSK9U CDJIPCJF B1T1T1MS DUW7GDK3 DUYBLRQ3
+B944H9RX DG0DYT9I C1CMVIQ9 B7Z9PQEE B13H8LPL E6I3TM7D B9LHANCK
+EQDA6WMX EWAYO9Z4 DLHV3VLM CDYQSJPA EYOE8IQU B50GGNAH B11IFQH0
+CFVJ5QEH B128AC2U EUOO3XYV CFIKHFQG E362YQ3M B7ZFTHIC ESCWLDRB
+EUOW3W7M EORLK0HG EQRESF40 B1OQVVSI EQCPGH37 EOSFG0OI E6ITQ8AC
+B7YLNW7S CBX3XVCA EUQMRIZR B7ZREORP E36Q7NB5 EYL7C5NM B7L51MUA
+B1N8TI3D E4LIHUJR EQQ5TQDX F8T7A9M6
+BT
+[DIGEST:2D51C1B336B5E0DDF7B13B8D9288307C]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZCMMM001     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAC/TEST THREE
+BT
+UNCLAS
+LINE 1 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 2 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 3 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 4 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 5 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 6 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 7 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 8 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 9 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 10 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 11 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 12 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 13 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 14 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 15 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 16 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 17 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 18 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 19 OF A LONG MESSAGE THAT IS SENT WHOLE
+LINE 20 OF A LONG MESSAGE THAT IS SENT WHOLE
+BT
+[DIGEST:CBB7D75A648682DDFEE7DC0C0DF5E7E3]
+[SIG:AAM497:5C25D6A1DD7F2E16A771E236BDFE3079E06AB2FE33E8E422EF11333C04C7CACB9A0AEED1419A83BBCB1C17D492928134B51F29BEA241691BB321AA5869957405]
+
+
+
+
+
+
+
+NNNN
+### codress group reply [1513 bytes]
+{"ok":true,"id":"AAM497-2","procedure":"ACP127_CODRESS","message":"VZCZCMMM002     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0002 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026 QXR01\r\r\nGR 31\r\r\nBT\r\r\nCFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA\r\r\nC1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW\r\r\nC64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5TCJLXJ CJGL1FID CTF6S31H\r\r\nC7OOBE7E CDJH3915 EQD45YGI CFHGP3LI B9Z6O4FP EOQ9STDL EUOOVS0Y\r\r\nEODOGWI6 EWA7OU87 EBIYQQVM\r\r\nBT\r\r\n[DIGEST:4C0F6185B7FC67F4DD69C6FEA305F0E4]\r\r\n\n\n\n\n\n\n\nNNNN","codress_key":"QXR01","clear":"VZCZCMMM002     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0002 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM MARS STATION AAM497\r\r\nTO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nINFO UHAAAC/TEST THREE\r\r\nBT\r\r\nUNCLAS\r\r\nTO THE GROUP\r\r\nBT\r\r\n[DIGEST:0D07AFA65EE87EB10E5F2309A1AF1A5D]\r\r\n\n\n\n\n\n\n\nNNNN","signed":false,"ids":["AAM497-2","AAM497-3","AAM497-4"],"to_targets":["AAR9AA","AAR8BB","AAR7CC"],"issues":[{"field":"to_station","level":"tip","text":"From the station book: TESTGROUP goes to 3 stations, one copy each: AAR9AA, AAR8BB, AAR7CC.","fix":"Nothing to do.","example":""},{"field":"to_station","level":"warning","text":"TESTGROUP lists AAR9AA, AAR8BB, AAR7CC, which the station book doesn't have: the copy goes to that name as written.","fix":"Check the spelling, or add it to the station book with its call.","example":""}],"store_mode":"real"}
+### codress group queued 1 [885 bytes]
+id=AAM497-2 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 31
+BT
+CFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA
+C1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW
+C64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5TCJLXJ CJGL1FID CTF6S31H
+C7OOBE7E CDJH3915 EQD45YGI CFHGP3LI B9Z6O4FP EOQ9STDL EUOOVS0Y
+EODOGWI6 EWA7OU87 EBIYQQVM
+BT
+[DIGEST:4C0F6185B7FC67F4DD69C6FEA305F0E4]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAC/TEST THREE
+BT
+UNCLAS
+TO THE GROUP
+BT
+[DIGEST:0D07AFA65EE87EB10E5F2309A1AF1A5D]
+
+
+
+
+
+
+
+NNNN
+### codress group queued 2 [885 bytes]
+id=AAM497-3 src=AAM497 dst=AAR8BB prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 31
+BT
+CFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA
+C1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW
+C64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5TCJLXJ CJGL1FID CTF6S31H
+C7OOBE7E CDJH3915 EQD45YGI CFHGP3LI B9Z6O4FP EOQ9STDL EUOOVS0Y
+EODOGWI6 EWA7OU87 EBIYQQVM
+BT
+[DIGEST:4C0F6185B7FC67F4DD69C6FEA305F0E4]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAC/TEST THREE
+BT
+UNCLAS
+TO THE GROUP
+BT
+[DIGEST:0D07AFA65EE87EB10E5F2309A1AF1A5D]
+
+
+
+
+
+
+
+NNNN
+### codress group queued 3 [885 bytes]
+id=AAM497-4 src=AAM497 dst=AAR7CC prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 31
+BT
+CFKRP3SI C3AS0CZR B1T0UYL9 DUR7H1UV E4KZESAO DUXRMH7M B1N8KWJA
+C1CLU2DD B94452Z2 B1N6WM2F B9PBURIF C86T029D CFLBPB47 B1N6R6OW
+C64YS3N3 C66CSDRQ F5OC0ZBA CU97YF1W F5TCJLXJ CJGL1FID CTF6S31H
+C7OOBE7E CDJH3915 EQD45YGI CFHGP3LI B9Z6O4FP EOQ9STDL EUOOVS0Y
+EODOGWI6 EWA7OU87 EBIYQQVM
+BT
+[DIGEST:4C0F6185B7FC67F4DD69C6FEA305F0E4]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZCMMM002     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+UHAAAB/TEST TWO
+INFO UHAAAC/TEST THREE
+BT
+UNCLAS
+TO THE GROUP
+BT
+[DIGEST:0D07AFA65EE87EB10E5F2309A1AF1A5D]
+
+
+
+
+
+
+
+NNNN
+### send_acp127 repeated routing and spaces reply [470 bytes]
+{"ok":true,"id":"AAM497-5","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0003 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM AAR4XX\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST PLAIN NAME\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 repeated routing and spaces queued 1 [425 bytes]
+id=AAM497-5 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0003 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM AAR4XX
+TO UHAAAA/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp127 Z reply [470 bytes]
+{"ok":true,"id":"AAM497-6","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nZZ UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0004 3261200\r\r\nZNR UUUUU\r\r\nZ 221200Z NOV 2026\r\r\nFM AAR4XX\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST PLAIN NAME\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 Z queued 1 [425 bytes]
+id=AAM497-6 src=AAM497 dst=AAR9AA prec=Z state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC     UU
+ZZ UHAAAA UHAAAA UHAAAB
+DE AAM497 #0004 3261200
+ZNR UUUUU
+Z 221200Z NOV 2026
+FM AAR4XX
+TO UHAAAA/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp127 O reply [470 bytes]
+{"ok":true,"id":"AAM497-7","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nOO UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0005 3261200\r\r\nZNR UUUUU\r\r\nO 221200Z NOV 2026\r\r\nFM AAR4XX\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST PLAIN NAME\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 O queued 1 [425 bytes]
+id=AAM497-7 src=AAM497 dst=AAR9AA prec=O state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC     UU
+OO UHAAAA UHAAAA UHAAAB
+DE AAM497 #0005 3261200
+ZNR UUUUU
+O 221200Z NOV 2026
+FM AAR4XX
+TO UHAAAA/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp127 P reply [470 bytes]
+{"ok":true,"id":"AAM497-8","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nPP UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0006 3261200\r\r\nZNR UUUUU\r\r\nP 221200Z NOV 2026\r\r\nFM AAR4XX\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST PLAIN NAME\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 P queued 1 [425 bytes]
+id=AAM497-8 src=AAM497 dst=AAR9AA prec=P state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC     UU
+PP UHAAAA UHAAAA UHAAAB
+DE AAM497 #0006 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM AAR4XX
+TO UHAAAA/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp127 R reply [470 bytes]
+{"ok":true,"id":"AAM497-9","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nRR UHAAAA UHAAAA UHAAAB\r\r\nDE AAM497 #0007 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM AAR4XX\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST PLAIN NAME\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 R queued 1 [425 bytes]
+id=AAM497-9 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR UHAAAA UHAAAA UHAAAB
+DE AAM497 #0007 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM AAR4XX
+TO UHAAAA/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp126 repeated calls reply [548 bytes]
+{"ok":true,"id":"AAM497-10","source":"ACP 126(C) paras. 106 and 107, with details from MARS traffic samples 43, 44 and 45 that differ from it","procedure":"ACP126_PLAINDRESS","message":"VZCZC\r\r\nAAR9AA AAR8BB AAR9AA AAR7CC DE AAM497 NR 001\r\r\nR 221200Z NOV 2026\r\r\nFM TEST ORIGIN\r\r\nTO UHAAAA/TEST ONE\r\r\nTEST TWO\r\r\nBT\r\r\nUNCLAS\r\r\nFIRST LINE\r\r\nINDENTED\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO\r\r\nTHAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp126 repeated calls queued 1 [400 bytes]
+id=AAM497-10 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+AAR9AA AAR8BB AAR9AA AAR7CC DE AAM497 NR 001
+R 221200Z NOV 2026
+FM TEST ORIGIN
+TO UHAAAA/TEST ONE
+TEST TWO
+BT
+UNCLAS
+FIRST LINE
+INDENTED
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+
+
+
+
+
+
+
+NNNN
+### compose_send chat AAR6PL reply [205 bytes]
+{"ok":true,"id":"AAM497-11","procedure":"ACP201_CHAT","message":"AAR9AA AAR8BB DE AAM497 // TEST CHAT // 1200Z K","signed":false,"ids":["AAM497-11"],"to_targets":["AAR6PL"],"issues":[],"store_mode":"real"}
+### compose_send chat AAR6PL queued 1 [153 bytes]
+id=AAM497-11 src=AAM497 dst=AAR6PL prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA AAR8BB DE AAM497 // TEST CHAT // 1200Z K
+### compose_send chat AAR9AA reply [205 bytes]
+{"ok":true,"id":"AAM497-12","procedure":"ACP201_CHAT","message":"AAR9AA AAR8BB DE AAM497 // TEST CHAT // 1200Z K","signed":false,"ids":["AAM497-12"],"to_targets":["AAR9AA"],"issues":[],"store_mode":"real"}
+### compose_send chat AAR9AA queued 1 [153 bytes]
+id=AAM497-12 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA AAR8BB DE AAM497 // TEST CHAT // 1200Z K
+### sched_put reply [371 bytes]
+{"ok":true,"schedules":[{"name":"TEST DRILL","days":"SUN,MON,TUE,WED,THU,FRI,SAT","time":"1200","minutes":60,"roster":["AAR9AA","AAR8BB","AAR7CC"],"exercise":true,"ncs":"","note":"","auto_open":false,"channel":"","plan":"","service":null,"world":null,"index":null,"mode":"","state":"due","start":1795348800,"end":1795352400,"net":""}],"rx_file":"off","store_mode":"real"}
+### sched_open reply [325 bytes]
+{"ok":true,"id":"NET-1","net":[{"id":"NET-1","name":"TEST DRILL","ncs":"AAM497","exercise":true,"open":true,"opened_at":1795348800,"closed_at":0,"checked_in":0,"channel":"","sitting_end":1795352400,"service":null,"world":null,"roster":["AAR9AA","AAR8BB","AAR7CC"],"missing":["AAR9AA","AAR8BB","AAR7CC"]}],"store_mode":"real"}
+### net_checkin reply [31 bytes]
+{"ok":true,"store_mode":"real"}
+### net_callup exercise missing reply [397 bytes]
+{"ok":true,"id":"AAM497-13","net":"NET-1","to_station":"ALL","called":["AAR9AA","AAR7CC"],"message":"VZCZCMMM003\r\r\nAAR9AA AAR7CC DE AAM497 NR 002\r\r\nBT\r\r\nEXERCISE EXERCISE EXERCISE\r\r\nNET TEST DRILL IS OPEN. NET CONTROL IS AAM497.\r\r\nNOT YET CHECKED IN: AAR9AA AAR7CC\r\r\nCHECK IN WITH NET CONTROL.\r\r\nEXERCISE EXERCISE EXERCISE\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### net_callup exercise missing queued 1 [343 bytes]
+id=AAM497-13 src=AAM497 dst=ALL prec=O state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM003
+AAR9AA AAR7CC DE AAM497 NR 002
+BT
+EXERCISE EXERCISE EXERCISE
+NET TEST DRILL IS OPEN. NET CONTROL IS AAM497.
+NOT YET CHECKED IN: AAR9AA AAR7CC
+CHECK IN WITH NET CONTROL.
+EXERCISE EXERCISE EXERCISE
+BT
+
+
+
+
+
+
+
+NNNN
+### net_callup exercise all reply [397 bytes]
+{"ok":true,"id":"AAM497-14","net":"NET-1","to_station":"ALL","called":["AAR9AA","AAR8BB","AAR7CC"],"message":"VZCZCMMM004\r\r\nAAR9AA AAR8BB AAR7CC DE AAM497 NR 003\r\r\nBT\r\r\nEXERCISE EXERCISE EXERCISE\r\r\nNET TEST DRILL IS OPEN. NET CONTROL IS AAM497.\r\r\nCHECK IN WITH NET CONTROL.\r\r\nLINE ONE LINE TWO\r\r\nEXERCISE EXERCISE EXERCISE\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### net_callup exercise all queued 1 [334 bytes]
+id=AAM497-14 src=AAM497 dst=ALL prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM004
+AAR9AA AAR8BB AAR7CC DE AAM497 NR 003
+BT
+EXERCISE EXERCISE EXERCISE
+NET TEST DRILL IS OPEN. NET CONTROL IS AAM497.
+CHECK IN WITH NET CONTROL.
+LINE ONE LINE TWO
+EXERCISE EXERCISE EXERCISE
+BT
+
+
+
+
+
+
+
+NNNN
+### net_close reply [473 bytes]
+{"ok":true,"net":[{"id":"NET-1","name":"TEST DRILL","ncs":"AAM497","exercise":true,"open":false,"opened_at":1795348800,"closed_at":1795348800,"checked_in":1,"channel":"","sitting_end":1795352400,"service":null,"world":null,"roster":["AAR9AA","AAR8BB","AAR7CC"],"missing":["AAR9AA","AAR7CC"],"note":"from schedule TEST DRILL","checkins":[{"station":"AAR8BB","at":1795348800,"out_at":1795348800,"via":"manual","traffic":0,"remark":"","in_roster":true}]}],"store_mode":"real"}
+### net_open long reply [460 bytes]
+{"ok":true,"id":"NET-2","net":[{"id":"NET-2","name":"TEST LONG","ncs":"AAM497","exercise":false,"open":true,"opened_at":1795348800,"closed_at":0,"checked_in":0,"channel":"","sitting_end":0,"service":null,"world":null,"roster":["AAR1AA","AAR2AA","AAR3AA","AAR4AA","AAR5AA","AAR6AA","AAR7AA","AAR8AA","AAR9AA","AAR1BB","AAR2BB"],"missing":["AAR1AA","AAR2AA","AAR3AA","AAR4AA","AAR5AA","AAR6AA","AAR7AA","AAR8AA","AAR9AA","AAR1BB","AAR2BB"]}],"store_mode":"real"}
+### net_callup long roster reply [471 bytes]
+{"ok":true,"id":"AAM497-15","net":"NET-2","to_station":"ALL","called":["AAR1AA","AAR2AA","AAR3AA","AAR4AA","AAR5AA","AAR6AA","AAR7AA","AAR8AA","AAR9AA","AAR1BB","AAR2BB"],"message":"VZCZCMMM005\r\r\nNET DE AAM497 NR 004\r\r\nBT\r\r\nNET TEST LONG IS OPEN. NET CONTROL IS AAM497.\r\r\nNOT YET CHECKED IN: AAR1AA AAR2AA AAR3AA AAR4AA AAR5AA AAR6AA AAR7AA\r\r\nAAR8AA AAR9AA AAR1BB AAR2BB\r\r\nCHECK IN WITH NET CONTROL.\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### net_callup long roster queued 1 [339 bytes]
+id=AAM497-15 src=AAM497 dst=ALL prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCMMM005
+NET DE AAM497 NR 004
+BT
+NET TEST LONG IS OPEN. NET CONTROL IS AAM497.
+NOT YET CHECKED IN: AAR1AA AAR2AA AAR3AA AAR4AA AAR5AA AAR6AA AAR7AA
+AAR8AA AAR9AA AAR1BB AAR2BB
+CHECK IN WITH NET CONTROL.
+BT
+
+
+
+
+
+
+
+NNNN
+### net_callup long roster unclas reply [483 bytes]
+{"ok":true,"id":"AAM497-16","net":"NET-2","to_station":"ALL","called":["AAR1AA","AAR2AA","AAR3AA","AAR4AA","AAR5AA","AAR6AA","AAR7AA","AAR8AA","AAR9AA","AAR1BB","AAR2BB"],"message":"VZCZCXYZ001\r\r\nNET DE AAM497 NR 005\r\r\nBT\r\r\nUNCLAS\r\r\nNET TEST LONG IS OPEN. NET CONTROL IS AAM497.\r\r\nNOT YET CHECKED IN: AAR1AA AAR2AA AAR3AA AAR4AA AAR5AA AAR6AA AAR7AA\r\r\nAAR8AA AAR9AA AAR1BB AAR2BB\r\r\nCHECK IN WITH NET CONTROL.\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### net_callup long roster unclas queued 1 [348 bytes]
+id=AAM497-16 src=AAM497 dst=ALL prec=Z state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZCXYZ001
+NET DE AAM497 NR 005
+BT
+UNCLAS
+NET TEST LONG IS OPEN. NET CONTROL IS AAM497.
+NOT YET CHECKED IN: AAR1AA AAR2AA AAR3AA AAR4AA AAR5AA AAR6AA AAR7AA
+AAR8AA AAR9AA AAR1BB AAR2BB
+CHECK IN WITH NET CONTROL.
+BT
+
+
+
+
+
+
+
+NNNN
+### IN-ZZ parse_traffic [460 bytes]
+{"ok":true,"id":"IN-ZZ","form":"acp127-folded","procedure":"16L_P2P_ABBR","channel":"","channel_serial":0,"prec":"Z","precedence":"FLASH","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"0071","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"RECEIPT THIS","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-ZZ parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-ZZ get [1375 bytes]
+{"ok":true,"messages":[{"id":"IN-ZZ","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nZZ AAM497 DE AAR9AA #0071 3261200\r\nBT\r\nUNCLAS\r\nRECEIPT THIS\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":17,"id":"IN-ZZ","direction":"in","dtg":"3261200","prec":"Z","from":"AAR9AA","to":"AAM497","serial":"0071","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":23,"ts":1795348800,"text":"received"}],"props":{"precedence":"FLASH","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-ZZ reply_draft [329 bytes]
+{"ok":true,"id":"IN-ZZ","template":"GENADMIN","procedure":"16L_P2P_ABBR","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"Z","values":{"prec":"Z","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-ZZ","from":"AAR9AA","subject":"","serial":"0071"},"store_mode":"real"}
+### qsl IN-ZZ reply [132 bytes]
+{"ok":true,"id":"IN-ZZ","marked":true,"sent":true,"out_id":"AAM497-17","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### qsl IN-ZZ queued 1 [173 bytes]
+id=AAM497-17 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA-CM DE AAM497-CM//QSL _Z_AAR9AA #0071 3261200/AAM497  //1200K
+### IN-OO parse_traffic [464 bytes]
+{"ok":true,"id":"IN-OO","form":"acp127-folded","procedure":"16L_P2P_ABBR","channel":"","channel_serial":0,"prec":"O","precedence":"IMMEDIATE","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"0071","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"RECEIPT THIS","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-OO parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-OO get [1379 bytes]
+{"ok":true,"messages":[{"id":"IN-OO","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nOO AAM497 DE AAR9AA #0071 3261200\r\nBT\r\nUNCLAS\r\nRECEIPT THIS\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":19,"id":"IN-OO","direction":"in","dtg":"3261200","prec":"O","from":"AAR9AA","to":"AAM497","serial":"0071","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":26,"ts":1795348800,"text":"received"}],"props":{"precedence":"IMMEDIATE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-OO reply_draft [329 bytes]
+{"ok":true,"id":"IN-OO","template":"GENADMIN","procedure":"16L_P2P_ABBR","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"O","values":{"prec":"O","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-OO","from":"AAR9AA","subject":"","serial":"0071"},"store_mode":"real"}
+### qsl IN-OO reply [132 bytes]
+{"ok":true,"id":"IN-OO","marked":true,"sent":true,"out_id":"AAM497-18","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### qsl IN-OO queued 1 [173 bytes]
+id=AAM497-18 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA-CM DE AAM497-CM//QSL _O_AAR9AA #0071 3261200/AAM497  //1200K
+### IN-PP parse_traffic [463 bytes]
+{"ok":true,"id":"IN-PP","form":"acp127-folded","procedure":"16L_P2P_ABBR","channel":"","channel_serial":0,"prec":"P","precedence":"PRIORITY","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"0071","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"RECEIPT THIS","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-PP parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-PP get [1378 bytes]
+{"ok":true,"messages":[{"id":"IN-PP","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nPP AAM497 DE AAR9AA #0071 3261200\r\nBT\r\nUNCLAS\r\nRECEIPT THIS\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":21,"id":"IN-PP","direction":"in","dtg":"3261200","prec":"P","from":"AAR9AA","to":"AAM497","serial":"0071","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":29,"ts":1795348800,"text":"received"}],"props":{"precedence":"PRIORITY","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-PP reply_draft [329 bytes]
+{"ok":true,"id":"IN-PP","template":"GENADMIN","procedure":"16L_P2P_ABBR","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"P","values":{"prec":"P","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-PP","from":"AAR9AA","subject":"","serial":"0071"},"store_mode":"real"}
+### qsl IN-PP reply [132 bytes]
+{"ok":true,"id":"IN-PP","marked":true,"sent":true,"out_id":"AAM497-19","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### qsl IN-PP queued 1 [173 bytes]
+id=AAM497-19 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA-CM DE AAM497-CM//QSL _P_AAR9AA #0071 3261200/AAM497  //1200K
+### IN-RR parse_traffic [462 bytes]
+{"ok":true,"id":"IN-RR","form":"acp127-folded","procedure":"16L_P2P_ABBR","channel":"","channel_serial":0,"prec":"R","precedence":"ROUTINE","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"0071","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"RECEIPT THIS","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-RR parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-RR get [1377 bytes]
+{"ok":true,"messages":[{"id":"IN-RR","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nRR AAM497 DE AAR9AA #0071 3261200\r\nBT\r\nUNCLAS\r\nRECEIPT THIS\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":23,"id":"IN-RR","direction":"in","dtg":"3261200","prec":"R","from":"AAR9AA","to":"AAM497","serial":"0071","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":32,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-RR reply_draft [329 bytes]
+{"ok":true,"id":"IN-RR","template":"GENADMIN","procedure":"16L_P2P_ABBR","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"R","values":{"prec":"R","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-RR","from":"AAR9AA","subject":"","serial":"0071"},"store_mode":"real"}
+### qsl IN-RR reply [132 bytes]
+{"ok":true,"id":"IN-RR","marked":true,"sent":true,"out_id":"AAM497-20","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### qsl IN-RR queued 1 [173 bytes]
+id=AAM497-20 src=AAM497 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR9AA-CM DE AAM497-CM//QSL _R_AAR9AA #0071 3261200/AAM497  //1200K
+### IN-PL parse_traffic [467 bytes]
+{"ok":true,"id":"IN-PL","form":"acp127-folded","procedure":"16L_P2P_ABBR","channel":"","channel_serial":0,"prec":"R","precedence":"ROUTINE","routing":"AAM497","originator":"AAR6PL","relay":"","serial":"0072","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"FROM A PLAIN LINK","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-PL parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-PL get [1382 bytes]
+{"ok":true,"messages":[{"id":"IN-PL","direction":"in","from":"AAR6PL","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nRR AAM497 DE AAR6PL #0072 3261200\r\nBT\r\nUNCLAS\r\nFROM A PLAIN LINK\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":25,"id":"IN-PL","direction":"in","dtg":"3261200","prec":"R","from":"AAR6PL","to":"AAM497","serial":"0072","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":35,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR6PL","destination":"AAM497","ale":"AAR6PL","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-PL reply_draft [329 bytes]
+{"ok":true,"id":"IN-PL","template":"GENADMIN","procedure":"16L_P2P_ABBR","service":"mars","to":"AAR6PL","to_station":"AAR6PL","subject":"","prec":"R","values":{"prec":"R","service":"mars","subj":"","to":"AAR6PL","to_station":"AAR6PL"},"in_reply_to":{"id":"IN-PL","from":"AAR6PL","subject":"","serial":"0072"},"store_mode":"real"}
+### qsl plain link reply [132 bytes]
+{"ok":true,"id":"IN-PL","marked":true,"sent":true,"out_id":"AAM497-21","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### qsl plain link queued 1 [173 bytes]
+id=AAM497-21 src=AAM497 dst=AAR6PL prec=R state=queued service=mars link= mode= transport= resend_of=
+---
+AAR6PL-CM DE AAM497-CM//QSL _R_AAR6PL #0072 3261200/AAM497  //1200K
+### IN-126 parse_traffic [436 bytes]
+{"ok":true,"id":"IN-126","form":"acp126","procedure":"ACP126_SIMPLE","channel":"","channel_serial":0,"prec":"","precedence":"","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"012","time_filed":"","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"CALL UP","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-126 parse_acp127 [109 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: must start ZZ, OO, PP or RR","store_mode":"real"}
+### IN-126 get [1370 bytes]
+{"ok":true,"messages":[{"id":"IN-126","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nAAM497 DE AAR9AA NR 012\r\nBT\r\nUNCLAS\r\nCALL UP\r\nBT\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":27,"id":"IN-126","direction":"in","dtg":"221200Z NOV 26","prec":"R","from":"AAR9AA","to":"AAM497","serial":"012","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":38,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-126 reply_draft [331 bytes]
+{"ok":true,"id":"IN-126","template":"GENADMIN","procedure":"ACP126_SIMPLE","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"R","values":{"prec":"R","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-126","from":"AAR9AA","subject":"","serial":"012"},"store_mode":"real"}
+### qsl ACP 126 reply [104 bytes]
+{"ok":false,"error":"no receipt could be made: receipt: time filed must be DDDHHMM","store_mode":"real"}
+### IN-GOOD parse_traffic [697 bytes]
+{"ok":true,"id":"IN-GOOD","form":"acp127-folded","procedure":"16L_P2P_FULL","channel":"","channel_serial":0,"prec":"O","precedence":"IMMEDIATE","routing":"UHAAAA UHAAAB","originator":"AAR4XX","relay":"","serial":"0042","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"UHAAAC/TEST ORIGIN","to":"UHAAAA/TEST ONE\nUHAAAB/TEST TWO","info":"UHAAAA/TEST ONE\nUHAAAB/TEST TWO","class_line":"T O P S E C R E T","text":"QRU U,A\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO","warnings":"lines over 69 characters","digest":"pass","signature":"none","signer":"","store_mode":"real"}
+### IN-GOOD parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-GOOD get [1702 bytes]
+{"ok":true,"messages":[{"id":"IN-GOOD","direction":"in","from":"AAR4XX","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\r\nOO UHAAAA UHAAAB DE AAR4XX #0042 3261200\r\r\nFM UHAAAC/TEST ORIGIN\r\r\nTO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nINFO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nBT\r\r\nT O P S E C R E T\r\r\nQRU U,A\r\r\nTHIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n[DIGEST:EBE689B7A751751028A7FF79F47E82E4]\r\r\n\n\n\n\n\n\n\nNNNN","receipt_for":""}],"inbox":[{"record":28,"id":"IN-GOOD","direction":"in","dtg":"3261200","prec":"O","from":"AAR4XX","to":"TEST ONE","serial":"0042","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":39,"ts":1795348800,"text":"received"}],"props":{"precedence":"IMMEDIATE","compress":false,"encrypt":false,"key":"","source":"AAR4XX","destination":"AAM497","ale":"AAR4XX","data_rate":"","interleave":"","checksum":"pass","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-GOOD reply_draft [357 bytes]
+{"ok":true,"id":"IN-GOOD","template":"GENADMIN","procedure":"16L_P2P_FULL","service":"mars","to":"UHAAAC/TEST ORIGIN","to_station":"AAR4XX","subject":"","prec":"O","values":{"prec":"O","service":"mars","subj":"","to":"UHAAAC/TEST ORIGIN","to_station":"AAR4XX"},"in_reply_to":{"id":"IN-GOOD","from":"AAR4XX","subject":"","serial":"0042"},"store_mode":"real"}
+### IN-BAD parse_traffic [836 bytes]
+{"ok":true,"id":"IN-BAD","form":"acp127-folded","procedure":"16L_P2P_FULL","channel":"","channel_serial":0,"prec":"O","precedence":"IMMEDIATE","routing":"UHAAAA UHAAAB","originator":"AAR4XX","relay":"","serial":"0042","time_filed":"3261200","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"UHAAAC/TEST ORIGIN","to":"UHAAAA/TEST ONE\nUHAAAB/TEST TWO","info":"UHAAAA/TEST ONE\nUHAAAB/TEST TWO","class_line":"T O P S E C R E T","text":"QRU U,A\nTHIS IS A SONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO","warnings":"lines over 69 characters","digest":"fail","signature":"none","signer":"","possibly_garbled":true,"repeat_request":{"template":"SVC","to_station":"AAR4XX","refs":"#0042","svc_text":"REQUEST REPEAT, DIGEST FAILED"},"store_mode":"real"}
+### IN-BAD parse_acp127 [113 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 2: 'DE' is not a routing indicator","store_mode":"real"}
+### IN-BAD get [1700 bytes]
+{"ok":true,"messages":[{"id":"IN-BAD","direction":"in","from":"AAR4XX","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\r\nOO UHAAAA UHAAAB DE AAR4XX #0042 3261200\r\r\nFM UHAAAC/TEST ORIGIN\r\r\nTO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nINFO UHAAAA/TEST ONE\r\r\nUHAAAB/TEST TWO\r\r\nBT\r\r\nT O P S E C R E T\r\r\nQRU U,A\r\r\nTHIS IS A SONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO\r\r\nBT\r\r\n[DIGEST:EBE689B7A751751028A7FF79F47E82E4]\r\r\n\n\n\n\n\n\n\nNNNN","receipt_for":""}],"inbox":[{"record":29,"id":"IN-BAD","direction":"in","dtg":"3261200","prec":"O","from":"AAR4XX","to":"TEST ONE","serial":"0042","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":40,"ts":1795348800,"text":"received"}],"props":{"precedence":"IMMEDIATE","compress":false,"encrypt":false,"key":"","source":"AAR4XX","destination":"AAM497","ale":"AAR4XX","data_rate":"","interleave":"","checksum":"fail","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-BAD reply_draft [355 bytes]
+{"ok":true,"id":"IN-BAD","template":"GENADMIN","procedure":"16L_P2P_FULL","service":"mars","to":"UHAAAC/TEST ORIGIN","to_station":"AAR4XX","subject":"","prec":"O","values":{"prec":"O","service":"mars","subj":"","to":"UHAAAC/TEST ORIGIN","to_station":"AAR4XX"},"in_reply_to":{"id":"IN-BAD","from":"AAR4XX","subject":"","serial":"0042"},"store_mode":"real"}
+### IN-NOSERIAL parse_traffic [607 bytes]
+{"ok":true,"id":"IN-NOSERIAL","form":"acp127","procedure":"ACP127_PLAINDRESS","channel":"","channel_serial":0,"prec":"R","precedence":"ROUTINE","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"3261200","time_filed":"","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"NO SERIAL HERE","warnings":"","digest":"fail","signature":"none","signer":"","possibly_garbled":true,"repeat_request":{"template":"SVC","to_station":"AAR9AA","refs":"#3261200","svc_text":"REQUEST REPEAT, DIGEST FAILED"},"store_mode":"real"}
+### IN-NOSERIAL parse_acp127 [117 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 3: must be DE, RI, serial, filing time","store_mode":"real"}
+### IN-NOSERIAL get [1415 bytes]
+{"ok":true,"messages":[{"id":"IN-NOSERIAL","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nRR AAM497\r\nDE AAR9AA 3261200\r\nBT\r\nUNCLAS\r\nNO SERIAL HERE\r\nBT\r\n[DIGEST:0000]\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":30,"id":"IN-NOSERIAL","direction":"in","dtg":"221200Z NOV 26","prec":"R","from":"AAR9AA","to":"AAM497","serial":"3261200","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":41,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"fail","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-NOSERIAL reply_draft [368 bytes]
+{"ok":true,"id":"IN-NOSERIAL","template":"GENADMIN","procedure":"ACP127_PLAINDRESS","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"R","values":{"prec":"R","routing":"AAR9AA","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-NOSERIAL","from":"AAR9AA","subject":"","serial":"3261200"},"store_mode":"real"}
+### IN-LOWER parse_traffic [604 bytes]
+{"ok":true,"id":"IN-LOWER","form":"acp127","procedure":"ACP127_PLAINDRESS","channel":"","channel_serial":0,"prec":"R","precedence":"ROUTINE","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"3261200","time_filed":"","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"NO SERIAL HERE","warnings":"","digest":"fail","signature":"none","signer":"","possibly_garbled":true,"repeat_request":{"template":"SVC","to_station":"AAR9AA","refs":"#3261200","svc_text":"REQUEST REPEAT, DIGEST FAILED"},"store_mode":"real"}
+### IN-LOWER parse_acp127 [117 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 3: must be DE, RI, serial, filing time","store_mode":"real"}
+### IN-LOWER get [1437 bytes]
+{"ok":true,"messages":[{"id":"IN-LOWER","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nRR AAM497\r\nDE AAR9AA 3261200\r\nBT\r\nUNCLAS\r\nNO SERIAL HERE\r\nBT\r\n[DIGEST:d41d8cd98f00b204e9800998ecf8427e]\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":31,"id":"IN-LOWER","direction":"in","dtg":"221200Z NOV 26","prec":"R","from":"AAR9AA","to":"AAM497","serial":"3261200","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":42,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"fail","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-LOWER reply_draft [362 bytes]
+{"ok":true,"id":"IN-LOWER","template":"GENADMIN","procedure":"ACP127_PLAINDRESS","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"R","values":{"prec":"R","routing":"AAR9AA","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-LOWER","from":"AAR9AA","subject":"","serial":"3261200"},"store_mode":"real"}
+### IN-EMPTY parse_traffic [461 bytes]
+{"ok":true,"id":"IN-EMPTY","form":"acp127","procedure":"ACP127_PLAINDRESS","channel":"","channel_serial":0,"prec":"R","precedence":"ROUTINE","routing":"AAM497","originator":"AAR9AA","relay":"","serial":"3261200","time_filed":"","security":"","zek":"","key_indicator":"","group_count":-1,"enciphered":false,"from":"","to":"","info":"","class_line":"UNCLAS","text":"NO SERIAL HERE","warnings":"","digest":"none","signature":"none","signer":"","store_mode":"real"}
+### IN-EMPTY parse_acp127 [117 bytes]
+{"ok":false,"error":"not an ACP 127 message: format line 3: must be DE, RI, serial, filing time","store_mode":"real"}
+### IN-EMPTY get [1405 bytes]
+{"ok":true,"messages":[{"id":"IN-EMPTY","direction":"in","from":"AAR9AA","to":"AAM497","prec":"R","precedence":"ROUTINE","state":"received","attempts":0,"sends":0,"service":"mars","world":"mars","created_at":1795348800,"updated_at":1795348800,"body":"VZCZC\r\nRR AAM497\r\nDE AAR9AA 3261200\r\nBT\r\nUNCLAS\r\nNO SERIAL HERE\r\nBT\r\n[DIGEST:]\r\nNNNN\r\n","receipt_for":""}],"inbox":[{"record":32,"id":"IN-EMPTY","direction":"in","dtg":"221200Z NOV 26","prec":"R","from":"AAR9AA","to":"AAM497","serial":"3261200","type":"","state":"NEW","core_state":"received","service":"mars","world":"mars","unverified":false,"mine":true,"read":false,"processed":false,"discarded":false,"delivered":false,"delivery_state":"unconfirmed","format_error":false,"enciphered":false,"tag":"","corrected":false,"created_at":1795348800,"qsl":[],"frame_ack":"none","frame_ack_reason":"","receipt_id":"","takes_receipt":true,"receipt_for":"","receipted":false,"receipt":null}],"events":[{"seq":43,"ts":1795348800,"text":"received"}],"props":{"precedence":"ROUTINE","compress":false,"encrypt":false,"key":"","source":"AAR9AA","destination":"AAM497","ale":"AAR9AA","data_rate":"","interleave":"","checksum":"none","props_note":"the station controller does not report data rate or interleave for this row"},"reception":null,"decoded":"","decoded_note":"Sent in the clear: nothing to decode.","corrected_text":"","store_mode":"real"}
+### IN-EMPTY reply_draft [362 bytes]
+{"ok":true,"id":"IN-EMPTY","template":"GENADMIN","procedure":"ACP127_PLAINDRESS","service":"mars","to":"AAR9AA","to_station":"AAR9AA","subject":"","prec":"R","values":{"prec":"R","routing":"AAR9AA","service":"mars","subj":"","to":"AAR9AA","to_station":"AAR9AA"},"in_reply_to":{"id":"IN-EMPTY","from":"AAR9AA","subject":"","serial":"3261200"},"store_mode":"real"}
+### repeat request IN-BAD 16L_P2P_FULL reply [559 bytes]
+{"ok":true,"id":"AAM497-22","procedure":"16L_P2P_FULL","message":"VZCZC\r\r\nPP AAR9AA DE AAM497 #0008 3261200\r\r\nFM MARS STATION AAM497\r\r\nTO UHAAAA/TEST ONE\r\r\nBT\r\r\nUNCLAS SVC\r\r\nREF YOUR #0042\r\r\nREQUEST REPEAT, DIGEST FAILED\r\r\nBT\r\r\n[DIGEST:F93DF2AF8993D04D47B22AA030E01BBD]\r\r\n[SIG:AAM497:B8BF29528ECB092B16A0F0C3A1F9D6766D924A77606F89D88A919943C768E690D9DA367514EF3C058AA914248EBEE416530B1C8A2C19EBF585154628B005E70A]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["AAM497-22"],"to_targets":["AAR4XX"],"issues":[],"store_mode":"real"}
+### repeat request IN-BAD 16L_P2P_FULL queued 1 [467 bytes]
+id=AAM497-22 src=AAM497 dst=AAR4XX prec=P state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+PP AAR9AA DE AAM497 #0008 3261200
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+BT
+UNCLAS SVC
+REF YOUR #0042
+REQUEST REPEAT, DIGEST FAILED
+BT
+[DIGEST:F93DF2AF8993D04D47B22AA030E01BBD]
+[SIG:AAM497:B8BF29528ECB092B16A0F0C3A1F9D6766D924A77606F89D88A919943C768E690D9DA367514EF3C058AA914248EBEE416530B1C8A2C19EBF585154628B005E70A]
+
+
+
+
+
+
+
+NNNN
+### repeat request IN-BAD 16L_P2P_ABBR reply [660 bytes]
+{"ok":true,"id":"AAM497-23","procedure":"16L_P2P_ABBR","message":"VZCZC\r\r\nPP AAR9AA DE AAM497 #0009 3261200\r\r\nBT\r\r\nUNCLAS SVC\r\r\nREF YOUR #0042\r\r\nREQUEST REPEAT, DIGEST FAILED\r\r\nBT\r\r\n[DIGEST:F93DF2AF8993D04D47B22AA030E01BBD]\r\r\n[SIG:AAM497:A93B05095B2F9F301547DD8223474647E74F740BADDC14BDBD5B7766005FAEC0E9C19711EC53F970BAF157719C084046F230B4C95E563171393C9D3F573F140A]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["AAM497-23"],"to_targets":["AAR4XX"],"issues":[{"field":"to","level":"warning","text":"\"to\" isn't a field of this form and was left out.","fix":"Check the field name against the form.","example":""}],"store_mode":"real"}
+### repeat request IN-BAD 16L_P2P_ABBR queued 1 [421 bytes]
+id=AAM497-23 src=AAM497 dst=AAR4XX prec=P state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+PP AAR9AA DE AAM497 #0009 3261200
+BT
+UNCLAS SVC
+REF YOUR #0042
+REQUEST REPEAT, DIGEST FAILED
+BT
+[DIGEST:F93DF2AF8993D04D47B22AA030E01BBD]
+[SIG:AAM497:A93B05095B2F9F301547DD8223474647E74F740BADDC14BDBD5B7766005FAEC0E9C19711EC53F970BAF157719C084046F230B4C95E563171393C9D3F573F140A]
+
+
+
+
+
+
+
+NNNN
+### repeat request IN-NOSERIAL 16L_P2P_FULL reply [562 bytes]
+{"ok":true,"id":"AAM497-24","procedure":"16L_P2P_FULL","message":"VZCZC\r\r\nPP AAR9AA DE AAM497 #0010 3261200\r\r\nFM MARS STATION AAM497\r\r\nTO UHAAAA/TEST ONE\r\r\nBT\r\r\nUNCLAS SVC\r\r\nREF YOUR #3261200\r\r\nREQUEST REPEAT, DIGEST FAILED\r\r\nBT\r\r\n[DIGEST:99566B55212368B65F6F01EA07E6AF09]\r\r\n[SIG:AAM497:7D60FF90241EC7AA549FA22582838D1DE20B68F97192392D31B97AF32A9C0BB1307B79836E6029A3A46F67AB82D3BADB1DE57852F74A3490F1D4D9E1A5689304]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["AAM497-24"],"to_targets":["AAR9AA"],"issues":[],"store_mode":"real"}
+### repeat request IN-NOSERIAL 16L_P2P_FULL queued 1 [470 bytes]
+id=AAM497-24 src=AAM497 dst=AAR9AA prec=P state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+PP AAR9AA DE AAM497 #0010 3261200
+FM MARS STATION AAM497
+TO UHAAAA/TEST ONE
+BT
+UNCLAS SVC
+REF YOUR #3261200
+REQUEST REPEAT, DIGEST FAILED
+BT
+[DIGEST:99566B55212368B65F6F01EA07E6AF09]
+[SIG:AAM497:7D60FF90241EC7AA549FA22582838D1DE20B68F97192392D31B97AF32A9C0BB1307B79836E6029A3A46F67AB82D3BADB1DE57852F74A3490F1D4D9E1A5689304]
+
+
+
+
+
+
+
+NNNN
+### repeat request IN-NOSERIAL 16L_P2P_ABBR reply [663 bytes]
+{"ok":true,"id":"AAM497-25","procedure":"16L_P2P_ABBR","message":"VZCZC\r\r\nPP AAR9AA DE AAM497 #0011 3261200\r\r\nBT\r\r\nUNCLAS SVC\r\r\nREF YOUR #3261200\r\r\nREQUEST REPEAT, DIGEST FAILED\r\r\nBT\r\r\n[DIGEST:99566B55212368B65F6F01EA07E6AF09]\r\r\n[SIG:AAM497:877B178EE3CDC2D0EB040E4F543FD68F37EED3792EF4962EEC837FD7DB5A24EDF66FD4EE81ADD5086A1A9A9CEB5D5B21BE54C992211A2A88A47A47689FFB2D06]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["AAM497-25"],"to_targets":["AAR9AA"],"issues":[{"field":"to","level":"warning","text":"\"to\" isn't a field of this form and was left out.","fix":"Check the field name against the form.","example":""}],"store_mode":"real"}
+### repeat request IN-NOSERIAL 16L_P2P_ABBR queued 1 [424 bytes]
+id=AAM497-25 src=AAM497 dst=AAR9AA prec=P state=queued service=mars link= mode= transport= resend_of=
+---
+VZCZC
+PP AAR9AA DE AAM497 #0011 3261200
+BT
+UNCLAS SVC
+REF YOUR #3261200
+REQUEST REPEAT, DIGEST FAILED
+BT
+[DIGEST:99566B55212368B65F6F01EA07E6AF09]
+[SIG:AAM497:877B178EE3CDC2D0EB040E4F543FD68F37EED3792EF4962EEC837FD7DB5A24EDF66FD4EE81ADD5086A1A9A9CEB5D5B21BE54C992211A2A88A47A47689FFB2D06]
+
+
+
+
+
+
+
+NNNN

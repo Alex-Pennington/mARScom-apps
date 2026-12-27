@@ -1,8 +1,10 @@
 // The bytes the program puts on the air, and what it reads from traffic,
-// compared with the files in tests/golden.
+// compared with the files in tests/golden and tests/golden-mars (the MARS
+// cases and read results, golden_mars.h).
 //
 //   test_golden                 compare (what ctest runs; writes no golden)
-//   test_golden --record DIR    write the golden files into DIR
+//   test_golden --record DIR    write the golden files into DIR, and those of
+//                               golden-mars into DIR/mars
 //
 // Recording is never done by the test run. Record only when a change to the
 // bytes is intended, and review the difference.
@@ -20,13 +22,16 @@
 #include "../src/compose.h"
 #include "../src/core.h"
 #include "../src/crypto.h"
+#include "../src/codress.h"
 #include "../src/filemsg.h"
 #include "../src/gale_key.h"
 #include "../src/json.h"
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
+#include "../src/msg_form.h"
 #include "../src/ops.h"
 #include "../src/parts.h"
+#include "../src/received.h"
 #include "../src/s5066_client.h"
 #include "../src/station.h"
 #include "../src/store.h"
@@ -49,6 +54,7 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#include <tuple>
 
 // ---- the fixed clock -------------------------------------------------------
 // Wall-clock time stands still; the monotonic clocks run as usual, so waits
@@ -79,7 +85,11 @@ namespace {
 
 // ---- the golden files ------------------------------------------------------
 
-std::map<std::string, std::string> g_files;
+std::map<std::string, std::string> g_files;  // "mars/x" is tests/golden-mars/x
+// Every message made or heard, for golden-mars/read.txt.
+std::vector<std::pair<std::string, std::string>> g_messages;
+
+void keep(const std::string& name, const std::string& bytes) { g_messages.emplace_back(name, bytes); }
 
 void add(const std::string& file, const std::string& name, const std::string& bytes) {
     g_files[file] += "### " + name + " [" + std::to_string(bytes.size()) + " bytes]\n" + bytes + "\n";
@@ -97,14 +107,17 @@ std::string entry_at(const std::string& s, size_t at) {
     return s.substr(p, s.find('\n', p) - p);
 }
 
-void compare() {
-    const fs::path dir = fs::path(PNA_SOURCE_DIR) / "tests" / "golden";
+void compare_dir(const std::string& sub, const std::string& prefix) {
+    const fs::path dir = fs::path(PNA_SOURCE_DIR) / "tests" / sub;
     std::set<std::string> have;
     if (fs::exists(dir))
         for (auto& e : fs::directory_iterator(dir)) have.insert(e.path().filename().string());
-    for (auto& [name, now] : g_files) {
+    for (auto& [key, now] : g_files) {
+        const size_t slash = key.find('/');
+        if ((slash == std::string::npos ? std::string() : key.substr(0, slash + 1)) != prefix) continue;
+        const std::string name = key.substr(prefix.size());
         if (!have.erase(name)) {
-            std::cout << "golden file missing: " << name << "\n";
+            std::cout << "golden file missing: " << sub << "/" << name << "\n";
             CHECK(false);
             continue;
         }
@@ -112,14 +125,19 @@ void compare() {
         if (was == now) continue;
         size_t i = 0;
         while (i < was.size() && i < now.size() && was[i] == now[i]) ++i;
-        std::cout << name << " differs at byte " << i << "\n  recorded: " << entry_at(was, i)
+        std::cout << sub << "/" << name << " differs at byte " << i << "\n  recorded: " << entry_at(was, i)
                   << "\n  now:      " << entry_at(now, i) << "\n";
         CHECK(false);
     }
     for (auto& name : have) {
-        std::cout << "golden file no test path makes: " << name << "\n";
+        std::cout << "golden file no test path makes: " << sub << "/" << name << "\n";
         CHECK(false);
     }
+}
+
+void compare() {
+    compare_dir("golden", "");
+    compare_dir("golden-mars", "mars/");
 }
 
 // ---- composing without a station ---------------------------------------------
@@ -210,6 +228,7 @@ void compose_matrix() {
                         if (has_wrap) d.values["wrap"] = wrap;
                         const auto r = compose::check(d, ctx, serials);
                         add("compose.txt", base + (fill ? " filled" : " defaults") + " wrap=" + wrap, describe(r));
+                        if (r.ready) keep("compose " + base + (fill ? " filled" : " defaults") + " wrap=" + wrap, r.message);
                         // A filled form must build, or the matrix proves nothing about it.
                         // A chat line refuses a template of several lines.
                         if (fill && std::string(wrap) == "N" && proc != "ACP201_CHAT" && !r.ready) {
@@ -258,6 +277,7 @@ void compose_markings() {
                 const auto r = compose::check(d, ctx);
                 CHECK(r.ready);
                 add("markings.txt", p.id + " " + mark.name + " " + prec, describe(r));
+                if (r.ready) keep("marking " + p.id + " " + mark.name + " " + prec, r.message);
             }
     }
 }
@@ -299,16 +319,21 @@ struct Station {
                   [](const Message& a, const Message& b) { return seq_of(a.id) < seq_of(b.id); });
         return out;
     }
+    void record(const std::string& name, const Message& m) {
+        add(file, name, row_text(core, m));
+        keep(file + " " + name, m.body);
+        if (auto c = core.clear(m.id)) keep(file + " " + name + " clear", c->first);
+    }
     void queued(const std::string& name) {
         int n = 0;
-        for (auto& m : fresh()) add(file, name + " queued " + std::to_string(++n), row_text(core, m));
+        for (auto& m : fresh()) record(name + " queued " + std::to_string(++n), m);
     }
     std::string run(const std::string& name, const std::map<std::string, std::string>& req, int want = 1) {
         const std::string reply = ApiServer::handle(core, json_line(req));
         add(file, name + " reply", reply);
         const auto out = fresh();
         int n = 0;
-        for (auto& m : out) add(file, name + " queued " + std::to_string(++n), row_text(core, m));
+        for (auto& m : out) record(name + " queued " + std::to_string(++n), m);
         if (want >= 0 && static_cast<int>(out.size()) != want) {
             std::cout << name << ": queued " << out.size() << ", expected " << want << ": " << reply << "\n";
             CHECK(false);
@@ -565,6 +590,9 @@ void bbs_paths(const fs::path& dir) {
     command("QRU U,A");
     command("NOSUCHCOMMAND");
     CHECK(s.seen.size() >= 4);
+    // The engines are filed by the core's address: release it, or a later core
+    // at that address takes this one.
+    bbs::stop(core);
 }
 
 // Traffic held for this station: the automatic QSL it gets, and forwarding
@@ -590,6 +618,7 @@ void forward_paths(const fs::path& dir) {
     hear("framed traffic to route", "IN-9", "AAR7ZZ", traffic("AAR8BB", "AAR7ZZ", 53, "AND THIS ONE"));
     add("forward.txt", "routing", ApiServer::handle(core, json_line({{"cmd", "route_list"}})));
     CHECK(s.seen.size() >= 2);
+    bbs::stop(core);
 }
 
 // A part set: the receiver asks for the part it lacks, and the sender sends
@@ -672,9 +701,10 @@ public:
     }
     std::string describe() const override { return "test tape"; }
     void hear(const std::string& bytes) { cb_.on_rx(bytes); }
-    // The next send, or "" after ten seconds; the send is then said done.
-    std::string next() {
-        for (int i = 0; i < 500; ++i) {
+    // The next send, or "" after `tries` times 20 ms (ten seconds); the send is
+    // then said done.
+    std::string next(int tries = 500) {
+        for (int i = 0; i < tries; ++i) {
             std::string out;
             {
                 std::lock_guard<std::mutex> g(mu_);
@@ -720,10 +750,13 @@ void air_paths(const fs::path& dir) {
     CHECK(ack.rfind("ack|", 0) == 0);
     add("air.txt", "chat heard", line);
     add("air.txt", "CP ack", ack);
+    keep("air chat heard", line);
+    keep("air CP ack", ack);
     tape->hear("chat|ABC124|AAM497 DE AAR9AA // CUT SHORT");
     const std::string nack = tape->next();
     CHECK(nack.rfind("nack|", 0) == 0);
     add("air.txt", "CP nack", nack);
+    keep("air CP nack", nack);
     core.stop();
 }
 
@@ -750,6 +783,8 @@ void receive_paths(const fs::path& dir) {
     add("receive.txt", "list", ApiServer::handle(core, json_line({{"cmd", "list"}, {"dir", "in"}, {"limit", "1000"}})));
 }
 
+#include "golden_mars.h"
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -775,10 +810,16 @@ int main(int argc, char** argv) {
     text_module_paths(dir);
     air_paths(dir);
     receive_paths(dir);
+    mars_compose_cases();
+    mars_chat_cases();
+    mars_station_cases(dir);
+    mars_bbs_cases(dir);
+    mars_stream_cases(dir);
+    mars_read_results();
     fs::remove_all(dir);
 
     if (record) {
-        fs::create_directories(argv[2]);
+        fs::create_directories(fs::path(argv[2]) / "mars");
         for (auto& [name, bytes] : g_files) {
             std::ofstream out(fs::path(argv[2]) / name, std::ios::binary);
             out << bytes;
