@@ -619,6 +619,59 @@ std::string name_dials(const std::string& name, const ChannelNames& names) {
     return out;
 }
 
+// ---- tx_state: is a key order active? (the screen's TX indicator, docs/api.md) ----
+
+constexpr int kTxStateShareMs = 100;  // one answer of the controller serves the screens that ask within this
+constexpr int kTxStateAskMs = 300;    // a controller that takes longer is "unread"
+
+std::string tx_state_ask(const std::string& path) {
+    std::string state = "unread", why, instance, reply, err;
+    double orders = -1;
+    JsonValue v;
+    if (path.empty()) why = "no station controller is set up for this station (controller-socket)";
+    else if (!unix_request(path, R"({"cmd":"cpu_activity"})", kTxStateAskMs, &reply, &err) || !parse_json(reply, v) ||
+             !v.is_object())
+        why = "the station controller does not answer";
+    else {
+        const JsonValue* tx = v.get("tx");
+        const JsonValue* keyed = tx && tx->is_object() ? tx->get("keyed") : nullptr;
+        const JsonValue* unknown = keyed ? tx->get("unknown") : nullptr;
+        const JsonValue* n = keyed ? num(*tx, "orders") : nullptr;
+        const JsonValue* id = num(v, "instance");
+        if (!keyed || keyed->type != JsonValue::Type::Bool || !unknown || unknown->type != JsonValue::Type::Bool || !n || !id)
+            why = "the station controller does not report its key orders";
+        else {
+            orders = n->n;
+            instance = std::to_string(static_cast<long long>(id->n));
+            if (keyed->b) state = "on";
+            else if (unknown->b) why = "a key order got no usable answer: the transmitter may be keyed";
+            else state = "off";
+        }
+    }
+    JsonWriter w;
+    w.begin_object().field("ok", true).field("state", state);
+    if (!why.empty()) w.field("why", why);
+    if (orders >= 0) w.field("instance", instance).field("orders", static_cast<long long>(orders));
+    w.end_object();
+    return w.str();
+}
+
+std::string tx_state(AleHost& core) {
+    static std::mutex mu;
+    static std::string last_path, last_reply;
+    static std::chrono::steady_clock::time_point answered;
+    GaleKey* gk = core.gale_key();
+    const std::string path = gk ? gk->where() : std::string();
+    std::lock_guard<std::mutex> g(mu);
+    if (last_reply.empty() || path != last_path ||
+        std::chrono::steady_clock::now() - answered > std::chrono::milliseconds(kTxStateShareMs)) {
+        last_reply = tx_state_ask(path);
+        last_path = path;
+        answered = std::chrono::steady_clock::now();
+    }
+    return last_reply;
+}
+
 std::string scanner_order(AleHost& core, const std::string& line) {
     LinkMonitor* lm = core.link_monitor();
     if (!lm) return error_reply("no scanner socket is set (link-socket): orders have nowhere to go");
@@ -3735,6 +3788,7 @@ std::string identity_check(AleHost& core, std::map<std::string, std::string>& re
 
 std::optional<std::string> handle(AleHost& core, const std::string& cmd, std::map<std::string, std::string>& req) {
     if (cmd == "scanner_status") return scanner_status(core);
+    if (cmd == "tx_state") return tx_state(core);
     if (cmd == "identity_get") return identity_get(core, req);
     if (cmd == "identity_set") return identity_set(core, req);
     LinkMonitor* lm = core.link_monitor();

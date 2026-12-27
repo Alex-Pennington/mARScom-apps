@@ -113,7 +113,7 @@ serves the kiosk screen, on 127.0.0.1 only, no TLS
     push (none are sent yet: a screen polls, as "Following a message to
     `written`, `sent` or `failed`" says).
   - A call that waits on the station controller (`key_confirm`, `step_prepare`, `step_confirm`,
-    `ale_call_prepare`, `ale_call_confirm`, `ale_call_release`;
+    `ale_call_prepare`, `ale_call_confirm`, `ale_call_release`, `help_ask`, `tx_state`;
     a bench key's `step_confirm` waits up to 160 s) is answered on a thread of its own when its
     request carries `rid`. The frames sent after it are answered while it waits, so a screen's
     `steps`, `status`, `receivers_status` or `channels_list` poll is not held behind it, and its
@@ -1697,6 +1697,37 @@ carries the scan (the cut-over); it is host plumbing, locked.
   `settings_set` reply's `controller`.
 - A refusal from the controller comes back as the call's `error`, the
   controller's `reason` as it gave it.
+
+### tx_state
+
+`{"cmd":"tx_state"}` returns `{ok, state, why?, instance?, orders?}`. It reads
+only. No standard governs it. The screen's TX indicator asks it every 250 ms.
+
+- `state`: `on`, the order to key is active; `off`; or `unread`, the state is not
+  known, and `why` says why. `unread` is never shown as off.
+- `on` is from the station controller's order to the end of the key. It is not the
+  PTT line: it starts before PTT on, and an order that is then refused also
+  shows for a moment.
+- `unread`: no station controller is set up; it does not answer in 300 ms; it does
+  not report key orders; or an order got no usable answer (on a radio head, the
+  Pi may have keyed).
+- `instance`, `orders`: the controller's start and how many key orders it made
+  since. When `orders` has grown for the same `instance`, a key was ordered
+  between two questions, although `state` can read `off` by now.
+
+The core asks the controller's `cpu_activity`. Screens that ask within 100 ms
+share one answer. In training the answer is the real transmitter's.
+
+A key order of the controller is in it: messages, ALE frames (with link quality
+polls and their answers), ARQ frames, and the bench and first on-air steps.
+These transmissions are **not** covered, and the indicator can read off during
+them:
+
+- the engineering take-over, which keys the radio itself,
+- the radio walk tool (`tools/radio_walk.py`),
+- the hand microphone, VOX or the radio's own controls,
+- a carrier that a CAT tune command starts (`tuner_tune`),
+- a key that was on when the station controller started again.
 
 ### scanner_hold, scanner_release, scanner_record, scanner_plan
 
