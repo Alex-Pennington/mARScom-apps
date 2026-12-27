@@ -975,7 +975,7 @@ bool Core::orderwire(const std::string& to, const std::string& text, std::string
     a.raw = text;
     a.orderwire = true;
     acks_.push_back(a);
-    log("", "orderwire to " + dst + " queued, from " + me + " in the " + rt.service + " service" +
+    log("", "orderwire to " + dst + " queued, from " + me + " in the " + shown_service(rt.service) + " service" +
                 (emcon_ ? " (EMCON is on: it waits)" : ""));
     return true;
 }

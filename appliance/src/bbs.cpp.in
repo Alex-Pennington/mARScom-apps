@@ -588,7 +588,7 @@ bool Engine::set_rule(const Rule& r0, int64_t* id, std::string* error) {
         s.step();
         r.id = sqlite3_last_insert_rowid(db_);
         core_.note("BBS route rule " + std::to_string(r.id) + " added: " + r.match + " -> " + r.route + " (" + ale_s +
-                   ", " + r.world + ")");
+                   ", " + shown_service(r.world) + ")");
     } else {
         Stmt s(db_, "UPDATE bbs_rule SET match = ?, route = ?, ale = ?, key = ?, sched = ?, compress = ?,"
                     " mark_processed = ?, world = ? WHERE id = ?");
@@ -598,7 +598,7 @@ bool Engine::set_rule(const Rule& r0, int64_t* id, std::string* error) {
         s.step();
         if (sqlite3_changes(db_) == 0) return fail(error, "no rule " + std::to_string(r.id));
         core_.note("BBS route rule " + std::to_string(r.id) + " changed: " + r.match + " -> " + r.route + " (" + ale_s +
-                   ", " + r.world + ")");
+                   ", " + shown_service(r.world) + ")");
     }
     if (id) *id = r.id;
     return true;
@@ -684,7 +684,7 @@ std::string Engine::world_block(const std::string& msg_id, const std::string& sr
     // its station's (docs/api.md, "Automatic modes come from the table").
     const std::string svc = msg_service(msg_id);
     if (std::string why = core_.auto_refusal(strip_cm(src), svc, mode); !why.empty())
-        return "it is an item of " + (svc.empty() ? std::string("no service") : "the " + svc + " service") + ": " + why;
+        return "it is an item of " + (svc.empty() ? std::string("no service") : "the " + shown_service(svc) + " service") + ": " + why;
     return "";
 }
 

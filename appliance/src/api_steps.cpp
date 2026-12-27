@@ -279,8 +279,8 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
             w.raw(k, text(*x));
     w.end_object().end_object();
     core.note("step " + step +
-              (keys(step) ? " (" + service + ", " + got_channel + ")"
-                          : ale_answer(step) ? " (" + service + ")" : std::string()) +
+              (keys(step) ? " (" + shown_service(service) + ", " + got_channel + ")"
+                          : ale_answer(step) ? " (" + shown_service(service) + ")" : std::string()) +
               " prepared by the station controller for the operator's answer");
     return w.str();
 }
