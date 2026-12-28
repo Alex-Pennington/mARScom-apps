@@ -741,13 +741,18 @@ greybeard-ale's `tools/services.py` refuses it.
  "templates":[{"id":"GENADMIN_SIMPLE","title":"General admin message","summary":"...",
                "procedure":"16L_P2P_FULL","prec":"R","procedures":["16L_P2P_FULL", ...],
                "services":["mars", ...],
-               "service_procedures":[{"service":"mars","procedures":["16L_P2P_FULL", ...]}, ...]}, ...]}
+               "service_procedures":[{"service":"mars","procedure":"16L_P2P_FULL",
+                                      "procedures":["16L_P2P_FULL", ...]}, ...]}, ...]}
 ```
 
 `service_procedures` gives, for each service in `services`, the procedures that the service's
 message rules (`messages.module`) have for the template and that its table allows. A client
-offers those for a message of that service. `procedures` is the list for a message with no
-service.
+offers those for a message of that service. Its `procedure` is the one that the template takes
+in that service when none is picked. `procedures` and the template's own `procedure` are for a
+message with no service.
+
+A `compose_check` or `compose_send` with no `service` takes the service of its first station:
+`to_station`, else the first of `routing`, `calls` or `call`.
 
 `ACP127_CODRESS` is `available` only with a key tape key current now. A service with a published
 key needs none: where the procedure is not `available` and such a service allows it, the

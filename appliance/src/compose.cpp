@@ -1275,6 +1275,12 @@ std::vector<std::string> service_template_procedures(const Service& service, con
     return d ? d->t.procedures : std::vector<std::string>{};
 }
 
+std::string service_template_usual(const Service& service, const std::string& template_id) {
+    const msgform::Rules& rules = msgform::rules_for(&service);
+    const TemplateDef* d = rules.refusal().empty() ? find_def(catalog(rules), template_id) : nullptr;
+    return d ? d->t.procedure : std::string();
+}
+
 std::string format_refusal(const std::string& procedure, const Service& service) {
     if (!service.encryption && needs_encipherment(procedure))
         return procedure + " is enciphered by definition; the " + shown_service(service.name) + " service is locked to plaintext";
