@@ -210,8 +210,8 @@ static void stations(const fs::path& dir) {
     CHECK(ka->load(&err) && kb->load(&err));
     a.set_keyring(ka);
     b.set_keyring(kb);
-    a.start();
-    b.start();
+    start_released(a);
+    start_released(b);
 
     // No key yet: codress is shown but can't be sent, and says why.
     JsonValue r = call(a, {{"cmd", "compose_templates"}});
@@ -354,8 +354,8 @@ static void garbled(const fs::path& dir) {
     a.set_services(test_services());
     Core b(on_mars_link(CoreConfig{"STA-B", (dir / "g-b.db").string(), 3, 1, true}), std::move(mb));
     b.set_services(test_services());
-    a.start();
-    b.start();
+    start_released(a);
+    start_released(b);
     std::string p = plaindress();
     p.replace(p.find("LINE THREE"), 10, "LINE THREX");  // changed after the digest was made
     std::string err, id = a.submit("STA-B", 'P', p, &err, SendOpts::in("mars"));

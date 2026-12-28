@@ -292,6 +292,7 @@ MarsCore mars_core(const fs::path& dir, const std::string& name, const std::stri
     MarsCore core(new Core(on_mars_link(cfg), std::move(modem)));
     core->set_services(test_services());
     core->set_ops(std::make_shared<Ops>(core->station(), core->db_path()));
+    release_quietly(*core);
     return core;
 }
 
@@ -456,6 +457,7 @@ void mars_stream_cases(const fs::path& dir) {
     std::string err;
     CHECK(core->set_link_format("AAR9AA", "plain", &err));
     core->start();
+    release_quietly(*core);
     auto sent = [&](const std::string& name) {
         int n = 0;
         for (std::string out; !(out = tape->next(100)).empty();) {

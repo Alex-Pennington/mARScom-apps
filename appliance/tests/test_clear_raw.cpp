@@ -99,8 +99,8 @@ int main() {
     auto ring = std::make_shared<keys::Keyring>((dir / "a.keys").string());
     CHECK(ring->load(&err));
     a.set_keyring(ring);
-    a.start();
-    b.start();
+    start_released(a);
+    start_released(b);
     ApiServer::handle(a, [&] {
         JsonWriter w;
         w.begin_object().field("cmd", "key_import").field("text", keys::format_tape(tape)).end_object();

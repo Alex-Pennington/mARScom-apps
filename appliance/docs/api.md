@@ -288,7 +288,7 @@ practice", and nothing is written.
 `{"cmd":"status"}` →
 `{"ok":true,"station":"AAR4XX","modem":"...","modem_ready":true,"modem_busy":false,"sending":"",
 "queued":0,"sent":0,"acked":0,"failed":0,"received":0,"unacked":0,"held":0,"cancelled":0,
-"overheard":0,"garbled":0,"acks_waiting":0,"frames_dropped":0,"emcon":false,
+"overheard":0,"garbled":0,"acks_waiting":0,"frames_dropped":0,"emcon":false,"emcon_cause":"",
 "receipted":0,"unacked_not_receipted":0,
 "usage":{"used":0,"covers":["parts_resend","bbs_auto"],
 "sources":[{"source":"parts_resend","active":true,"used":0},
@@ -2772,9 +2772,49 @@ Incoming: `received`, and:
 
 ### emcon
 
-`{"cmd":"emcon","on":"Y"}` → `{"ok":true,"emcon":true}`. Nothing is sent,
-acks included, until `{"cmd":"emcon","on":"N"}`. Without `on` it only reports.
-It holds across a restart.
+`{"cmd":"emcon","on":"Y"}` → `{"ok":true,"emcon":true,"emcon_cause":"operator"}`.
+Nothing is sent, acks included, until the operator releases it. Without `on` it
+only reports.
+
+**Each start of the core is in EMCON**, whatever it was before: a restart, a
+crash, a new installation. `emcon_cause` is then `restart` (`operator` when the
+operator turned it on, empty when it is off). Queued messages and settings stay
+as they were. Standing grants do not survive a start: the core asks the
+controller to revoke all of them. No setting, option or environment value skips
+this.
+
+**A release has two steps.** The first asks and changes nothing:
+
+`{"cmd":"emcon","on":"N"}` →
+`{"ok":true,"emcon":true,"emcon_cause":"restart","released":false,"prepare_id":"9f2c51d07ab34e68","confirm":{"waiting":3,"queued":2,"written":1,"answers":0,"timed":0,"automatic":[{"mode":"machine","source":"setting","service":""}]}}`
+
+- `waiting`: the messages that wait, `queued` (in the queue) plus `written` (in
+  the outbox, not keyed yet).
+- `answers`: acks and orderwire answers that wait.
+- `timed`: held messages that go by themselves at their net slot.
+- `automatic`: what sends with no operator at the key. `mode` is `machine`,
+  `auto_qsl`, `routing`, `ale`, `ale_follow_on`, `acks` (no station controller:
+  the core acks what it hears) or `timed_sends`. `source` is `setting`, or
+  `grant` for a standing grant, whose `service` is named.
+
+The second is the operator's y to that question:
+
+`{"cmd":"emcon","on":"N","prepare_id":"9f2c51d07ab34e68","confirm":"Y"}` →
+`{"ok":true,"emcon":false,"emcon_cause":""}`
+
+The question is asked also when nothing waits and nothing is automatic. The y
+is bound to what was shown: if a message, a count or a mode changed since, the
+reply is the question again with the new facts, a new `prepare_id` and
+`"changed":true`, and EMCON stays on. A `prepare_id` has no time limit, but it
+ends when EMCON is released or the core starts again. `"confirm":"N"` keeps
+EMCON on; nothing has to be sent for a no. With EMCON off already, `"on":"N"`
+answers `"emcon":false`.
+
+**In training**, `emcon` and `emcon_cause` here and in `status` are always the
+real station's, because gale-key reads `emcon` before each key. The practice
+station's own is `practice_emcon`, present only in training. `on` acts on the
+practice station only, with the same two steps. The practice station starts out
+of EMCON: it has no radio, and its lessons send.
 
 ### hold, release, cancel, requeue
 

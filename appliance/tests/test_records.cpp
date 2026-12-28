@@ -133,7 +133,7 @@ Box open_box(const fs::path& dir, const std::string& call) {
     b.core->set_services(test_services());
     b.ops = std::make_shared<Ops>(call, base + ".db");
     b.core->set_ops(b.ops);
-    b.core->start();
+    start_released(*b.core);
     return b;
 }
 
@@ -463,8 +463,8 @@ void add_heard(const fs::path& dir) {
     b.set_services(test_services());
     auto ob = std::make_shared<Ops>("STA-B", (dir / "heard" / "b.db").string());
     b.set_ops(ob);
-    a.start();
-    b.start();
+    start_released(a);
+    start_released(b);
     auto send = [&](const std::string& text) {
         std::string err, id = a.submit("STA-B", 'R', text, &err, SendOpts::in("mars"));
         CHECK(!id.empty());

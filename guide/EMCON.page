@@ -12,7 +12,13 @@ steps that key the radio, the ALE answer step and send-now resends are
 refused. After you turn it off, each message still needs your y, and you
 must turn automatic modes on again.
 
-F11 turns radio silence on at once. It asks before it turns it off.
+Each start of the station is in EMCON: after a power cut, a restart or
+a new installation. Messages and settings stay as they were.
+
+F11 turns radio silence on at once. Before it turns it off, it shows how
+many messages wait and which automatic modes are on, and asks y or n.
+n keeps EMCON on, so you can change things first. If something changed
+while you read, it asks again.
 
 In training, EMCON and F11 act on the practice copy only. They do not
 silence the real station. Turn training off first.

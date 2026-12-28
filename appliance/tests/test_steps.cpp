@@ -11,6 +11,7 @@
 #include "../src/net.h"
 #include "../src/web_server.h"
 #include "radio_calls_fixture.h"
+#include "emcon_release.h"
 
 #include <atomic>
 #include <chrono>
@@ -217,7 +218,7 @@ int main() {
     pna::KeyConnection main_conn;  // the kiosk's connection, as the API server makes one per connection
     Scratch s("pna_steps");
     auto core = make_core(s.dir, "STA-A");
-    core->start();
+    start_released(*core);
 
     // ---- No station controller set up: ok false with why; nothing taken.
     {
@@ -401,7 +402,7 @@ int main() {
         CHECK(!okv(v) && contains(err_of(v), "EMCON") && gk->held_step(pid) == "bench");
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"first_on_air","service":"amateur"})"));
         CHECK(!okv(v) && contains(err_of(v), "EMCON"));
-        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
         CHECK(ctl->step_calls() == 0);
         // A wrong answer: refused, the token spent, the claim released, nothing keyed.
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"Y","confirm":"Y"})"));
@@ -495,7 +496,7 @@ int main() {
         CHECK(!okv(v) && contains(err_of(v), "EMCON") && gk->held_step(apid) == "ale_answer");
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"ale_answer","service":"amateur"})"));
         CHECK(!okv(v) && contains(err_of(v), "EMCON"));
-        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
         CHECK(ctl->count("step") == 0);
         const std::string before = ctl->replies.count("step") ? ctl->replies["step"] : std::string();
         ctl->replies["step"] = R"({"ok":true,"exit":0,"step":"ale_answer"})";
@@ -604,7 +605,7 @@ int main() {
         CHECK(ctl->last_got() ==
               R"({"cmd":"step","step":"dummy_load_clear","token":")" + kClearToken + R"(","phrase":"CLEAR"})");
         CHECK(ctl->last_timeout() == pna::kStepActMs);
-        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
         // Spent: the same prepare_id never goes down twice.
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"CLEAR","confirm":"Y"})"));
         CHECK(!okv(v) && ctl->count("step") == 1);

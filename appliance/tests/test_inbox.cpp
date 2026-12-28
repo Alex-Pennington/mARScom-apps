@@ -144,9 +144,9 @@ int main() {
     auto ka = std::make_shared<keys::Keyring>((dir / "a.keys").string());
     CHECK(ka->load(&e));
     a.set_keyring(ka);
-    a.start();
-    b.start();
-    c.start();
+    start_released(a);
+    start_released(b);
+    start_released(c);
     CHECK(ok(call(a, {{"cmd", "key_import"}, {"text", keys::format_tape(tape)}})));
     CHECK(c.set_link_format("AAM497", "plain", &e));
 
@@ -327,7 +327,7 @@ int main() {
         CHECK(m && codress::is_codress(m->body));
     }
     CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"key", "NO SUCH NET"}, {"confirm", "Y"}})));
-    a.set_emcon(true);
+    a.emcon_on();
     JsonValue re = call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"confirm", "Y"}});
     CHECK(ok(re) && !str(re, "emcon").empty());
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
@@ -335,7 +335,7 @@ int main() {
         auto m = a.get(str(re, "out_id"));
         CHECK(m && m->state == "queued");  // EMCON holds it
     }
-    a.set_emcon(false);
+    release_emcon(a);
     g = call(a, {{"cmd", "get"}, {"id", s21}});
     bool logged = false;
     for (auto& ev : g.get("events")->arr)

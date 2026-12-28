@@ -86,7 +86,7 @@ static void make_station(const fs::path& dir, Station& s, const std::string& sca
           station::save_identity(base + ".id", *id, &err));
     s.core->set_identity(id, base + ".id");
     if (!scanner_socket.empty()) s.core->set_link_monitor(std::make_shared<LinkMonitor>(scanner_socket, 200));
-    s.core->start();
+    start_released(*s.core);
 }
 
 // Other connections keep calling while one turns training on, off and

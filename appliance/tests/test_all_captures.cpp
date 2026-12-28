@@ -292,7 +292,7 @@ int main() {
         GreybeardConfig c = config(dir, "three", home3);
         Core core(CoreConfig{"STA-A", (dir / "three.db").string(), 3, 1, true}, std::make_unique<GreybeardModem>(c));
         core.set_services(test_services());
-        core.start();
+        start_released(core);
         std::this_thread::sleep_for(std::chrono::milliseconds(150));
         auto rows = [&](const std::string& prefix, const std::string& text) {
             int n = 0;

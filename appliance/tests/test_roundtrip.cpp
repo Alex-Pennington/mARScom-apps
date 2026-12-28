@@ -8,6 +8,7 @@
 #include "../src/api_roundtrip.h"
 #include "../src/gale_key.h"
 #include "radio_calls_fixture.h"
+#include "emcon_release.h"
 
 #include <sys/stat.h>
 
@@ -118,7 +119,7 @@ int main() {
     pna::set_roundtrip_config(cfg);
 
     auto core = make_core(s.dir, "STA-A");
-    core->start();
+    start_released(*core);
 
     // ---- Status: no summaries yet.
     {
@@ -285,7 +286,7 @@ int main() {
         ctl->steps = R"({"ok":true,"dummy_load":{"ok":false,"why":"not confirmed"}})";
         v = start();
         T(!okv(v) && err_of(v) == pna::kRoundtripEmcon && ctl->asked == 0);
-        T(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
 
         // 4. The dummy load: not confirmed, missing, or not true; steps unreadable.
         set_state("active");  // the unit's state comes after it

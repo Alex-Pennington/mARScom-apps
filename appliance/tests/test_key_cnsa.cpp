@@ -158,7 +158,7 @@ static Box make_box(const fs::path& dir, const std::string& call, std::unique_pt
     CHECK(station::save_identity(b.base + ".id", *b.id, &err));
     b.fp = station::fingerprint(station::card_of(*b.id));
     b.core->set_identity(b.id, b.base + ".id");
-    b.core->start();
+    start_released(*b.core);
     return b;
 }
 

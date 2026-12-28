@@ -10,6 +10,7 @@
 #include "../src/s5066_client.h"
 #include "../src/sha256.h"
 #include "radio_calls_fixture.h"
+#include "emcon_release.h"
 
 #include <chrono>
 
@@ -113,7 +114,7 @@ int main() {
         std::make_shared<pna::GaleKeySocket>((s.dir / "control.sock").string(), 2000), (s.dir / "outbox").string());
     gk->set_sis(link);
     core->set_gale_key(gk);
-    core->start();
+    start_released(*core);
     CHECK(wait_for([&] { return link->bound("amateur", false); }, 5000));
 
     // The core's first read of the heard list counts what is there as heard

@@ -197,7 +197,7 @@ void ask_through_core() {
     CoreConfig cfg{"TEST-HELP", (dir / "h.db").string(), 3, 1, true};
     Core core(cfg, std::move(modem));
     core.set_services(test_services());
-    core.start();
+    start_released(core);
 
     FakeRunner runner;
     runner.answer = kAnswer;

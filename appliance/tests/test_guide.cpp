@@ -214,7 +214,7 @@ static void check_guide(const fs::path& dir) {
     bool exists = false;
     CHECK(station::load_identity(base + ".id", *id, &exists, &err) && exists);
     core.set_identity(id, base + ".id");
-    core.start();
+    start_released(core);
 
     // Check the sources too, since the loader tolerates older local pages.
     for (const auto& [id, text] : pna::guide::builtin_texts()) {
@@ -398,7 +398,7 @@ static void training(const fs::path& dir) {
     CHECK(station::make_identity("STA-T", static_cast<int64_t>(std::time(nullptr)), *id, &err) &&
           station::save_identity(base + ".id", *id, &err));
     core.set_identity(id, base + ".id");
-    core.start();
+    start_released(core);
 
     // A new member: no traffic at all.
     const size_t real_before = core.list(5000).size();

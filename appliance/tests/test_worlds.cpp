@@ -199,7 +199,7 @@ static void decode_path(const fs::path& dir) {
     m1.name = "M1", m1.world = "mars";
     h1.name = "H1", h1.world = "amateur", h1.label = "HAM-ONE", h1.label_given = true;
     CHECK(ops->channels().put(m1, &e) && ops->channels().put(h1, &e));
-    z.start();
+    start_released(z);
     auto frame = [](const std::string& id, const std::string& body) {
         Frame f;
         f.type = FrameType::Msg;
@@ -259,7 +259,7 @@ static void decode_path(const fs::path& dir) {
     w.set_services(test_services());
     w.set_ops(std::make_shared<Ops>("STA-W", (dir / "w-ops.db").string()));
     CHECK(w.ops()->channels().put(m1, &e));
-    w.start();
+    start_released(w);
     Frame f;
     f.type = FrameType::Msg;
     f.id = "TEST-FAR-9";
@@ -427,9 +427,9 @@ int main() {
     h.set_services(test_services());
     auto ops = std::make_shared<Ops>("STA-A", (dir / "a-ops.db").string());
     a.set_ops(ops);
-    a.start();
-    b.start();
-    h.start();
+    start_released(a);
+    start_released(b);
+    start_released(h);
     std::string e;
 
     // ---- the book and the channel plan carry the service --------------------
@@ -676,7 +676,7 @@ int main() {
         CHECK(in("ACP127_PLAINDRESS", "amateur") && in("16L_P2P_FULL", "amateur") && in("ACP201_CHAT", "amateur"));
         CHECK(!in("ACP127_CODRESS", "amateur") && in("ACP127_CODRESS", "mars") && in("ACP127_PLAINDRESS", "mars"));
         for (auto& x : took) CHECK(ok(call(a, {{"cmd", "cancel"}, {"id", x}})));
-        CHECK(ok(call(a, {{"cmd", "emcon"}, {"on", "N"}})));
+        release_emcon(a);
         CHECK(took.size() == 7 && out_count(a) == 7);
         // One send, one service: a collective, or targets, of two services is refused whole.
         JsonValue v = call(a, {{"cmd", "send"}, {"to", "MIXED"}, {"body", "TO BOTH"}});
@@ -851,7 +851,7 @@ int main() {
         CHECK(!ok(rd) && has(str(rd, "error"), "amateur") && has(str(rd, "error"), "ACP127_PLAINDRESS"));
         a.set_services(test_services());
         if (rc) CHECK(ok(call(a, {{"cmd", "cancel"}, {"id", rc->id}})));
-        CHECK(ok(call(a, {{"cmd", "emcon"}, {"on", "N"}})));
+        release_emcon(a);
     }
     CHECK(h.set_link_format("STA-A", "pna1", &e));
 
@@ -884,7 +884,7 @@ int main() {
     }
 
     // ---- the airtime point, requeue and release: the book changed under it --
-    a.set_emcon(true);
+    a.emcon_on();
     const std::string late = a.submit("LATE-1", 'R', "QUEUED BEFORE", &e, SendOpts::in("mars"));
     const std::string held = a.submit("LATE-2", 'R', "HELD BEFORE", &e, [] {
         SendOpts o = SendOpts::in("mars");
@@ -895,7 +895,7 @@ int main() {
     CHECK(ok(call(a, {{"cmd", "book_put"}, {"name", "LATE ONE"}, {"call", "LATE-1"}, {"world", "amateur"}})));
     CHECK(ok(call(a, {{"cmd", "book_put"}, {"name", "LATE TWO"}, {"call", "LATE-2"}, {"world", "amateur"}})));
     CHECK(!a.release(held, &e) && crossing(e, "a mars message", "an amateur station"));
-    a.set_emcon(false);
+    release_emcon(a);
     CHECK(wait_for([&] {
         auto m = a.get(late);
         return m && m->state == "failed";
@@ -971,8 +971,8 @@ int main() {
         cy.own_address_files["amateur"] = (dir / "y-own.txt").string();
         Core y(cy, std::move(my));
         y.set_services(test_amateur);
-        x.start();
-        y.start();
+        start_released(x);
+        start_released(y);
         // Sent to x's amateur address: x's, received; its source is y's amateur address.
         const std::string id = y.submit("TESTAM8", 'R', "AMATEUR, NOT IN THE BOOK", &e, SendOpts::in("amateur"));
         CHECK(!id.empty() && y.get(id) && y.get(id)->src == "TESTAM9");
@@ -1017,8 +1017,8 @@ int main() {
         Core w(cw, std::move(mw));
         u.set_services(drill);
         w.set_services(drill);
-        u.start();
-        w.start();
+        start_released(u);
+        start_released(w);
         const std::string id = w.submit("TESTDR1", 'R', "DRILL TRAFFIC", &e, SendOpts::in("drill"));
         CHECK(!id.empty() && w.get(id) && w.get(id)->src == "TESTDR2");
         CHECK(wait_for([&] { auto m = u.get(id); return m && m->src == "TESTDR2" && m->state == "received"; }));
@@ -1038,13 +1038,13 @@ int main() {
         q.set_services(test_services());
         Core r(on_mars_link(CoreConfig{"STA-R", (dir / "r.db").string(), 3, 1, true}), std::move(mr));
         r.set_services(test_services());
-        q.start();
-        r.start();
-        q.set_emcon(true);
+        start_released(q);
+        start_released(r);
+        q.emcon_on();
         const std::string id = q.submit("STA-R", 'R', "QUEUED BEFORE THE TABLES WENT", &e, SendOpts::in("mars"));
         CHECK(!id.empty());
         q.set_services(Services::from_texts({}, nullptr));
-        q.set_emcon(false);
+        release_emcon(q);
         std::this_thread::sleep_for(std::chrono::milliseconds(1200));
         {
             auto m = q.get(id);

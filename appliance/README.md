@@ -91,7 +91,7 @@ station file with `read_config`, hand its arguments to `settings::args_map` and
 | `scanner_*`, `heard_stations`, `word_feed`, `rx_log`, `receivers_status`, `captures_list`, `capture_audio`, `station_health`, `identity_get`, `identity_set` | `sv::handle` | `services`, `link_monitor`, `gale_key`, `channel_plan`, `service_on`, `station`; `identity_get` with no service tables answers the station call and the `own-address` file |
 | `tuner_*` | `handle_tuner` | `tuner`, `channel_plan`, `emcon` |
 | `status` | `status_reply` | `status_head`, `usage_sources`, `keyed_bursts_last_hour`, `advisor_name`, `duty_view`, `services`, `services_on`, `gale_key`, `link_monitor`, `tuner`, `channel_plan` |
-| `emcon`, `rx_raw`, `station_log`, `voice_audio`, `setup_status`, `setup_station` | `handle_station` | `emcon`, `set_emcon`, `raw_rx_tail`, `station_log`, `log_now`, `reception_block`, `gale_key`, `station` |
+| `emcon`, `rx_raw`, `station_log`, `voice_audio`, `setup_status`, `setup_station` | `handle_station` | `emcon`, `emcon_cause`, `emcon_on`, `emcon_ask`, `release_emcon`, `raw_rx_tail`, `station_log`, `log_now`, `reception_block`, `gale_key`, `station` |
 | `settings_list`, `settings_set`, `settings_reset`, `keying_settings` | `settings::handle` | none |
 | `guide_*`, `help_ask` | `handle_help` | `guide_dir`, `station`, `status_head`, `services_on`, `emcon`, `gale_key` |
 

@@ -5,14 +5,15 @@
 // overrides only what it has.
 #pragma once
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
+#include "emcon.h"
 #include "gale_key.h"
 #include "link_monitor.h"
 #include "services.h"
@@ -81,10 +82,16 @@ public:
     virtual GaleKey* gale_key() const = 0;
     // This station's call.
     virtual const std::string& station() const = 0;
-    // Transmit hold: nothing goes on the air while it is on. A host keeps it
-    // in memory unless it overrides both.
-    virtual bool emcon() { return ale_emcon_; }
-    virtual void set_emcon(bool on) { ale_emcon_ = on; }
+    // Transmit hold: nothing goes on the air while it is on. It is on at each
+    // start. release_emcon is the only way to turn it off (emcon.h).
+    virtual bool emcon();
+    virtual std::string emcon_cause();  // "restart", "operator", or "" when off
+    virtual void emcon_on();
+    // What a release would let go now, with the prepare_id its y needs.
+    virtual EmconAsk emcon_ask();
+    // Releases EMCON if prepare_id still names the facts as they are. False
+    // changes nothing; *now is the question to ask again.
+    virtual bool release_emcon(const std::string& prepare_id, EmconAsk* now);
     // One line for the operator's log.
     virtual void note(const std::string& text) = 0;
     // The station's channel labels (channels.h), or null for none.
@@ -164,8 +171,10 @@ public:
     // This station's own copies of guide pages (guide.h).
     virtual std::string guide_dir() const;
 
-protected:
-    std::atomic<bool> ale_emcon_{false};
+private:
+    EmconAsk ale_emcon_facts();  // caller holds ale_emcon_mu_
+    std::mutex ale_emcon_mu_;
+    EmconHold ale_emcon_;
 };
 
 }  // namespace pna

@@ -146,8 +146,8 @@ static int two_cores(const char* exe, const fs::path& dir) {
         a.set_services(test_services());
         Core b(on_mars_link(CoreConfig{"STA-B", (dir / "b.db").string(), 3, 1, true}), make(sb.port));
         b.set_services(test_services());
-        a.start();
-        b.start();
+        start_released(a);
+        start_released(b);
         std::string err;
         std::string id = a.submit("STA-B", 'P', "HELLO STA-B THIS IS STA-A OVER 110A", &err, SendOpts::in("mars"));
         CHECK(!id.empty());
