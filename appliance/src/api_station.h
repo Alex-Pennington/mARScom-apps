@@ -15,9 +15,11 @@ class AleHost;
 
 // The reply for one of those calls, or nullopt when `cmd` isn't one.
 std::optional<std::string> handle_station(AleHost& host, const std::string& cmd,
-                                          std::map<std::string, std::string>& req);
+                                          std::map<std::string, std::string>& req,
+                                          AleHost* real = nullptr);
 
-// `status` (docs/api.md, status).
-std::string status_reply(AleHost& host);
+// `status` (docs/api.md, status). `real` is given when `host` is the practice
+// station: `emcon` in the reply is then the real station's.
+std::string status_reply(AleHost& host, AleHost* real = nullptr);
 
 }  // namespace pna

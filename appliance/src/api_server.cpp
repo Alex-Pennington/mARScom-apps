@@ -3090,6 +3090,10 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         // only; the reload is refused and nothing is sent to the controller.
         if (cmd == "channels_reload") return mark_training(error_reply(kChannelsReloadTraining));
         if (auto r = handle_channels(t->core(), core.gale_key(), cmd, req)) return mark_training(*r);
+        // The practice station's own status and EMCON, but `emcon` tells of
+        // the real station: gale-key reads it before each key.
+        if (cmd == "status" || cmd == "emcon")
+            if (auto r = handle_station(t->core(), cmd, req, &core)) return mark_training(*r);
         return mark_training(handle_call(t->core(), line));
     }
 

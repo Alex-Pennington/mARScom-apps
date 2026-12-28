@@ -167,7 +167,7 @@ static Box open_box(const fs::path& dir, const std::string& call, std::unique_pt
     }
     b.fp = station::fingerprint(station::card_of(*id));
     b.core->set_identity(id, base + ".id");
-    b.core->start();
+    start_released(*b.core);
     return b;
 }
 

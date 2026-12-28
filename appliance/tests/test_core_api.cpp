@@ -459,7 +459,7 @@ void reads_change_nothing(const Contract& c, const fs::path& dir) {
         CHECK(station::make_identity(x->station(), static_cast<int64_t>(std::time(nullptr)), *id, &err));
         CHECK(station::save_identity(base.string() + ".id", *id, &err));
         x->set_identity(id, base.string() + ".id");
-        x->start();
+        start_released(*x);
     }
     auto call = [&](Core& core, const std::string& line) {
         JsonValue v;
@@ -490,8 +490,8 @@ void reads_change_nothing(const Contract& c, const fs::path& dir) {
     // Done with on S's side: sent (a service without ACKs) or acked.
     CHECK(wait_for([&] { auto m = s.get(in); return m && (m->state == "sent" || m->state == "acked"); }));
     // Both stations hold their traffic from here on: nothing more goes either way.
-    s.set_emcon(true);
-    r.set_emcon(true);
+    s.emcon_on();
+    r.emcon_on();
     // A message and a file message of R's, held by EMCON.
     const std::string held = text_of(call(r, R"({"cmd":"send_acp127","to_station":"TEST-APS","service":"amateur",)"
                                              R"("from":"TEST-APR","to":"TEST-APS","channel":"AAA","text":"HELD")"
@@ -683,14 +683,14 @@ int main() {
     a.set_ops(std::make_shared<Ops>(a.station(), a.db_path()));
     Core b(cfg("TEST-APB", (dir / "b.db").string()), std::move(mb));
     b.set_services(test_services());
-    a.start();
-    b.start();
+    start_released(a);
+    start_released(b);
 
     // A third core, alone, for the bare asks, so none of them touches the scenario's two.
     auto mp = std::make_unique<LoopbackModem>(0);
     Core probe(CoreConfig{"TEST-APP", (dir / "p.db").string(), 3, 1, true}, std::move(mp));
     probe.set_services(test_services());
-    probe.start();
+    start_released(probe);
     auto bare = [&](const std::string& name) { return ApiServer::handle(probe, "{\"cmd\":\"" + name + "\"}"); };
 
     for (auto& [name, e] : c.commands->obj) {
@@ -749,11 +749,11 @@ int main() {
     }));
     sample(b, "{\"cmd\":\"get\",\"id\":\"" + out + "\"}");
     sample(b, "{\"cmd\":\"list\",\"dir\":\"out\"}");
-    b.set_emcon(true);
+    b.emcon_on();
     const std::string held = b.submit("TEST-APA", 'R', "WAITS IN THE QUEUE", &e, SendOpts::in("amateur"));
     sample(b, "{\"cmd\":\"queue\"}");
     CHECK(b.cancel(held, &e));
-    b.set_emcon(false);
+    release_emcon(b);
     sample(a, "{\"cmd\":\"status\"}");
     sample(a, "{\"cmd\":\"services_list\"}");
     sample(a, "{\"cmd\":\"roundtrip_status\"}");
@@ -780,7 +780,7 @@ int main() {
         CaptureDecoder* air = md.get();
         Core cap(CoreConfig{"TEST-APC", (dir / "c.db").string(), 3, 1, true}, std::move(md));
         cap.set_services(test_services());
-        cap.start();
+        start_released(cap);
         air->hear("a capture", "UNKNOWN BYTES FROM THE AIR");
         std::string dec;
         CHECK(wait_for([&] {
@@ -810,7 +810,7 @@ int main() {
         CHECK(station::make_identity("TEST-APK", now, *kid, &e));
         CHECK(station::save_identity((kd / "k.id").string(), *kid, &e));
         k.set_identity(kid, (kd / "k.id").string());
-        k.start();
+        start_released(k);
         station::Identity km;
         CHECK(station::make_identity("TEST-KM", now, km, &e));
         const std::string kmfp = station::fingerprint(station::card_of(km));

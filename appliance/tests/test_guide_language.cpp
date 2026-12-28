@@ -284,7 +284,7 @@ int main() {
     {
         Core core(CoreConfig{"TEST-APA", (dir / "g.db").string(), 3, 1, true}, std::make_unique<LoopbackModem>(0));
         core.set_services(test_services());
-        core.start();
+        start_released(core);
         vectors(core, dir);
         words_and_keys(core, dir);
         odd_cards(core, dir);

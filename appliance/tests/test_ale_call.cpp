@@ -15,6 +15,7 @@
 #include "../src/gale_key.h"
 #include "../src/web_server.h"
 #include "radio_calls_fixture.h"
+#include "emcon_release.h"
 
 #include <atomic>
 #include <thread>
@@ -144,7 +145,7 @@ int main() {
     pna::KeyConnection main_conn;  // the kiosk's connection
     Scratch s("pna_ale_call");
     auto core = make_core(s.dir, "STA-A");
-    core->start();
+    start_released(*core);
 
     // ---- No station controller set up: refused with why, for every call.
     {
@@ -190,7 +191,7 @@ int main() {
         CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
         pna::JsonValue v = parsed(prepare(*core));
         CHECK(!okv(v) && contains(err_of(v), "EMCON"));
-        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
         // EMCON on revokes every grant at the controller, known to the core or not;
         // that revoke is the only request: no ALE call was asked.
         CHECK(ctl->got().size() == 1 && ctl->count("revoke") == 1 && contains(ctl->last("revoke"), "\"mode\":\"all\""));
@@ -246,7 +247,7 @@ int main() {
         auto poll_gk = std::make_shared<pna::GaleKey>(poll_ctl, (s.dir / "poll-outbox").string());
         poll_gk->set_clock([&poll_clock] { return poll_clock.t.load(); });
         poll_core->set_gale_key(poll_gk);
-        poll_core->start();
+        start_released(*poll_core);
         auto capabilities = status();
         capabilities.insert(capabilities.size() - 2, R"(,"lqa_poll":true,"lqa_select":true)");
         poll_ctl->replies["status"] = capabilities;
@@ -311,7 +312,7 @@ int main() {
         CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
         v = parsed(confirm(*core, pid));
         CHECK(!okv(v) && contains(err_of(v), "EMCON") && contains(err_of(v), "still held"));
-        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"N"})"))));
+        release_emcon(*core);
         CHECK(ctl->acts() == 0);
     }
 
@@ -607,7 +608,7 @@ int main() {
         auto booked = make_core(s.dir / "booked", "STA-C");
         booked->set_ops(std::make_shared<pna::Ops>("STA-C", (s.dir / "booked" / "STA-C.db").string()));
         booked->set_gale_key(gk);
-        booked->start();
+        start_released(*booked);
         const std::string claim_was = ctl->replies["claim"], status_was = ctl->replies["status"];
         ctl->replies["claim"] = R"({"ok":true,"claim":"C-2b3c","granted":true,"radio":"ft897d","linked":[]})";
         ctl->replies["status"] = status();

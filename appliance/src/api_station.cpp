@@ -73,7 +73,37 @@ void write_link(JsonWriter& w, const StatusHead& s, AleHost& host) {
 
 }  // namespace
 
-std::string status_reply(AleHost& host) {
+// EMCON as status and emcon tell it. `emcon` is always the real station's:
+// gale-key reads it before each key, practice or not. `real` is that station
+// when `host` is the practice one, whose own state is then practice_emcon.
+static void write_emcon(JsonWriter& w, AleHost& host, AleHost* real) {
+    AleHost& r = real ? *real : host;
+    w.field("emcon", r.emcon()).field("emcon_cause", r.emcon_cause());
+    if (real) w.field("practice_emcon", host.emcon());
+}
+
+// The question of a release: what waits, and what sends by itself.
+static std::string emcon_question(AleHost& host, AleHost* real, const EmconAsk& a, bool changed) {
+    JsonWriter w;
+    w.begin_object().field("ok", true);
+    write_emcon(w, host, real);
+    w.field("released", false);
+    if (changed) w.field("changed", true);
+    w.field("prepare_id", a.prepare_id)
+        .begin_object("confirm")
+        .field("waiting", a.waiting())
+        .field("queued", a.queued)
+        .field("written", a.written)
+        .field("answers", a.answers)
+        .field("timed", a.timed)
+        .begin_array("automatic");
+    for (auto& m : a.automatic)
+        w.begin_object().field("mode", m.mode).field("source", m.source).field("service", m.service).end_object();
+    w.end_array().end_object().end_object();
+    return w.str();
+}
+
+std::string status_reply(AleHost& host, AleHost* real) {
     const StatusHead s = host.status_head();
     JsonWriter w;
     w.begin_object()
@@ -99,9 +129,9 @@ std::string status_reply(AleHost& host) {
         // Transport: unacked stays the Data link count (docs/api.md, status).
         .field("receipted", s.receipted)
         .field("unacked_not_receipted", s.unacked_not_receipted)
-        .field("emcon", s.emcon)
         .field("acks_waiting", s.acks_waiting)
         .field("frames_dropped", s.frames_dropped);
+    write_emcon(w, host, real);
     // Sends counted over the rolling last hour, for the status strip. Counts
     // only: nothing gates on them.
     {
@@ -168,8 +198,8 @@ std::string status_reply(AleHost& host) {
 }
 
 std::optional<std::string> handle_station(AleHost& host, const std::string& cmd,
-                                          std::map<std::string, std::string>& req) {
-    if (cmd == "status") return status_reply(host);
+                                          std::map<std::string, std::string>& req, AleHost* real) {
+    if (cmd == "status") return status_reply(host, real);
     // First start's question, asked of the running station (docs/api.md,
     // "First start"): the call is set, so no setup.
     if (cmd == "setup_status") {
@@ -186,11 +216,26 @@ std::optional<std::string> handle_station(AleHost& host, const std::string& cmd,
     // The operator's hand on the transmit hold (docs/api.md).
     if (cmd == "emcon") {
         const std::string v = req["on"];
-        if (v == "Y" || v == "y" || v == "on" || v == "1") host.set_emcon(true);
-        else if (v == "N" || v == "n" || v == "off" || v == "0") host.set_emcon(false);
-        else if (!v.empty()) return error_reply("on must be Y or N");
+        if (v == "Y" || v == "y" || v == "on" || v == "1") {
+            host.emcon_on();
+        } else if (v == "N" || v == "n" || v == "off" || v == "0") {
+            // Two steps: the question, then the operator's y to that question.
+            const std::string id = req["prepare_id"], y = req["confirm"];
+            if (!id.empty() && y != "Y" && y != "y" && y != "N" && y != "n")
+                return error_reply("confirm is Y or N: the operator's answer. EMCON stays on");
+            if (y != "N" && y != "n") {
+                const bool answered = !id.empty();
+                EmconAsk a;
+                const bool released = answered ? host.release_emcon(id, &a) : (a = host.emcon_ask(), !a.on);
+                if (!released && a.on) return emcon_question(host, real, a, answered);
+            }
+        } else if (!v.empty()) {
+            return error_reply("on must be Y or N");
+        }
         JsonWriter w;
-        w.begin_object().field("ok", true).field("emcon", host.emcon()).end_object();
+        w.begin_object().field("ok", true);
+        write_emcon(w, host, real);
+        w.end_object();
         return w.str();
     }
     if (cmd == "rx_raw") {

@@ -32,6 +32,8 @@
 // a connection of its own (as the station book does, ops.h).
 #pragma once
 
+#include "emcon.h"
+
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -194,6 +196,7 @@ private:
     std::string meta(const std::string& k);
     void set_meta(const std::string& k, const std::string& v);
     Settings load();  // caller holds mu_
+    std::vector<EmconMode> automatic_modes();  // what the settings let go by itself
     void process(const std::string& id, std::set<std::string>& passive);
     void command(const Held& m, const std::string& text, bool enciphered);
     std::vector<Held> pool();

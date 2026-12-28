@@ -165,6 +165,11 @@ bool Training::start(std::string* error) {
     LoopbackModem::connect(*my_radio_, *ncs_radio_);
     me_->start();
     ncs_->start();
+    // A practice station has no radio and starts with no traffic of the
+    // operator's: it starts out of EMCON, so that a lesson can send and be
+    // answered. The real station's EMCON is not touched.
+    for (Core* c : {me_.get(), ncs_.get()})
+        while (c->emcon()) c->release_emcon(c->emcon_ask().prepare_id, nullptr);
     since_ = static_cast<long long>(std::time(nullptr));
     fs::path marker = fs::path(dir_) / "filled";
     if (fs::exists(marker)) {

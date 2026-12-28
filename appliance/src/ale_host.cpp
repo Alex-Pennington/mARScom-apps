@@ -36,6 +36,43 @@ StatusHead AleHost::status_head() {
     return s;
 }
 
+bool AleHost::emcon() {
+    std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    return ale_emcon_.on();
+}
+
+std::string AleHost::emcon_cause() {
+    std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    return ale_emcon_.cause();
+}
+
+void AleHost::emcon_on() {
+    std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    ale_emcon_.turn_on();
+}
+
+// No message store here: only standing grants can send by themselves.
+EmconAsk AleHost::ale_emcon_facts() {
+    EmconAsk a;
+    if (GaleKey* gk = gale_key())
+        for (auto& [mode, service] : gk->standing_services()) a.automatic.push_back({mode, "grant", service});
+    ale_emcon_.stamp(a);
+    return a;
+}
+
+EmconAsk AleHost::emcon_ask() {
+    std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    return ale_emcon_facts();
+}
+
+bool AleHost::release_emcon(const std::string& prepare_id, EmconAsk* now) {
+    std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    EmconAsk a = ale_emcon_facts();
+    if (ale_emcon_.release(prepare_id, a)) return true;
+    if (now) *now = std::move(a);
+    return false;
+}
+
 int64_t AleHost::log_now() { return static_cast<int64_t>(std::time(nullptr)); }
 
 std::string AleHost::guide_dir() const {

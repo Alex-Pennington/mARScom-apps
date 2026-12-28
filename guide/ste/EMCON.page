@@ -1,4 +1,4 @@
-; EN_SHA256 87d15c8d3ea2ce79259de9e9c97700c03bbfdb6d1bfedc561684618b1676d2a5
+; EN_SHA256 210be9f9c46c5b52dc28da8b2d374a901ddd5389df4269101fccc9e494700335
 PAGE EMCON
 TITLE EMCON: radio silence
 KIND topic
@@ -14,8 +14,14 @@ tunes and immediate resends. It also rejects the ALE answer step and each
 station step that keys the radio. After you set EMCON to off, answer y for
 each message. Give each automatic permission again.
 
-F11 sets EMCON to on immediately. F11 asks for confirmation before it sets
-EMCON to off.
+Each start of the station sets EMCON to on. This includes a start after a
+power failure and after a new installation. Messages and settings do not
+change.
+
+F11 sets EMCON to on immediately. Before F11 sets EMCON to off, it shows the
+number of messages that wait and the automatic modes that are on. Answer y to
+set EMCON to off. Answer n to keep EMCON on. If the facts change before you
+answer, the station asks again.
 
 CAUTION
 In training, EMCON and F11 apply only to the practice copy. They do not

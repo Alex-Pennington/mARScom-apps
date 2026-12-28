@@ -150,7 +150,7 @@ struct Station {
         CHECK(ring->load(&err));
         core->set_keyring(ring);
         CHECK(core->set_link_format(other, "plain", &err));
-        core->start();
+        start_released(*core);
     }
     ~Station() { core->stop(); }
 
@@ -426,7 +426,7 @@ void stations(const fs::path& dir) {
     const std::string data_b64 = "AAECAwQKDf+AdGVzdA==";
     for (const std::string service : {std::string("ars"), std::string("mars")}) {
         const std::string key = service == "ars" ? "ARS00" : mars_key;
-        a.core->set_emcon(true);
+        a.core->emcon_on();
         r = a.call({{"cmd", "send_file"},      {"service", service},       {"to_station", kCallB},
                     {"routing", kCallB},       {"originator_ri", kCallA},  {"from", kCallA},
                     {"to", kCallB},            {"file_name", "test.bin"},  {"file_b64", data_b64},    {"text", "FILE ATTACHED"}});
@@ -439,7 +439,7 @@ void stations(const fs::path& dir) {
         CHECK(ok(r) && str(r, "key") == key && yes(r, "key_published") == (service == "ars"));
         const std::string sealed_id = str(r, "out_id");
         CHECK(ok(a.call({{"cmd", "cancel"}, {"id", plain_id}})));
-        a.core->set_emcon(false);
+        release_emcon(*a.core);
         const std::string air = carry(a, b, service);
         CHECK(has(air, "BT") && !has(air, "test.bin") && !has(air, "TEST.BIN"));
         const std::string got = heard(b, seen);

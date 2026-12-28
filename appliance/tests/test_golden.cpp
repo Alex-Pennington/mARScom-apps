@@ -42,6 +42,8 @@
 #include "check.h"
 #include "services_fixture.h"
 
+#include <sqlite3.h>
+
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
@@ -92,6 +94,19 @@ namespace {
 std::map<std::string, std::string> g_files;  // "mars/x" is tests/golden-mars/x
 // Every message made or heard, for golden-mars/read.txt.
 std::vector<std::pair<std::string, std::string>> g_messages;
+
+// A release that leaves the event numbers in the golden files as they were:
+// EMCON's own log lines, at the start and at the release, are taken out.
+void release_quietly(Core& core) {
+    release_emcon(core);
+    sqlite3* db = nullptr;
+    CHECK(sqlite3_open(core.db_path().c_str(), &db) == SQLITE_OK);
+    sqlite3_busy_timeout(db, 5000);
+    CHECK(sqlite3_exec(db, "DELETE FROM events WHERE text LIKE 'EMCON %'", nullptr, nullptr, nullptr) == SQLITE_OK);
+    sqlite3_exec(db, "UPDATE sqlite_sequence SET seq = (SELECT COALESCE(MAX(rowid), 0) FROM events) WHERE name = 'events'",
+                 nullptr, nullptr, nullptr);
+    sqlite3_close(db);
+}
 
 void keep(const std::string& name, const std::string& bytes) { g_messages.emplace_back(name, bytes); }
 
@@ -419,6 +434,7 @@ void send_paths(const fs::path& dir) {
     const std::string db = (dir / "send.db").string();
     Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
     core.set_identity(fixed_identity("AAM497"), (dir / "send.id").string());
     auto ring = std::make_shared<keys::Keyring>((dir / "send.keys").string());
@@ -552,6 +568,7 @@ void voice_paths(const fs::path& dir) {
     Core core(on_mars_link(CoreConfig{"AAM497", (dir / "voice.db").string(), 3, 1, true}),
               std::make_unique<LoopbackModem>(0));
     core.set_services(voice_services());
+    release_quietly(core);
     // A station controller link, never started: nothing keys.
     SisLinkConfig sc;
     sc.dir = dir.string();
@@ -572,6 +589,7 @@ void bbs_paths(const fs::path& dir) {
     const std::string db = (dir / "bbs.db").string();
     Core core(on_mars_link(CoreConfig{"AAM499", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
     Station s{core, "bbs.txt", {}};
     s.run("bbs_set", {{"cmd", "bbs_set"}, {"machine_mode", "true"}, {"accept", "all"},
@@ -606,6 +624,7 @@ void forward_paths(const fs::path& dir) {
     const std::string db = (dir / "forward.db").string();
     Core core(on_mars_link(CoreConfig{"AAM499", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
     Station s{core, "forward.txt", {}};
     s.run("bbs_set", {{"cmd", "bbs_set"}, {"machine_mode", "true"}, {"accept", "all"}, {"ack", "auto"},
@@ -632,6 +651,7 @@ void parts_paths(const fs::path& dir) {
     const std::string db = (dir / "parts.db").string();
     Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     core.set_identity(fixed_identity("AAM497"), (dir / "parts.id").string());
     Station s{core, "parts.txt", {}};
     Store store(db);
@@ -666,6 +686,7 @@ void text_module_paths(const fs::path& dir) {
     const std::string db = (dir / "text.db").string();
     Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     auto ring = std::make_shared<keys::Keyring>((dir / "text.keys").string());
     std::string err;
     CHECK(ring->load(&err));
@@ -739,6 +760,7 @@ void air_paths(const fs::path& dir) {
     Core core(on_mars_link(cfg), std::move(modem));
     core.set_services(test_services());
     core.start();
+    release_quietly(core);
     acp201::Chat c;
     c.to = "AAM497";
     c.from = "AAR9AA";
@@ -770,6 +792,7 @@ void receive_paths(const fs::path& dir) {
     const std::string db = (dir / "receive.db").string();
     Core core(on_mars_link(CoreConfig{"AAM497", db, 3, 1, true}), std::make_unique<LoopbackModem>(0));
     core.set_services(test_services());
+    release_quietly(core);
     Store inbox(db);
     std::vector<fs::path> files;
     for (const char* set : {"mars-samples", "mars-samples-b2"})

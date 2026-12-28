@@ -307,8 +307,8 @@ int main() {
         a.set_services(test_services());
         Core b(on_mars_link(CoreConfig{"B", (dir / "b.db").string(), 3, 1, true}), std::move(mb));
         b.set_services(test_services());
-        a.start();
-        b.start();
+        start_released(a);
+        start_released(b);
 
         auto send = [&](char prec, const std::string& text) {
             std::string req = std::string(R"({"cmd":"send_acp127","service":"mars","to_station":"B","prec":")") + prec +

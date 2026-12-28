@@ -105,7 +105,7 @@ static std::unique_ptr<Core> make_core(const fs::path& dir, const std::string& c
     if (tune) tune(cfg);
     auto c = std::make_unique<Core>(cfg, std::move(m));
     c->set_services(test_services());
-    c->start();
+    start_released(*c);
     return c;
 }
 // Moves a message's filing time back, as if it had waited that long.
@@ -125,12 +125,12 @@ static void orderwire(const fs::path& dir) {
     CHECK(!c->orderwire("STA-B", "TWO LINES\nNOT ALLOWED", &err) && !err.empty());
     CHECK(!c->orderwire("STA-B", "", &err));
     // Sent as typed, no frame, ahead of traffic.
-    c->set_emcon(true);
+    c->emcon_on();
     std::string id = c->submit("STA-B", 'R', "SOME TRAFFIC", &err, SendOpts::in("mars"));
     CHECK(ok(api(*c, R"({"cmd":"orderwire","to":"STA-B","text":"QSL QRU NCS-A"})")));
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     CHECK(m->count() == 0);  // EMCON holds orderwire too
-    c->set_emcon(false);
+    release_emcon(*c);
     CHECK(wait_for([&] { return m->count() == 1; }));
     CHECK(m->last() == "QSL QRU NCS-A\r\n");
     m->finish();
@@ -187,12 +187,12 @@ static void handling_and_expiry(const fs::path& dir) {
     std::string err;
     // EMCON while they are filed and held: the core is running, and on a
     // loaded host its tick would otherwise send one before hold() reaches it.
-    c->set_emcon(true);
+    c->emcon_on();
     std::string late = c->submit("STA-B", 'R', "LATE BUT NOT EXPIRED", &err, SendOpts::in("mars"));
     std::string old = c->submit("STA-B", 'R', "TOO OLD TO SEND", &err, SendOpts::in("mars"));
     std::string fresh = c->submit("STA-B", 'R', "JUST FILED", &err, SendOpts::in("mars"));
     CHECK(c->hold(late, &err) && c->hold(old, &err) && c->hold(fresh, &err));
-    c->set_emcon(false);
+    release_emcon(*c);
     age(dir / "NCS-A.db", late, 90 * 60);
     age(dir / "NCS-A.db", old, 3 * 3600);
     CHECK(wait_for([&] { return state_of(*c, old) == "expired"; }));

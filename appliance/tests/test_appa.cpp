@@ -427,8 +427,8 @@ int main() {
             std::lock_guard<std::mutex> g(emu);
             a_events.push_back(t);
         });
-        a.start();
-        b.start();
+        start_released(a);
+        start_released(b);
 
         CHECK(wait_for([&] { return ma.refused >= 2; }));
         CHECK(!pa->ready());

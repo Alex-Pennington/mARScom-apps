@@ -261,7 +261,7 @@ int main() {
     LoopbackModem::connect(*ma, *mb);
     Core core(on_mars_link(CoreConfig{"STA-A", (dir / "a.db").string(), 3, 1, true}), std::move(ma));
     core.set_services(test_services());
-    core.start();
+    start_released(core);
     ApiServer api(core, api_port);
     CHECK(api.start());
     WebServer web(port, root.string(), [&core](const std::string& l) { return ApiServer::handle(core, l); });

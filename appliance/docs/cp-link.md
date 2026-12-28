@@ -20,8 +20,8 @@ slot (`docs/cipher-slot.md`) stands in its place, at the hand-off below.
   (5 s) before it arrives, by its capture's start plus the burst's offset (a
   scanner capture's listing), is still received but is not a byte heard now:
   it never restarts the gap. A live decode, or one with no stamp, does.
-- **EMCON.** `emcon` stops every send, acks included, until it is lifted. It
-  holds across a restart.
+- **EMCON.** `emcon` stops every send, acks included, until it is lifted. Each
+  start of the core is in EMCON (api.md, "emcon").
 - **The operator's hand on the queue.** `hold`, `release`, `cancel` and
   `requeue` a message. A message on the air can't be cancelled.
 - **Garbled and overheard copies kept.** A frame whose text fails its check

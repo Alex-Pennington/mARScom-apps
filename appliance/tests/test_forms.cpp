@@ -204,7 +204,7 @@ static Box out_of_can(const fs::path& dir, const std::string& typed, std::unique
     bool exists = false;
     CHECK(station::load_identity(base + ".id", *id, &exists, &err) && exists);
     b.core->set_identity(id, base + ".id");
-    b.core->start();
+    start_released(*b.core);
     // SETUP is done: it isn't offered again.
     r = call(*b.core, {{"cmd", "form_list"}, {"level", "zero"}});
     bool setup_listed = false;

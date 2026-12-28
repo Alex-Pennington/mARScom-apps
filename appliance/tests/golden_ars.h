@@ -100,6 +100,7 @@ void ars_station_cases(const fs::path& dir) {
     TapeModem* tape = modem.get();
     Core core(cfg, std::move(modem));
     core.set_services(ars_services());
+    release_quietly(core);
     core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
     core.set_identity(fixed_identity("QQRAA1"), (dir / "ars.id").string());
     auto ring = std::make_shared<keys::Keyring>((dir / "ars.keys").string());
@@ -183,6 +184,7 @@ void ars_station_cases(const fs::path& dir) {
         }
 
     core.start();
+    release_quietly(core);
     acp201::Chat c;
     c.to = "QQRAA1";
     c.from = "QQRBB2";

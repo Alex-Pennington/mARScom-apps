@@ -277,6 +277,7 @@ Engine::Engine(Core& core) : core_(core), clock_(system_now) {
         set_meta("scan_after", std::to_string(after));
     }
     guard.done = true;
+    core_.set_setting_modes([this] { return automatic_modes(); });
 }
 
 Engine::~Engine() {
@@ -738,6 +739,18 @@ std::vector<std::string> Engine::auto_ids_last_hour() {
     return out;
 }
 
+// For the question a release of EMCON asks (emcon.h). Machine mode is the
+// master switch: with it off no answer, receipt or routed message goes by
+// itself (gate).
+std::vector<EmconMode> Engine::automatic_modes() {
+    const Settings s = settings();
+    if (!s.machine_mode) return {};
+    std::vector<EmconMode> out{{"machine", "setting", ""}};
+    if (s.ack == "auto") out.push_back({"auto_qsl", "setting", ""});
+    if (s.routing) out.push_back({"routing", "setting", ""});
+    return out;
+}
+
 std::string Engine::gate(bool routed) {
     std::lock_guard<std::recursive_mutex> g(mu_);
     Settings s = load();
@@ -1081,6 +1094,7 @@ void stop(Core& core) {
     if (!slot) return;
     std::lock_guard<std::mutex> guard(slot->mu);
     if (slot->retired) return;
+    core.set_setting_modes(nullptr);  // it reads the engine
     slot->value.reset();  // Engine destructor stops the pump before close.
     slot->retired = true;
     std::lock_guard<std::mutex> g(g_mu);

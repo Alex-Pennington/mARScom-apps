@@ -306,8 +306,8 @@ int main() {
             a.set_services(test_services());
             Core b(on_mars_link(CoreConfig{"STA-B", (dir / "b.db").string(), 3, 1, true}), std::move(mb));
             b.set_services(test_services());
-            a.start();
-            b.start();
+            start_released(a);
+            start_released(b);
             // What B holds and reads for message id sent by A.
             auto arrived = [&](const std::string& id, const std::string& sent, const std::string& line,
                                const std::string& security) {
@@ -395,8 +395,8 @@ int main() {
             a.set_services(test_services());
             Core b(on_mars_link(CoreConfig{"B", (dir / "b.db").string(), 3, 1, true}), std::move(mb));
             b.set_services(test_services());
-            a.start();
-            b.start();
+            start_released(a);
+            start_released(b);
             std::string reply = ApiServer::handle(
                 a, R"({"cmd":"send_acp126","service":"mars","to_station":"B","calls":"NET","station":"AAR4XX","unclas":"false",)"
                    R"("text":"AAR4XX-NCS\nAAR4YY"})");

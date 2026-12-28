@@ -15,6 +15,7 @@
 #include "../src/station_view.h"
 #include "../src/web_server.h"
 #include "check.h"
+#include "emcon_release.h"
 
 #include <unistd.h>
 
@@ -326,6 +327,8 @@ int main() {
     amateur.replace(amateur.find(messages), messages.size(), R"("messages": {"formats": ["UNKNOWN"],)");
     CHECK(Services::from_texts({{"amateur", amateur}}, nullptr)->valid("amateur"));
     Terminal host(gk, svc, (dir / "plan.channels").string());
+    CHECK(host.emcon() && host.emcon_cause() == "restart");
+    release_emcon(host);
 
     gk->set_clock([&now] { return now; });
     call_checks(host, *controller, now);
@@ -403,13 +406,15 @@ int main() {
     v = parsed(AleApi::handle(host, R"({"cmd":"status"})"));
     CHECK(ok_of(v) && v.get("station")->s == "TERM-1" && v.get("queued") && v.get("queued")->n == 0 &&
           v.get("received")->n == 0 && v.get("usage") && !v.get("cap") && v.get("link") && v.get("keying") && v.get("radio_channel") &&
-          v.get("emcon") && !v.get("emcon")->b);
+          v.get("emcon") && !v.get("emcon")->b && v.get("emcon_cause")->s.empty());
     v = parsed(AleApi::handle(host, R"({"cmd":"emcon","on":"Y"})"));
     CHECK(ok_of(v) && v.get("emcon")->b && host.emcon());
     v = parsed(AleApi::handle(host, R"({"cmd":"status"})"));
     CHECK(v.get("emcon")->b);
     v = parsed(AleApi::handle(host, R"({"cmd":"emcon","on":"N"})"));
-    CHECK(ok_of(v) && !v.get("emcon")->b);
+    CHECK(ok_of(v) && v.get("emcon")->b && v.get("emcon_cause")->s == "operator");  // the question only
+    v = parsed(AleApi::handle(host, R"({"cmd":"emcon","on":"N","confirm":"Y","prepare_id":")" + v.get("prepare_id")->s + "\"}"));
+    CHECK(ok_of(v) && !v.get("emcon")->b && !host.emcon());
     v = parsed(AleApi::handle(host, R"({"cmd":"rx_raw"})"));
     CHECK(ok_of(v) && v.get("text") && v.get("text")->s.empty());
     v = parsed(AleApi::handle(host, R"({"cmd":"station_log"})"));

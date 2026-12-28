@@ -25,7 +25,7 @@ each call is in docs/api.md; this file is the checklist to build against.
 | Status strip, line 25 | `status` | — | `queued`, `sending`, `failed`, `unacked`, `held`, `emcon`, `link.gate`, `link.stations[]` (`station`, `state`) |
 | Send counts on the strip | `status` | — | `usage.used`, `usage.covers[]`, `usage.sources[]` (`source`, `active`, `used`) |
 | TRAINING banner | `training_status` | — | `on`, `since`, `samples`, `practice_station` |
-| EMCON on/off (confirm, default No) | `emcon` | `on` Y/N | `emcon` |
+| EMCON on; off in two steps (confirm, default No) | `emcon` | `on` Y; `on` N, then `on` N with `prepare_id` and `confirm` Y | `emcon`, `emcon_cause`, `released`, `changed`, `prepare_id`, `confirm` (`waiting`, `automatic[]`); `practice_emcon` in training |
 
 Poll `status` every 2 s while a screen is shown.
 
