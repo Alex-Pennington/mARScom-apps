@@ -227,8 +227,16 @@ void routed(const std::shared_ptr<const Services>& s) {
 // COMPOSE's check of a message in the amateur service, with the keys the screen
 // sends and no service named: the first station's service judges it, so no
 // MARS form is asked of it.
-void screen_service_message(const std::shared_ptr<const Services>& s) {
+void screen_service_message() {
     namespace fs = std::filesystem;
+    // The amateur table with no identity file, so that the service takes the station's address.
+    std::vector<std::string> refused;
+    const auto s = Services::from_texts(
+        {{"ars", table("../test-services/ars.json", "ars", R"("identity_file": "ars/own_address.txt")",
+                       R"("identity_file": null)")},
+         {"mars", table("mars.json", "mars", "", "")}},
+        &refused);
+    CHECK(refused.empty());
     const fs::path dir = fs::temp_directory_path() / ("pna_service_screen_" + std::to_string(::getpid()));
     fs::remove_all(dir);
     fs::create_directories(dir);
@@ -283,7 +291,7 @@ int main(int argc, char** argv) {
         composed(*s->find("acp"), record);
         modules(*s);
         routed(s);
-        screen_service_message(s);
+        screen_service_message();
         refused_names();
     }
     return check::report("test_service_rules");
