@@ -12,6 +12,11 @@ A keymaster issues key tapes. You choose whose tapes you take: check
 their fingerprint by voice or in person, then accept them. No bundle,
 handout or message can name a keymaster for you.
 
+The ARS service needs no key tape. It enciphers with one published key,
+ARS00, which is built into the box. That key is not secret: each person
+can read an ARS codress message with it. KEYS shows it apart from your
+tape keys, and you cannot zeroize or replace it.
+
 Which key is in use: "In use now" lists the keys the box sends with
 now. "Keys held" lists every key on the box, in use or not. A key held
 and not under "In use now" is on the box and is not the one it sends

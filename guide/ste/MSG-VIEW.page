@@ -1,4 +1,4 @@
-; EN_SHA256 c97e248e03f7eef505b0c8c243a7cf82ae4c54cc71f9473e8225c79862e1f4af
+; EN_SHA256 4515aba279280aeed74c5ba8b2824fa03f57b8d420961e4c41cab4160133f6e3
 PAGE MSG-VIEW
 TITLE Read a message
 KIND screen
@@ -12,6 +12,9 @@ DECODED tells you that the station has no key.
 EVENTS shows the message history, oldest event first. PROPS lists
 precedence, key name, source, destination, ALE address, data rate and
 checksum. It never shows the key itself.
+
+An ARS codress message uses the published key ARS00. The message is not
+secret. The screen tells you this.
 
 The message heading follows format lines 5 to 7 of AM 6 Net Plan Annex J,
 J.1.3, Table J-1. Precedence and DTG come first, then From, then To. The

@@ -2,7 +2,8 @@
 
 The appliance does codress through one slot. A **cipher module** fills it.
 Our own cipher, `pna-aes`, is built in and fills the slot when nothing else
-is installed. A net that uses another cipher hands its module out in the
+is installed. A service whose rules give a published key does not use the slot
+(below, "A published key"). A net that uses another cipher hands its module out in the
 member's handout packet, and the appliance loads it from there.
 
 This page is the spec. `sdk/pna_cipher.h` is the one file a module author
@@ -51,7 +52,7 @@ the form of its output, the size of one key, and four functions.
 | Field | Rule |
 | --- | --- |
 | `abi` | `PNA_CIPHER_ABI`, now 1. Any other version is refused. |
-| `name` | 1 to 32 of a-z, 0-9 and `-`. Tapes and handouts carry it. `pna-aes` is taken. |
+| `name` | 1 to 32 of a-z, 0-9 and `-`. Tapes and handouts carry it. `pna-aes` and `ars-null` are taken. |
 | `version` | 1 to 32 printable characters. Shown to the operator. |
 | `output` | `PNA_CIPHER_BYTES` or `PNA_CIPHER_TEXT` (below). |
 | `key_bytes` | the size of one key on the tape, 1 to 4,096. |
@@ -112,6 +113,12 @@ One command checks any module and prints PASS, WARN or FAIL for each check:
     pna-cipher-check path/to/module.so
     pna-cipher-check --builtin
 
+`--builtin` checks `pna-aes` with the checks below, and then `ars-null` with
+the checks of a cipher that takes one key: the published key loads; an empty
+key, a wrong length, each key that differs in one bit and random keys are
+refused; the key check, the round trip and a fresh result each time; a changed
+cipher text, date-time group or key indicator is refused.
+
 It exits 0 when nothing failed, 1 when something did, and 2 on a usage error.
 The checks:
 
@@ -130,6 +137,18 @@ The checks:
 
 The appliance runs the same checks before it installs a module. A module with
 any FAIL is not installed.
+
+## A published key: ars-null
+
+The rules of a service (`msg_form.h`) may give a published key. The amateur
+service (`messages.module` = `ars`) does: `ars-null`, the method of `pna-aes`
+under 32 zero bytes, with the key indicator `ARS00`
+(docs/ars-published-key.md). It takes no other key. `pna-aes` still refuses a
+key of zeros.
+
+That service sends and reads with `ars-null` alone. Each other service uses the
+slot and the keyring, as this page says. Neither takes the cipher of the other
+in its place, also when its own is missing or fails.
 
 ## How a module travels: the handout packet
 

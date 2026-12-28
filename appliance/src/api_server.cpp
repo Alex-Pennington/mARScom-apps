@@ -22,6 +22,7 @@
 #include "acp127.h"
 #include "acp201.h"
 #include "codress.h"
+#include "service_cipher.h"
 #include "compose.h"
 #include "crypto.h"
 #include "digest.h"
@@ -392,6 +393,22 @@ std::string keypair_refusal(const std::string& mismatch) {
     return "refused: " + mismatch + "; per-service keys are not built yet";
 }
 
+// The keys a codress message of ctx's service may go under: the service's
+// published key alone, else the keyring's keys current now.
+void fill_codress_keys(Core& core, compose::Context& ctx) {
+    ctx.codress_keys.clear();
+    if (const cipher::Published* p = cipher::published_for(ctx.service))
+        ctx.codress_keys.push_back({p->indicator, p->net});
+    else if (keys::Keyring* kr = core.keyring())
+        for (auto& k : kr->for_sending()) ctx.codress_keys.push_back({k.indicator, k.net});
+}
+
+// Says in a reply that the key is published, where the service's is.
+void published_fields(JsonWriter& w, const Service* service) {
+    if (const cipher::Published* p = cipher::published_for(service); p && p->notice)
+        w.field("key_published", true).field("key_notice", cipher::kPublishedNotice);
+}
+
 // service: the service whose table gives the form's identity defaults (its own
 // address for $CALL, the FM line and MSGID signer's prefix, the channel letters;
 // docs/api.md, compose_form and Services, "Each service's address on a send").
@@ -411,8 +428,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
         c.originator_prefix = sv->originator_prefix;
         c.channel_designator = sv->channel_designator;
     }
-    if (keys::Keyring* kr = core.keyring())
-        for (auto& k : kr->for_sending()) c.codress_keys.push_back({k.indicator, k.net});
+    fill_codress_keys(core, c);
     if (Ops* ops = core.ops()) {
         c.lookup = [ops](const std::string& name) -> std::optional<compose::BookHit> {
             auto e = ops->book_find(name);
@@ -480,6 +496,18 @@ std::string compose_templates(Core& core) {
         std::string why_not = p.available ? codress_no : p.why_not;
         w.begin_object().field("id", p.id).field("title", p.title).field("summary", p.summary).field("available", available);
         if (!available) w.field("why_not", why_not);
+        // A service with a published key needs no key tape: it is ready all the
+        // same. The others keep the answer above.
+        if (!available && p.available && p.id == "ACP127_CODRESS") {
+            std::vector<std::string> ready;
+            for (auto& name : services_of(p.id))
+                if (cipher::published_for(core.services()->find(name))) ready.push_back(name);
+            if (!ready.empty()) {
+                w.begin_array("ready_services");
+                for (auto& name : ready) w.field("", name);
+                w.end_array();
+            }
+        }
         w.begin_array("services");
         for (auto& sv : services_of(p.id)) w.field("", sv);
         w.end_array().end_object();
@@ -532,8 +560,10 @@ std::string compose_form(Core& core, std::map<std::string, std::string>& req) {
         .field("template", t->id)
         .field("title", t->title)
         .field("summary", t->summary)
-        .field("procedure", req["procedure"].empty() ? t->procedure : req["procedure"])
-        .begin_array("fields");
+        .field("procedure", req["procedure"].empty() ? t->procedure : req["procedure"]);
+    if ((req["procedure"].empty() ? t->procedure : req["procedure"]) == "ACP127_CODRESS")
+        published_fields(w, ctx.service);
+    w.begin_array("fields");
     for (auto& f : fields) {
         w.begin_object()
             .field("key", f.key)
@@ -574,7 +604,9 @@ compose::Result routed_check(Core& core, const compose::Draft& d, compose::Conte
     const std::string service = core.route_for("", r.to_targets[0]).service;
     if (service.empty()) return r;
     ctx.service = core.services()->find(service);
-    return ctx.service ? compose::check(d, ctx) : r;
+    if (!ctx.service) return r;
+    fill_codress_keys(core, ctx);
+    return compose::check(d, ctx);
 }
 
 std::string compose_check(Core& core, std::map<std::string, std::string>& req) {
@@ -590,10 +622,14 @@ std::string compose_check(Core& core, std::map<std::string, std::string>& req) {
     write_issues(w, r.issues);
     if (r.ready) {
         w.field("preview", r.message).field("to_station", r.to_station).field("prec", std::string(1, r.prec));
-        if (!r.codress_key.empty())
+        if (!r.codress_key.empty()) {
+            const cipher::Published* p = cipher::published_for(ctx.service);
             w.field("codress_key", r.codress_key)
                 .field("note", "This is the message before it is enciphered. It goes enciphered in key " +
-                                   r.codress_key + ": everything after the date-time group becomes cipher groups.");
+                                   r.codress_key + ": everything after the date-time group becomes cipher groups." +
+                                   (p && p->notice ? std::string(" ") + cipher::kPublishedNotice : std::string()));
+            published_fields(w, ctx.service);
+        }
         w.begin_array("to_targets");
         for (auto& t : r.to_targets) w.field("", t);
         w.end_array();
@@ -708,13 +744,13 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     // One copy for each station: a collective from the station book fans out.
     std::string err;
     std::vector<std::string> ids, refused;
-    // Codress: each copy is enciphered on its own, with a fresh nonce.
+    // Codress: each copy is enciphered on its own, with a fresh nonce. The key
+    // and the slot are those of the service the message goes in.
+    const Service* sends_in = core.services() ? core.services()->find(msg_service) : nullptr;
     std::string codress_key;
-    if (!r.codress_key.empty()) {
-        keys::Keyring* kr = core.keyring();
-        if (!kr) return error_reply("this station has no keyring");
-        if (!kr->send_key(r.codress_key, codress_key, &err)) return error_reply(err);
-    }
+    if (!r.codress_key.empty() &&
+        !cipher::send_key_for(sends_in, core.keyring(), r.codress_key, codress_key, &err))
+        return error_reply(err);
     std::string sent_text = r.message;
     for (auto& t : r.to_targets)
     for (size_t k = 0; k < parts.size(); ++k) {
@@ -730,9 +766,8 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
             // fills the slot; docs/cp-link.md, "The cipher hand-off".
             // ------------------------------------------------------------------
             std::vector<std::string> out;
-            if (!codress::encipher_sections(*core.cipher(), unsigned_parts[k], r.codress_key, codress_key, out, &e,
-                                            core.services() ? core.services()->find(msg_service) : nullptr,
-                                            cipher_how)) {
+            if (!codress::encipher_sections(*cipher::slot_for(sends_in, core.cipher()), unsigned_parts[k],
+                                            r.codress_key, codress_key, out, &e, sends_in, cipher_how)) {
                 refused.push_back(t + ": " + e);
                 err = e;
                 continue;
@@ -772,7 +807,10 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     if (ids.empty()) return error_reply(err);
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", ids[0]).field("procedure", r.procedure).field("message", sent_text);
-    if (!r.codress_key.empty()) w.field("codress_key", r.codress_key).field("clear", r.message);
+    if (!r.codress_key.empty()) {
+        w.field("codress_key", r.codress_key).field("clear", r.message);
+        published_fields(w, sends_in);
+    }
     w.field("signed", signed_msg);
     if (!unsigned_why.empty()) w.field("unsigned_why", unsigned_why);
     w.begin_array("ids");
@@ -917,18 +955,21 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
                                                          ? true
                                                          : core.card_verified(sc.signer));
     if (enciphered) {
+        const cipher::Published* pub = cipher::published_for(sv);
         w.field("codress", true)
             .field("codress_key", key_indicator)
             .field("deciphered", static_cast<bool>(clear))
             .field("inner_digest", digest::check_name(inner));
+        if (pub && key_indicator == pub->indicator) published_fields(w, sv);
         if (!clear) {
             std::string k;
-            bool held = core.keyring() && core.keyring()->receive_key(key_indicator, k);
+            const bool held = cipher::receive_key_for(sv, core.keyring(), key_indicator, k);
             crypto::wipe(k);
             w.field("why_not_deciphered",
                     held ? "its groups did not check with key " + key_indicator +
                                " (damaged, changed or another key), or it came before the key was loaded: see the log"
-                         : "this station holds no key " + key_indicator);
+                    : pub ? "the " + shown_service(sv->name) + " service reads only its published key " + pub->indicator
+                          : "this station holds no key " + key_indicator);
         }
     }
     // A digest that doesn't match: the text may have been garbled on the way.
@@ -3187,18 +3228,25 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         bool present = false;
         filemsg::File f;
         std::string err;
-        if (!filemsg::find(m->body, &present, f, &err)) {
+        // Under a published key the file is in the clear copy (Core::read_codress).
+        auto readable = [&core](const Message& x) {
+            const Service* sv = core.services() && !x.world.empty() ? core.services()->find(x.world) : nullptr;
+            if (cipher::published_for(sv) && codress::is_codress(x.body, sv))
+                if (auto c = core.clear(x.id)) return c->first;
+            return x.body;
+        };
+        if (!filemsg::find(readable(*m), &present, f, &err)) {
             // A file long enough to go in transmission sections (208.e): read
             // from all of them.
             received::Message one, whole;
-            if (!received::parse(m->body, one, nullptr) || !one.sections) return error_reply(err);
+            if (!received::parse(readable(*m), one, nullptr) || !one.sections) return error_reply(err);
             // Two long messages can share a heading and date-time group, so of
             // each section take the one whose serial is nearest its place.
             auto serial = [](const received::Message& x) { return std::atoi(x.serial.c_str()); };
             std::map<int, received::Message> nearest{{one.section, one}};
             for (auto& other : core.list(10000)) {
                 received::Message o;
-                if (!received::parse(other.body, o, nullptr) || !received::same_message(one, o) ||
+                if (!received::parse(readable(other), o, nullptr) || !received::same_message(one, o) ||
                     o.section == one.section)
                     continue;
                 const int place = serial(one) + o.section - one.section;
@@ -3313,6 +3361,7 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
                     strs("formats", fs);
                 }
                 w.field("encryption", x->encryption).field("acks", x->acks);
+                published_fields(w, x);
                 strs("automatic_modes", x->automatic_modes);
                 strs("waveforms", x->waveforms);
                 strs("payload_modes", x->payload_modes);
@@ -3517,6 +3566,11 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
             return w.str();
         }
         if (cmd == "key_zeroize") {
+            if (core.services())
+                for (const Service* sv : core.services()->all())
+                    if (const cipher::Published* p = cipher::published_for(sv); p && req["which"] == p->indicator)
+                        return error_reply(p->indicator + " is the published key of the " + shown_service(sv->name) +
+                                           " service: it is part of the program and can't be zeroized");
             int n = kr->zeroize(req["which"], &err);
             if (n <= 0) return error_reply(err);
             core.note(std::to_string(n) + " key(s) of " + req["which"] + " zeroized by the operator");
@@ -3540,7 +3594,32 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
                 .field("compliance", k.compliance())
                 .field("cnsa2_compliant", k.cnsa2)
                 .end_object();
-        w.end_array().end_object();
+        w.end_array();
+        // The published keys (service_cipher.h), apart from the keyring's, of the
+        // services the station works: no tape, zeroize or cipher module changes
+        // one, and a station that does not work the service shows none.
+        std::vector<std::pair<const Service*, const cipher::Published*>> published;
+        if (core.services())
+            for (const Service* sv : core.services()->all())
+                if (const cipher::Published* p = cipher::published_for(sv); p && p->notice && core.service_on(sv->name))
+                    published.push_back({sv, p});
+        if (!published.empty()) {
+            w.begin_array("published");
+            for (auto& [sv, p] : published) {
+                std::string check;
+                p->slot->key_check(p->indicator, p->key, check, nullptr);
+                w.begin_object()
+                    .field("indicator", p->indicator)
+                    .field("service", sv->name)
+                    .field("net", p->net)
+                    .field("check", check)
+                    .field("cipher", p->slot->info().name);
+                published_fields(w, sv);
+                w.end_object();
+            }
+            w.end_array();
+        }
+        w.end_object();
         return w.str();
     }
 

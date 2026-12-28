@@ -3,6 +3,7 @@
 #include "api_server.h"
 #include "bbs.h"
 #include "cipher_slot.h"
+#include "service_cipher.h"
 #include "compose.h"
 #include "core.h"
 #include "json.h"
@@ -249,7 +250,11 @@ bool Training::fill(std::string* error) {
     sent += send("P", kWelcome, "");
     sent += send("R", kCheckin, "");
     std::string key;
-    if (keys::Keyring* kr = ncs_->keyring())
+    const cipher::Published* pub =
+        cipher::published_for(ncs_->services() ? ncs_->services()->find(svc) : nullptr);
+    if (pub)
+        key = pub->indicator;
+    else if (keys::Keyring* kr = ncs_->keyring())
         for (auto& k : kr->for_sending())
             if (k.net == "TRAINING NET") key = k.indicator;
     if (!key.empty()) sent += send("R", kSecret, key);

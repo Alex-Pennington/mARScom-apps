@@ -230,5 +230,83 @@ std::vector<Check> run_checks(const Slot& s) {
     return out;
 }
 
+
+std::vector<Check> run_published_checks(const Slot& s, const std::string& key) {
+    std::vector<Check> out;
+    auto add = [&](const std::string& what, bool ok, const std::string& d = "") {
+        out.push_back({what, ok ? Result::pass : Result::fail, d});
+    };
+    if (!s.usable()) {
+        add("the module loads", false, s.why_unusable());
+        return out;
+    }
+    const Info& in = s.info();
+    add("the module loads", true, in.name + " " + in.version + ", " + std::to_string(in.key_bytes) + "-byte keys");
+
+    std::string err, ready;
+    const bool loads = s.load_key(kInd, key, ready, &err);
+    crypto::wipe(ready);
+    add("the published key loads", loads, loads ? "" : err);
+    if (!loads) return out;
+
+    // Each other key is refused: an empty key, a wrong length, each key that
+    // differs from the published one in one bit, and random keys.
+    {
+        std::vector<std::string> other = {"", key.substr(0, key.size() - 1), key + std::string(1, '\0'),
+                                          key + "X"};
+        for (size_t i = 0; i < key.size(); ++i)
+            for (int bit = 0; bit < 8; ++bit) {
+                std::string k = key;
+                k[i] = static_cast<char>(k[i] ^ (1 << bit));
+                other.push_back(k);
+            }
+        for (int i = 0; i < 16; ++i) other.push_back(crypto::random_bytes(key.size()));
+        size_t took = 0;
+        for (auto& k : other) {
+            std::string e;
+            if (s.load_key(kInd, k, ready, &e)) ++took;
+            crypto::wipe(ready);
+        }
+        add("each other key is refused", took == 0,
+            took ? "load_key took " + std::to_string(took) + " other key(s)" : std::to_string(other.size()) + " keys");
+    }
+    {
+        std::string c1, c2, e;
+        const bool ok = s.key_check(kInd, key, c1, &e) && s.key_check(kInd, key, c2, &e) && c1 == c2;
+        add("the key check", ok, ok ? "e.g. " + c1 : e);
+    }
+    {
+        std::string bad;
+        for (auto& t : sample_texts()) {
+            std::string c, back, e;
+            if (!s.encrypt(kInd, key, kDtg, t, c, &e) || !s.decrypt(kInd, key, kDtg, c, back, &e) || back != t ||
+                (t.size() > 8 && c.find(t) != std::string::npos)) {
+                bad = "a message of " + std::to_string(t.size()) + " characters: " + e;
+                break;
+            }
+        }
+        add("messages round-trip", bad.empty(), bad);
+    }
+    {
+        const std::string t = "MADE-UP TEXT FOR THE HARNESS";
+        std::string c, c2, e;
+        const bool made = s.encrypt(kInd, key, kDtg, t, c, &e) && s.encrypt(kInd, key, kDtg, t, c2, &e);
+        add("the same text enciphers differently each time", made && c != c2);
+        if (!made) return out;
+        auto refused = [&](const std::string& what, const std::string& ind, const std::string& dtg,
+                           const std::string& cipher) {
+            std::string back, why;
+            bool said = false;
+            const bool read = s.decrypt(ind, key, dtg, cipher, back, &why, &said);
+            add(what, !read && said, !read && said ? "" : "it was not refused");
+            crypto::wipe(back);
+        };
+        refused("a changed cipher is refused", kInd, kDtg, flip(c, in.text));
+        refused("a changed date-time group is refused", kInd, "R 231041Z NOV 2026", c);
+        refused("another key indicator is refused", kInd2, kDtg, c);
+    }
+    return out;
+}
+
 }  // namespace cipher
 }  // namespace pna

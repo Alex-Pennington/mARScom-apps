@@ -2,6 +2,7 @@
 
 #include "acp201.h"
 #include "codress.h"
+#include "service_cipher.h"
 #include "core.h"
 #include "crypto.h"
 #include "frame.h"
@@ -572,7 +573,12 @@ bool Engine::set_rule(const Rule& r0, int64_t* id, std::string* error) {
     }
     r.ale = ale;
     if (!valid_sched(r.sched)) return fail(error, "schedule must be empty or HHMMZ");
-    if (!r.key.empty() && resolve_key(core_.keyring(), r.key).empty())
+    // A service with a published key takes that key alone, and no other service takes it.
+    const cipher::Published* pub = cipher::published_for(core_.services()->find(r.world));
+    if (pub && !r.key.empty() && r.key != pub->indicator)
+        return fail(error, "the " + shown_service(r.world) + " service sends only with its published key " +
+                               pub->indicator);
+    if (!pub && !r.key.empty() && resolve_key(core_.keyring(), r.key).empty())
         return fail(error, "no key " + r.key + " to send with on this station (our cipher's keys only: keys_list)");
     std::string ale_s = join(r.ale, ",");
     if (r.id == 0) {

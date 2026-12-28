@@ -110,6 +110,20 @@ void ars_station_cases(const fs::path& dir) {
     CHECK(slot);
     if (!slot) return;
     core.set_cipher(slot);
+    // ars-null draws a fresh nonce each time, so for the recorded bytes the
+    // same fixed module and tape key stand in the place of the published key
+    // (test_ars_cipher covers ars-null itself). It is not a published key:
+    // the replies say nothing of one.
+    static cipher::Published fixed;
+    fixed.slot = slot;
+    fixed.indicator = fixed_tape().keys[0].indicator;
+    fixed.key = fixed_tape().keys[0].secret;
+    fixed.net = fixed_tape().net;
+    fixed.notice = false;
+    pna::ars::replace_published_for_test(&fixed);
+    struct PutBack {
+        ~PutBack() { pna::ars::replace_published_for_test(nullptr); }
+    } put_back;
     CHECK(core.set_link_format("QQRCC3", "plain", &err));
     const auto services = ars_services();
     const Service* sv = services->find("ars");

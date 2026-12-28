@@ -749,6 +749,10 @@ message rules (`messages.module`) have for the template and that its table allow
 offers those for a message of that service. `procedures` is the list for a message with no
 service.
 
+`ACP127_CODRESS` is `available` only with a key tape key current now. A service with a published
+key needs none: where the procedure is not `available` and such a service allows it, the
+procedure also has `ready_services`, the names of those services.
+
 `procedure` and `prec` are what the traffic samples use for that template;
 `procedures` lists every procedure the template may go in.
 `services` on a procedure names the services it may go in, and on a template the
@@ -2443,7 +2447,8 @@ memory after use and never written to the log.
   `deciphered` says whether this station read it. When it did, the fields
   describe the inner message, `inner_digest` is its digest check, and the
   outer digest stays in `digest`. When it didn't, `why_not_deciphered` says
-  why.
+  why. Where the message is under its service's published key, `key_published`
+  is true and `key_notice` says that the message is not secret.
 
 ### Net keys
 
@@ -2477,7 +2482,30 @@ Nothing is blocked by the label: every key sends and reads as before. It
 only shows which keys a recording of today's sealed traffic could expose
 later (record now, decrypt later). docs/crypto.md has the rule.
 - `key_zeroize {which}`: wipes one key (`QXR01`) or a whole tape (`QXR`).
-  Returns `zeroized`, the count.
+  Returns `zeroized`, the count. A published key is refused: it is part of the
+  program.
+
+### A published key
+
+The amateur service (`messages.module` = `ars`) enciphers codress with the
+published key `ARS00` (docs/ars-published-key.md). No other service uses it,
+and this service uses no other key. A codress call for it needs no key tape.
+
+- `compose_form` for `ACP127_CODRESS`, `compose_check`, `compose_send`,
+  `retransmit` with `key`, `services_list` (each such service), a message's
+  `props`, an in-box list item and `parse_traffic` carry `key_published`
+  (true) and `key_notice` ("This key is published. The message is not
+  secret.") where the published key applies. A reply for another service never
+  carries them.
+- `keys_list` adds `published`, apart from `keys`, for the services the station
+  works: `indicator`, `service`,
+  `net`, `check`, `cipher` (`ars-null`), `key_published` and `key_notice`. The
+  field is absent on a station that works no such service.
+- `get_file` reads a file of a message under a published key from its clear
+  copy.
+- `send_file` has no `key`. To send a file enciphered, send the stored message
+  again with `retransmit` and a `key`; under transmit hold (`emcon`), cancel
+  the queued clear message first, so that it does not go on the air.
 
 Checked against the code at this tip (ask 39): every shape above is what the
 core answers. Two things changed since fb1ec9f. In training these four calls
@@ -2696,7 +2724,8 @@ docs/cipher-slot.md is the spec.
   won't load, so codress is off).
 - `cipher_install {path}`: installs the module in a folder (`module.so` and
   `lib/`, or a packet folder holding `cipher/`). It must pass every slot
-  check. Returns the same as `cipher_status`.
+  check. A module that takes the name of a built-in cipher (`pna-aes`,
+  `ars-null`) is refused. Returns the same as `cipher_status`.
 - `cipher_remove`: takes the installed module out; `pna-aes` is back in the
   slot. Keys for the removed module stay held but aren't used. With no module
   installed it answers `ok` false, `error` "no installed cipher module".
