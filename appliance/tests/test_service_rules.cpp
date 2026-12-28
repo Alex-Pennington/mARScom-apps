@@ -224,6 +224,63 @@ void routed(const std::shared_ptr<const Services>& s) {
     fs::remove_all(dir);
 }
 
+// COMPOSE's check of a message in the amateur service, with the keys the screen
+// sends and no service named: the first station's service judges it, so no
+// MARS form is asked of it.
+void screen_service_message() {
+    namespace fs = std::filesystem;
+    // The amateur table with no identity file, so that the service takes the station's address.
+    std::vector<std::string> refused;
+    const auto s = Services::from_texts(
+        {{"ars", table("../test-services/ars.json", "ars", R"("identity_file": "ars/own_address.txt")",
+                       R"("identity_file": null)")},
+         {"mars", table("mars.json", "mars", "", "")}},
+        &refused);
+    CHECK(refused.empty());
+    const fs::path dir = fs::temp_directory_path() / ("pna_service_screen_" + std::to_string(::getpid()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    {
+        Core core(CoreConfig{"UHAAAAA", (dir / "a.db").string(), 3, 1, true}, std::make_unique<LoopbackModem>(0));
+        core.set_services(s);
+        core.set_ops(std::make_shared<Ops>(core.station(), core.db_path()));
+        call(core, {{"cmd", "book_put"}, {"name", "UHBBBBB"}, {"kind", "station"}, {"call", "UHBBBBB"}, {"service", "ars"}});
+        CHECK(core.route_for("", "UHBBBBB").service == "ars");
+
+        const Fields acp127 = {{"template", "SVC"}, {"procedure", "ACP127_PLAINDRESS"}, {"routing", "UHBBBBB"},
+                               {"to", "UHBBBBB"}, {"to_station", ""}, {"originator", "UHAAAAA"}, {"from", "UHAAAAA"}};
+        const Fields acp126 = {{"template", "SVC"}, {"procedure", "ACP126_PLAINDRESS"}, {"calls", "UHBBBBB"},
+                               {"to", "UHBBBBB"}, {"to_station", ""}, {"station", "UHAAAAA"}, {"from", "UHAAAAA"}};
+        for (const Fields* screen : {&acp127, &acp126}) {
+            Fields f{{"cmd", "compose_check"}, {"refs", "147 060426Z NOV 2026"}, {"svc_text", "PLEASE SEND AGAIN"}};
+            f.insert(f.end(), screen->begin(), screen->end());
+            for (const char* cmd : {"compose_check", "compose_send"}) {
+                f[0].second = cmd;
+                const JsonValue v = call(core, f);
+                const JsonValue* procedure = v.get("procedure");
+                // compose_check says ready, compose_send says ok.
+                const JsonValue* took = v.get(std::string(cmd) == "compose_check" ? "ready" : "ok");
+                const bool sent = procedure && procedure->s == (*screen)[1].second && took &&
+                                  took->type == JsonValue::Type::Bool && took->b;
+                if (!sent) std::cout << cmd << " " << (*screen)[1].second << ": " << error_of(v) << "\n";
+                CHECK(sent);
+            }
+        }
+        CHECK(core.list(10).size() == 2);
+
+        // With none picked, the form and the list name the service's own usual
+        // procedure, not the station's 16L one.
+        const JsonValue form = call(core, {{"cmd", "compose_form"}, {"template", "SVC"}, {"service", "ars"}});
+        CHECK(form.get("procedure") && form.get("procedure")->s == "ACP127_PLAINDRESS");
+        for (const char* t : {"SVC", "FREE_FORM"}) {
+            CHECK(compose::service_template_usual(*s->find("ars"), t) == "ACP127_PLAINDRESS");
+            CHECK(compose::service_template_usual(*s->find("mars"), t) == "16L_P2P_FULL");
+        }
+        CHECK(compose::service_template_usual(*s->find("ars"), "GENADMIN_SIMPLE").empty());
+    }
+    fs::remove_all(dir);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -234,6 +291,7 @@ int main(int argc, char** argv) {
         composed(*s->find("acp"), record);
         modules(*s);
         routed(s);
+        screen_service_message();
         refused_names();
     }
     return check::report("test_service_rules");

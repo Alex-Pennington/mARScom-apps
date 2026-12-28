@@ -534,7 +534,10 @@ std::string compose_templates(Core& core) {
         for (auto& [sv, procs] : own) w.field("", sv);
         w.end_array().begin_array("service_procedures");
         for (auto& [sv, procs] : own) {
-            w.begin_object().field("service", sv).begin_array("procedures");
+            // The service's own usual procedure: the list above names the station's.
+            w.begin_object().field("service", sv)
+                .field("procedure", compose::service_template_usual(*core.services()->find(sv), t.id))
+                .begin_array("procedures");
             for (auto& p : procs) w.field("", p);
             w.end_array().end_object();
         }
@@ -554,14 +557,18 @@ std::string compose_form(Core& core, std::map<std::string, std::string>& req) {
     auto fields = compose::form(req["template"], req["procedure"], ctx, &err);
     if (fields.empty()) return error_reply(err);
     const compose::Template* t = compose::find_template(req["template"]);
+    // With none picked, the usual one of the rules the fields are of.
+    const std::string procedure = !req["procedure"].empty() ? req["procedure"]
+                                  : ctx.service ? compose::service_template_usual(*ctx.service, t->id)
+                                                : t->procedure;
     JsonWriter w;
     w.begin_object()
         .field("ok", true)
         .field("template", t->id)
         .field("title", t->title)
         .field("summary", t->summary)
-        .field("procedure", req["procedure"].empty() ? t->procedure : req["procedure"]);
-    if ((req["procedure"].empty() ? t->procedure : req["procedure"]) == "ACP127_CODRESS")
+        .field("procedure", procedure);
+    if (procedure == "ACP127_CODRESS")
         published_fields(w, ctx.service);
     w.begin_array("fields");
     for (auto& f : fields) {
@@ -589,11 +596,16 @@ std::string compose_form(Core& core, std::map<std::string, std::string>& req) {
 std::vector<std::string> split_targets(const std::string& s);
 // The service a draft's identity defaults come from: the request's, else the
 // service the route function gives its first station, as compose_send works
-// the message's service out.
+// the message's service out. The first station is to_station, else the first of
+// the line that the form calls with, as compose::check takes it: the rules of
+// that service judge the draft, so it must be known before the check.
 std::string draft_service(Core& core, std::map<std::string, std::string>& req) {
     if (!req["service"].empty()) return req["service"];
-    auto t = split_targets(req["to_station"]);
-    return t.empty() ? std::string() : core.route_for("", t[0]).service;
+    for (const char* key : {"to_station", "routing", "calls", "call"}) {
+        auto t = split_targets(req[key]);
+        if (!t.empty()) return core.route_for("", t[0]).service;
+    }
+    return std::string();
 }
 
 // compose::check, in the rules of the service the message goes in. A draft that
