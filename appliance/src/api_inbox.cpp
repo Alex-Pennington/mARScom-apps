@@ -5,6 +5,7 @@
 #include "bbs.h"
 #include "cipher_slot.h"
 #include "codress.h"
+#include "service_cipher.h"
 #include "compose.h"
 #include "msg_form.h"
 #include "core.h"
@@ -362,6 +363,7 @@ struct Item {
     std::vector<std::string> recipients, qsl;
     bool mine = false, read = false, processed = false, discarded = false, format_error = false,
          enciphered = false;
+    bool published_key = false;  // enciphered under its service's published key
     // Reserved for evidence of receipt by the ultimate addressee.
     bool delivered = false;
     Flags f;
@@ -399,6 +401,8 @@ Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const Bb
     }
     it.enciphered = codress::is_codress(r.m.body, sv);
     if (it.enciphered) it.key = codress::indicator_of(r.m.body, sv);
+    if (const cipher::Published* p = cipher::published_for(sv))
+        it.published_key = it.enciphered && p->notice && it.key == p->indicator;
     std::string err;
     it.parsed = received::parse(r.m.body, it.rm, &err, sv);
     it.parse_error = err;
@@ -490,6 +494,7 @@ void write_item(JsonWriter& w, const Item& it, bool with_body = false) {
         .field("tag", it.f.tag)
         .field("corrected", !it.f.corrected.empty())
         .field("created_at", static_cast<long long>(it.row.m.created_at));
+    if (it.published_key) w.field("key_published", true).field("key_notice", cipher::kPublishedNotice);
     w.begin_array("qsl");
     for (auto& q : it.qsl) w.field("", q);
     w.end_array();
@@ -1244,6 +1249,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
     auto opts = SendOpts::in(svc);
     if (r->m.direction == "out" && req["lines"].empty())
         opts.resend_of = r->m.id;
+    const Service* key_service = nullptr;
     if (!key_name.empty()) {
         // Enciphered only in a service whose table allows it, before any key is touched.
         Route rt = core.route_for(svc, dst);
@@ -1251,9 +1257,13 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
         if (const Service* sv = core.services() ? core.services()->find(rt.service) : nullptr; sv && !sv->encryption)
             return err_reply("refused: the " + shown_service(rt.service) + " service carries no enciphered traffic");
         if (enciphered) return err_reply("it is enciphered already; send it without a key");
-        ind = resolve_key(core.keyring(), key_name);
+        key_service = core.services() ? core.services()->find(rt.service) : nullptr;
+        if (const cipher::Published* p = cipher::published_for(key_service))
+            ind = key_name == p->indicator || key_name == p->net ? p->indicator : key_name;
+        else
+            ind = resolve_key(core.keyring(), key_name);
         std::string secret;
-        if (ind.empty() || !core.keyring()->send_key(ind, secret, &err)) {
+        if (ind.empty() || !cipher::send_key_for(key_service, core.keyring(), ind, secret, &err)) {
             crypto::wipe(secret);
             return err_reply(err.empty() ? "no key " + key_name + " to send with on this station" : err);
         }
@@ -1270,9 +1280,8 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
                 return n;
             };
         std::vector<std::string> air;
-        bool ok = core.cipher() &&
-                  codress::encipher_sections(*core.cipher(), body, ind, secret, air, &err,
-                                             core.services() ? core.services()->find(rt.service) : nullptr, how);
+        const std::shared_ptr<cipher::Slot> slot = cipher::slot_for(key_service, core.cipher());
+        bool ok = slot && codress::encipher_sections(*slot, body, ind, secret, air, &err, key_service, how);
         crypto::wipe(secret);
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
         for (const std::string& part : air) {
@@ -1297,7 +1306,10 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
     CoreStatus s = core.status();
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", r->m.id).field("out_id", id).field("to", dst)
-        .field("key", ind).field("route", s.modem)
+        .field("key", ind);
+    if (const cipher::Published* p = cipher::published_for(key_service); p && p->notice)
+        w.field("key_published", true).field("key_notice", cipher::kPublishedNotice);
+    w.field("route", s.modem)
         .field("route_note", "everything goes out the station's one transmit route until transmit is unlocked");
     if (compress) w.field("compress", "no compression on this station yet: sent uncompressed");
     if (core.emcon()) w.field("emcon", "EMCON is on: it waits in the outbox");
@@ -1961,6 +1973,9 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
         } else {
             rec.reset();
         }
+        const cipher::Published* pub = enc ? cipher::published_for(service_of(core, m.world)) : nullptr;
+        const bool published =
+            pub && pub->notice && codress::indicator_of(m.body, service_of(core, m.world)) == pub->indicator;
         w.begin_object("props")
             .field("precedence", acp127::prec_name(it.parsed && it.rm.prec ? it.rm.prec : m.prec))
             .field("compress", false)
@@ -1972,8 +1987,9 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
             .field("data_rate", data_rate)
             .field("interleave", interleave)
             .field("checksum", digest::check_name(digest::check(m.body, service_of(core, m.world))))
-            .field("props_note", props_note)
-            .end_object();
+            .field("props_note", props_note);
+        if (published) w.field("key_published", true).field("key_notice", cipher::kPublishedNotice);
+        w.end_object();
         if (rec) w.raw("reception", rec->block);
         else w.field_null("reception");
         w.field("decoded", decoded).field("decoded_note", note).field("corrected_text", it.f.corrected);

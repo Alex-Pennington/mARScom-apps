@@ -19,6 +19,9 @@
 namespace pna {
 
 struct Service;  // services.h
+namespace cipher {
+struct Published;  // service_cipher.h
+}
 namespace acp201 {
 struct Chat;
 }
@@ -87,6 +90,9 @@ public:
 
     // ---- writing ----
 
+    // The published key of this service's codress (service_cipher.h). Null, as
+    // for every service that names none: the station's cipher slot and keyring.
+    virtual const cipher::Published* published_cipher() const { return nullptr; }
     // Why the program composes nothing for this service, "" when it may.
     virtual std::string refusal() const { return ""; }
     // The three below default to what the program does for every table with no

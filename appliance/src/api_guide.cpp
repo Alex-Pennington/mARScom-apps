@@ -18,6 +18,7 @@
 #include "keys.h"
 #include "ops.h"
 #include "parts.h"
+#include "service_cipher.h"
 
 #include <algorithm>
 #include <ctime>
@@ -63,6 +64,12 @@ std::vector<guide::Step> steps_of(Core& core) {
         set("SCHEDULE", !ops->sched_list().empty());
     }
     if (keys::Keyring* kr = core.keyring()) set("KEYS", !kr->for_sending().empty());
+    // Where each service of this station has a published key, there is no tape to load.
+    if (core.services() && !core.services()->all().empty()) {
+        bool every = true;
+        for (const Service* sv : core.services()->all()) every = every && cipher::published_for(sv);
+        if (every) set("KEYS", true);
+    }
     bool sent = false;
     for (auto& m : core.list(500))
         if (m.direction == "out" && m.state != "cancelled" && operator_message(m)) {

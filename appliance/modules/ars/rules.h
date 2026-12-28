@@ -12,6 +12,7 @@
 #include "msg_form.h"
 
 #include "../mars/rules.h"
+#include "cipher.h"
 
 namespace pna {
 namespace ars {
@@ -49,6 +50,9 @@ public:
     bool may_omit_marking() const override { return mars_.may_omit_marking(); }
     bool joins_address() const override { return mars_.joins_address(); }
     bool chat_needs_time() const override { return mars_.chat_needs_time(); }
+
+    // Codress goes under the published key (cipher.h).
+    const cipher::Published* published_cipher() const override { return &published(); }
 
     // Reading takes what it took before, also a 16L message.
     bool read(const std::string& raw, received::Message& out, std::string* error) const override {

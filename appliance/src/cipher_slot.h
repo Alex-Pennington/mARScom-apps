@@ -29,6 +29,9 @@ namespace pna {
 namespace cipher {
 
 constexpr const char* kBuiltinName = "pna-aes";
+// The built-in cipher with a published key (service_cipher.h). It never goes
+// in the station's slot, so no installed module may take its name.
+constexpr const char* kPublishedName = "ars-null";
 
 struct Info {
     std::string name, version;

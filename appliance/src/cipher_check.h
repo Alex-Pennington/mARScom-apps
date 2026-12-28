@@ -20,6 +20,10 @@ struct Check {
 };
 
 std::vector<Check> run_checks(const Slot& s);
+// The checks of a cipher that takes one published key and no other (ars-null,
+// service_cipher.h): run_checks cannot apply, as it loads random keys. A
+// changed message, date-time group or indicator fails here, not only warns.
+std::vector<Check> run_published_checks(const Slot& s, const std::string& key);
 // True when nothing failed (warnings allowed).
 bool passed(const std::vector<Check>& checks);
 

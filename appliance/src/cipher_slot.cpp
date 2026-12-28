@@ -333,9 +333,9 @@ std::shared_ptr<Slot> install(const std::string& from, const std::string& dir, c
         fs::remove_all(tmp, ec);
         return fail(error, err), nullptr;
     }
-    if (s->info().name == kBuiltinName) {
+    if (s->info().name == kBuiltinName || s->info().name == kPublishedName) {
         fs::remove_all(tmp, ec);
-        return fail(error, std::string("a module may not take the built-in cipher's name (") + kBuiltinName + ")"), nullptr;
+        return fail(error, "a module may not take a built-in cipher's name (" + s->info().name + ")"), nullptr;
     }
     for (auto& c : run_checks(*s))
         if (c.result == Result::fail) {

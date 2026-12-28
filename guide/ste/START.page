@@ -1,4 +1,4 @@
-; EN_SHA256 f1e97df616ad9a0de8dc7ff966c919b58684260c11747575f1dedf2e2d88b92c
+; EN_SHA256 ddbfb8b4e8ba38a3746e04e12589bc57fd6679f8f1c53ec2589e45348a2bf4d7
 ; The first-start walkthrough. guide_start adds the steps, done or not,
 ; from what the station holds.
 PAGE START
@@ -19,7 +19,7 @@ later.
  3. Select the keymaster whose authority you accept.
  4. Enter your channels.
  5. Check when your nets meet.
- 6. Load your key tape.
+ 6. Load your key tape. ARS does not use one: its key is published.
  7. Send your first message.
 
 Only you can select your keymaster. The station, a bundle or a handout

@@ -4,6 +4,7 @@
 
 #include "acp201.h"
 #include "codress.h"
+#include "service_cipher.h"
 #include "compose.h"
 #include "msg_form.h"
 #include "crypto.h"
@@ -436,14 +437,20 @@ void Core::read_codress(const std::string& id, const std::string& body) {
     const Service* sv = services() && row && !row->world.empty() ? services()->find(row->world) : nullptr;
     std::string ind = codress::indicator_of(body, sv);
     if (ind.empty()) return;
-    auto slot = cipher();
+    // The service's published key, or the station's slot and keyring: never
+    // one in the place of the other (service_cipher.h).
+    const cipher::Published* pub = cipher::published_for(sv);
+    auto slot = cipher::slot_for(sv, cipher());
     if (!slot->usable()) {
         log(id, "codress in key " + ind + " not read: " + slot->why_unusable());
         return;
     }
     std::string key;
-    if (!keys_ || !keys_->receive_key(ind, key)) {
-        log(id, "codress in key " + ind + ": this station holds no such key, so it can't be read here");
+    if (!cipher::receive_key_for(sv, keys_.get(), ind, key)) {
+        log(id, "codress in key " + ind +
+                    (pub ? ": the " + shown_service(sv->name) + " service reads only its published key " +
+                               pub->indicator
+                         : ": this station holds no such key, so it can't be read here"));
         return;
     }
     // ---- CIPHER HAND-OFF (receive) -----------------------------------------

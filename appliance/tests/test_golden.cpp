@@ -26,6 +26,7 @@
 #include "../src/crypto.h"
 #include "../src/digest.h"
 #include "../src/codress.h"
+#include "../modules/ars/cipher.h"
 #include "../src/filemsg.h"
 #include "../src/gale_key.h"
 #include "../src/json.h"

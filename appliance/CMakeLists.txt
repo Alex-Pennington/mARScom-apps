@@ -107,7 +107,7 @@ set(PNA_ALE_SOURCES
 set(PNA_MESSAGING_SOURCES
   store acp126 acp127 acp201 compose received bbs api_bbs forms api_forms codress route bundle parts
   filemsg core api_server api_guide api_ops api_inbox api_roundtrip station keys crypto digest ops
-  mars_import cipher_slot cipher_check msg_form)
+  mars_import cipher_slot cipher_check msg_form service_cipher)
 foreach(_s ${PNA_ALE_SOURCES})
   get_filename_component(_b ${_s} NAME_WE)
   if(_b IN_LIST PNA_MESSAGING_SOURCES)
@@ -188,6 +188,7 @@ add_library(pna_core STATIC
   modules/mars/digest.cpp
   modules/mars/compose.cpp
   modules/ars/rules.cpp
+  modules/ars/cipher.cpp
   modules/registry.cpp
   src/ops.cpp
   src/api_ops.cpp
@@ -209,6 +210,7 @@ add_library(pna_core STATIC
   src/appa.cpp
   src/appa_modem.cpp
   src/cipher_slot.cpp
+  src/service_cipher.cpp
   src/cipher_check.cpp
   src/bbs.cpp
   src/api_bbs.cpp
@@ -251,12 +253,15 @@ add_library(test_text_module MODULE tests/modules/text_module.c)
 set_target_properties(test_text_module PROPERTIES PREFIX "")
 target_link_libraries(test_text_module PRIVATE OpenSSL::Crypto)
 add_library(test_broken_module MODULE tests/modules/broken_module.c)
+# A module that takes the name of the cipher with the published key.
+add_library(test_reserved_module MODULE tests/modules/reserved_module.c)
+set_target_properties(test_reserved_module PROPERTIES PREFIX "")
 set_target_properties(test_broken_module PROPERTIES PREFIX "")
 add_library(test_template_module MODULE sdk/cipher_template.c)
 set_target_properties(test_template_module PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 target_include_directories(test_template_module PRIVATE sdk)
 
-foreach(t test_frame test_core test_greybeard test_acp127 test_received test_templates test_compose test_link test_ops test_sched test_config test_crypto test_codress test_station test_badday test_import test_s5066 test_appa test_appa_m110 test_cipher_slot test_cp_link test_acp127_ops test_groundzero test_firststart test_forms test_parts test_guide test_bbs test_inbox test_web test_tuner test_training test_station_view test_settings test_worlds test_route_next test_bbs_worlds test_gale_key test_records test_bbs_migrate test_sis_controller test_setup_status test_scanner_trim test_audio_levels test_capture_audio test_flac test_recordings test_rx_log test_receivers_status test_station_shapes test_recordings_map test_services_s2 test_channels_record test_steps test_ale_call test_roundtrip test_no_service_names test_all_captures test_qsl_any test_receipt_back test_receipt_address test_core_api test_rx_service_link test_standing_busy test_key_cnsa test_send_payload_mode test_help_ask test_voice_no_decoder test_guide_language test_golden test_clear_raw test_form_rules test_service_rules)
+foreach(t test_frame test_core test_greybeard test_acp127 test_received test_templates test_compose test_link test_ops test_sched test_config test_crypto test_codress test_station test_badday test_import test_s5066 test_appa test_appa_m110 test_cipher_slot test_cp_link test_acp127_ops test_groundzero test_firststart test_forms test_parts test_guide test_bbs test_inbox test_web test_tuner test_training test_station_view test_settings test_worlds test_route_next test_bbs_worlds test_gale_key test_records test_bbs_migrate test_sis_controller test_setup_status test_scanner_trim test_audio_levels test_capture_audio test_flac test_recordings test_rx_log test_receivers_status test_station_shapes test_recordings_map test_services_s2 test_channels_record test_steps test_ale_call test_roundtrip test_no_service_names test_all_captures test_qsl_any test_receipt_back test_receipt_address test_core_api test_rx_service_link test_standing_busy test_key_cnsa test_send_payload_mode test_help_ask test_voice_no_decoder test_guide_language test_golden test_clear_raw test_form_rules test_service_rules test_ars_cipher)
   add_executable(${t} tests/${t}.cpp)
   target_link_libraries(${t} PRIVATE pna_core)
   target_compile_definitions(${t} PRIVATE PNA_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}" PNA_BUILD_DIR="${CMAKE_CURRENT_BINARY_DIR}")
@@ -267,6 +272,7 @@ endforeach()
 add_library(test_fixed_module MODULE tests/modules/fixed_module.c)
 set_target_properties(test_fixed_module PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 add_dependencies(test_golden test_fixed_module)
+add_dependencies(test_ars_cipher test_text_module test_reserved_module)
 add_library(test_fixed_text_module MODULE tests/modules/fixed_text_module.c)
 set_target_properties(test_fixed_text_module PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 add_dependencies(test_golden test_fixed_text_module)
