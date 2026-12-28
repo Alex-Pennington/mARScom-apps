@@ -3595,12 +3595,13 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
                 .field("cnsa2_compliant", k.cnsa2)
                 .end_object();
         w.end_array();
-        // The published keys (service_cipher.h), apart from the keyring's: each
-        // is always there, and no tape, zeroize or cipher module changes it.
+        // The published keys (service_cipher.h), apart from the keyring's, of the
+        // services the station works: no tape, zeroize or cipher module changes
+        // one, and a station that does not work the service shows none.
         std::vector<std::pair<const Service*, const cipher::Published*>> published;
         if (core.services())
             for (const Service* sv : core.services()->all())
-                if (const cipher::Published* p = cipher::published_for(sv); p && p->notice)
+                if (const cipher::Published* p = cipher::published_for(sv); p && p->notice && core.service_on(sv->name))
                     published.push_back({sv, p});
         if (!published.empty()) {
             w.begin_array("published");

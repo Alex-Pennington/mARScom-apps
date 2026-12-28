@@ -488,6 +488,11 @@ void stations(const fs::path& dir) {
     CHECK(held && held->arr.size() == 2);
     r = a.call({{"cmd", "key_zeroize"}, {"which", "ARS00"}});
     CHECK(!ok(r) && has(str(r, "error"), "published key"));
+    // A station that does not work the ARS service lists no published key.
+    a.core->set_services_on({"mars"});
+    CHECK(!a.call({{"cmd", "keys_list"}}).get("published"));
+    a.core->set_services_on({"ars", "mars", "acp"});
+    CHECK(a.call({{"cmd", "keys_list"}}).get("published"));
     CHECK(ok(a.call({{"cmd", "key_zeroize"}, {"which", tape.tape}})));
     CHECK(a.ring->list().empty());
     CHECK(ok(a.call(compose("ars", "", "ARS AFTER ZEROIZE"))));

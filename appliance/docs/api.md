@@ -2497,9 +2497,10 @@ and this service uses no other key. A codress call for it needs no key tape.
   (true) and `key_notice` ("This key is published. The message is not
   secret.") where the published key applies. A reply for another service never
   carries them.
-- `keys_list` adds `published`, apart from `keys`: `indicator`, `service`,
+- `keys_list` adds `published`, apart from `keys`, for the services the station
+  works: `indicator`, `service`,
   `net`, `check`, `cipher` (`ars-null`), `key_published` and `key_notice`. The
-  field is absent on a station with no such service.
+  field is absent on a station that works no such service.
 - `get_file` reads a file of a message under a published key from its clear
   copy.
 - `send_file` has no `key`. To send a file enciphered, send the stored message
