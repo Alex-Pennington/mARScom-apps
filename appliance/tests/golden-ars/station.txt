@@ -1,0 +1,281 @@
+### key_import reply [157 bytes]
+{"ok":true,"net":"TEST NET","tape":"QXR","added":3,"already":0,"expired":0,"compliance":"not CNSA 2.0 compliant","cnsa2_compliant":false,"store_mode":"real"}
+### compose_send ACP127_PLAINDRESS reply [559 bytes]
+{"ok":true,"id":"QQRAA1-1","procedure":"ACP127_PLAINDRESS","message":"VZCZC     UU\r\r\nRR QQRBB2\r\r\nDE QQRAA1 #0001 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2/TEST ONE\r\r\nBT\r\r\nUNCLAS\r\r\nTEST MESSAGE\r\r\nBT\r\r\n[DIGEST:2B3CE69548DA118BF617BFDD33A06108]\r\r\n[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["QQRAA1-1"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send ACP127_PLAINDRESS queued 1 [456 bytes]
+id=QQRAA1-1 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR QQRBB2
+DE QQRAA1 #0001 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+BT
+UNCLAS
+TEST MESSAGE
+BT
+[DIGEST:2B3CE69548DA118BF617BFDD33A06108]
+[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]
+
+
+
+
+
+
+
+NNNN
+### compose_send ACP127_CODRESS reply [1264 bytes]
+{"ok":true,"id":"QQRAA1-2","procedure":"ACP127_CODRESS","message":"VZCZC     UU\r\r\nRR QQRBB2\r\r\nDE QQRAA1 #0002 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026 QXR01\r\r\nGR 49\r\r\nBT\r\r\nCFKRP4LE C25RXHBX C67Q920I C26L0HQ4 C64YS3N3 CTESCVQT C7ON21RO\r\r\nCRBLYKZR B9PBURH6 B9PBQC90 B944H9RX DG0DYT9I C1CMVSFP ESCAJ0YY\r\r\nEWOJ9LMA EOQ1VEEX E2J9JKJD CBKR8XBM EQR0J72Z DLHV3VLM CDYRE3YD\r\r\nB1N8NW7Q E4KWKFX1 B7YVKQ1M EORBPDQ7 B5MUU7HW E2MHHZ9W B1P6RSMV\r\r\nE2LNE0ZA EZ8Q0KVQ B1P4UX84 B51ILAC0 B12CABB7 B1P6THN4 EQD3ERHW\r\r\nB51KJG7S EQSAPG37 B1PATCYT EYN5CTYT E6J9P84I E0L0EW9N B51SI6CP\r\r\nE6JNOUSO ESPVYFUE EUP21568 ESBSBR8I E2LXBSOA EQQ5TYI0 MUKBFH4Y\r\r\nBT\r\r\n[DIGEST:27576F213E0361AC0F9291E9E75609D6]\r\r\n\n\n\n\n\n\n\nNNNN","codress_key":"QXR01","clear":"VZCZC     UU\r\r\nRR QQRBB2\r\r\nDE QQRAA1 #0002 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2/TEST ONE\r\r\nBT\r\r\nUNCLAS\r\r\nTEST MESSAGE\r\r\nBT\r\r\n[DIGEST:2B3CE69548DA118BF617BFDD33A06108]\r\r\n[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["QQRAA1-2"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send ACP127_CODRESS queued 1 [1098 bytes]
+id=QQRAA1-2 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR QQRBB2
+DE QQRAA1 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026 QXR01
+GR 49
+BT
+CFKRP4LE C25RXHBX C67Q920I C26L0HQ4 C64YS3N3 CTESCVQT C7ON21RO
+CRBLYKZR B9PBURH6 B9PBQC90 B944H9RX DG0DYT9I C1CMVSFP ESCAJ0YY
+EWOJ9LMA EOQ1VEEX E2J9JKJD CBKR8XBM EQR0J72Z DLHV3VLM CDYRE3YD
+B1N8NW7Q E4KWKFX1 B7YVKQ1M EORBPDQ7 B5MUU7HW E2MHHZ9W B1P6RSMV
+E2LNE0ZA EZ8Q0KVQ B1P4UX84 B51ILAC0 B12CABB7 B1P6THN4 EQD3ERHW
+B51KJG7S EQSAPG37 B1PATCYT EYN5CTYT E6J9P84I E0L0EW9N B51SI6CP
+E6JNOUSO ESPVYFUE EUP21568 ESBSBR8I E2LXBSOA EQQ5TYI0 MUKBFH4Y
+BT
+[DIGEST:27576F213E0361AC0F9291E9E75609D6]
+
+
+
+
+
+
+
+NNNN
+--- clear, key QXR01
+VZCZC     UU
+RR QQRBB2
+DE QQRAA1 #0002 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+BT
+UNCLAS
+TEST MESSAGE
+BT
+[DIGEST:2B3CE69548DA118BF617BFDD33A06108]
+[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]
+
+
+
+
+
+
+
+NNNN
+### compose_send ACP126_PLAINDRESS reply [522 bytes]
+{"ok":true,"id":"QQRAA1-3","procedure":"ACP126_PLAINDRESS","message":"VZCZC\r\r\nQQRBB2 DE QQRAA1 NR 001\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2/TEST ONE\r\r\nBT\r\r\nUNCLAS\r\r\nTEST MESSAGE\r\r\nBT\r\r\n[DIGEST:2B3CE69548DA118BF617BFDD33A06108]\r\r\n[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["QQRAA1-3"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send ACP126_PLAINDRESS queued 1 [425 bytes]
+id=QQRAA1-3 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC
+QQRBB2 DE QQRAA1 NR 001
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+BT
+UNCLAS
+TEST MESSAGE
+BT
+[DIGEST:2B3CE69548DA118BF617BFDD33A06108]
+[SIG:QQRAA1:597C8FB0A99104E0CC18C69673AF4BD6458E7B9AEAFEA7C6D8CA2CF4AF79C0DE8CC660709594AECA2468BB866DA72B28C9EC684C1732BBE266333A0FA6737905]
+
+
+
+
+
+
+
+NNNN
+### compose_send ACP126_SIMPLE reply [455 bytes]
+{"ok":true,"id":"QQRAA1-4","procedure":"ACP126_SIMPLE","message":"VZCZC\r\r\nQQRBB2 DE QQRAA1 NR 002\r\r\nBT\r\r\nUNCLAS\r\r\nTEST MESSAGE\r\r\nBT\r\r\n[DIGEST:2B3CE69548DA118BF617BFDD33A06108]\r\r\n[SIG:QQRAA1:B143D0AEB78F0CA44ED5BE5A8DCFA7AFBA7517D6079096F7883C11410D9A01843F4EF6EB09FA041767EC7B6BAE85889E8E216B9BC9F03260AE570BD63625D301]\r\r\n\n\n\n\n\n\n\nNNNN","signed":true,"ids":["QQRAA1-4"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send ACP126_SIMPLE queued 1 [371 bytes]
+id=QQRAA1-4 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC
+QQRBB2 DE QQRAA1 NR 002
+BT
+UNCLAS
+TEST MESSAGE
+BT
+[DIGEST:2B3CE69548DA118BF617BFDD33A06108]
+[SIG:QQRAA1:B143D0AEB78F0CA44ED5BE5A8DCFA7AFBA7517D6079096F7883C11410D9A01843F4EF6EB09FA041767EC7B6BAE85889E8E216B9BC9F03260AE570BD63625D301]
+
+
+
+
+
+
+
+NNNN
+### compose_send ACP201_CHAT reply [199 bytes]
+{"ok":true,"id":"QQRAA1-5","procedure":"ACP201_CHAT","message":"QQRBB2 DE QQRAA1 // TEST MESSAGE // 1200Z K","signed":false,"ids":["QQRAA1-5"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send ACP201_CHAT queued 1 [147 bytes]
+id=QQRAA1-5 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+QQRBB2 DE QQRAA1 // TEST MESSAGE // 1200Z K
+### compose_send PLAIN reply [162 bytes]
+{"ok":true,"id":"QQRAA1-6","procedure":"PLAIN","message":"TEST MESSAGE","signed":false,"ids":["QQRAA1-6"],"to_targets":["QQRBB2"],"issues":[],"store_mode":"real"}
+### compose_send PLAIN queued 1 [121 bytes]
+id=QQRAA1-6 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link=plain mode= transport= resend_of=
+---
+TEST MESSAGE
+### send_acp127 reply [308 bytes]
+{"ok":true,"id":"QQRAA1-7","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nRR QQRBB2\r\r\nDE QQRAA1 #0003 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2\r\r\nBT\r\r\nUNCLAS TEST LINE ONE\r\r\nTEST LINE TWO\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp127 queued 1 [274 bytes]
+id=QQRAA1-7 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR QQRBB2
+DE QQRAA1 #0003 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2
+BT
+UNCLAS TEST LINE ONE
+TEST LINE TWO
+BT
+
+
+
+
+
+
+
+NNNN
+### send_file reply [404 bytes]
+{"ok":true,"id":"QQRAA1-8","edition":"ACP 127(G), November 1988","message":"VZCZC     UU\r\r\nRR QQRBB2\r\r\nDE QQRAA1 #0004 3261200\r\r\nZNR UUUUU\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2\r\r\nBT\r\r\nUNCLAS TEST LINE ONE\r\r\nTEST LINE TWO\r\r\nFILE SIZE 13 CRC 26689E65\r\r\nNAME ORSXG5BOMJUW4\r\r\nAAAQEAYEBIG77ADUMVZXI\r\r\nEND FILE\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_file queued 1 [358 bytes]
+id=QQRAA1-8 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC     UU
+RR QQRBB2
+DE QQRAA1 #0004 3261200
+ZNR UUUUU
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2
+BT
+UNCLAS TEST LINE ONE
+TEST LINE TWO
+FILE SIZE 13 CRC 26689E65
+NAME ORSXG5BOMJUW4
+AAAQEAYEBIG77ADUMVZXI
+END FILE
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp126 simple reply [315 bytes]
+{"ok":true,"id":"QQRAA1-9","source":"ACP 126(C) paras. 106 and 107, with details from MARS traffic samples 43, 44 and 45 that differ from it","procedure":"ACP126_SIMPLE","message":"VZCZC\r\r\nQQRBB2 QQRCC3 DE QQRAA1 NR 003\r\r\nBT\r\r\nUNCLAS\r\r\nTEST LINE ONE\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp126 simple queued 1 [191 bytes]
+id=QQRAA1-9 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC
+QQRBB2 QQRCC3 DE QQRAA1 NR 003
+BT
+UNCLAS
+TEST LINE ONE
+BT
+
+
+
+
+
+
+
+NNNN
+### send_acp126 plaindress reply [374 bytes]
+{"ok":true,"id":"QQRAA1-10","source":"ACP 126(C) paras. 106 and 107, with details from MARS traffic samples 43, 44 and 45 that differ from it","procedure":"ACP126_PLAINDRESS","message":"VZCZC\r\r\nQQRBB2 QQRCC3 DE QQRAA1 NR 004\r\r\nR 221200Z NOV 2026\r\r\nFM QQRAA1\r\r\nTO QQRBB2\r\r\nBT\r\r\nUNCLAS\r\r\nTEST LINE ONE\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### send_acp126 plaindress queued 1 [237 bytes]
+id=QQRAA1-10 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC
+QQRBB2 QQRCC3 DE QQRAA1 NR 004
+R 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2
+BT
+UNCLAS
+TEST LINE ONE
+BT
+
+
+
+
+
+
+
+NNNN
+### send_chat reply [101 bytes]
+{"ok":true,"id":"QQRAA1-11","message":"QQRBB2 DE QQRAA1 // TEST CHAT // 1200Z K","store_mode":"real"}
+### send_chat queued 1 [145 bytes]
+id=QQRAA1-11 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+QQRBB2 DE QQRAA1 // TEST CHAT // 1200Z K
+### send_chat plain link reply [143 bytes]
+{"ok":true,"id":"QQRAA1-12","message":"chat|QQRAA122120000123|QQRCC3 DE QQRAA1 // \r\n\r\nTEST CHAT\r\n\r\n // K 22-1200Z","store_mode":"real"}
+### send_chat plain link queued 1 [179 bytes]
+id=QQRAA1-12 src=QQRAA1 dst=QQRCC3 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+chat|QQRAA122120000123|QQRCC3 DE QQRAA1 // 
+
+TEST CHAT
+
+ // K 22-1200Z
+### book station reply [31 bytes]
+{"ok":true,"store_mode":"real"}
+### net_open reply [279 bytes]
+{"ok":true,"id":"NET-1","net":[{"id":"NET-1","name":"TEST NET","ncs":"QQRAA1","exercise":false,"open":true,"opened_at":1795348800,"closed_at":0,"checked_in":0,"channel":"","sitting_end":0,"service":null,"world":null,"roster":["QQRBB2"],"missing":["QQRBB2"]}],"store_mode":"real"}
+### net_callup reply [289 bytes]
+{"ok":true,"id":"QQRAA1-13","net":"NET-1","to_station":"ALL","called":["QQRBB2"],"message":"VZCZC\r\r\nQQRBB2 DE QQRAA1 NR 005\r\r\nBT\r\r\nNET TEST NET IS OPEN. NET CONTROL IS QQRAA1.\r\r\nCHECK IN WITH NET CONTROL.\r\r\nTEST NET CALL\r\r\nBT\r\r\n\n\n\n\n\n\n\nNNNN","store_mode":"real"}
+### net_callup queued 1 [249 bytes]
+id=QQRAA1-13 src=QQRAA1 dst=ALL prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+VZCZC
+QQRBB2 DE QQRAA1 NR 005
+BT
+NET TEST NET IS OPEN. NET CONTROL IS QQRAA1.
+CHECK IN WITH NET CONTROL.
+TEST NET CALL
+BT
+
+
+
+
+
+
+
+NNNN
+### receipt reply [131 bytes]
+{"ok":true,"id":"IN-1","marked":true,"sent":true,"out_id":"QQRAA1-14","frame_ack":"none","frame_ack_reason":"","store_mode":"real"}
+### receipt queued 1 [172 bytes]
+id=QQRAA1-14 src=QQRAA1 dst=QQRBB2 prec=R state=queued service=ars link= mode= transport= resend_of=
+---
+QQRBB2-CM DE QQRAA1-CM//QSL _R_QQRBB2 #0031 3261200/QQRAA1  //1200K
+### CP ack [12 bytes]
+ack|ABC123
+
+### CP nack [13 bytes]
+nack|ABC124
+

@@ -2,7 +2,8 @@
 // test links the program's sources with its own rules that know nothing beyond
 // ACP, in place of the built-in module. A departure from ACP that returns to
 // src/ is then still taken on reading, or still written, and fails here. The
-// link fails if src/ needs anything of the module but built_in_rules().
+// link fails if src/ needs anything of a module but built_in_rules() and
+// built_in_modules().
 #include "../src/acp126.h"
 #include "../src/acp127.h"
 #include "../src/acp201.h"
@@ -51,6 +52,10 @@ namespace msgform {
 const Rules& built_in_rules() {
     static const AcpOnly rules;
     return rules;
+}
+const std::vector<Module>& built_in_modules() {
+    static const std::vector<Module> none;
+    return none;
 }
 }  // namespace msgform
 }  // namespace pna
@@ -712,12 +717,17 @@ std::string joined_sections(const std::vector<std::string>& bodies) {
     return received::text_of(whole);
 }
 
-// The fixture's table with encryption, less the forms only a module makes.
+// The fixture's table with encryption, less the forms only a module makes, and
+// with no messages.module, so that the test's rules are its rules.
 std::shared_ptr<const pna::Services> acp_services() {
     std::ifstream in(test_services_source_dir() + "/mars.json");
     std::string table(std::istreambuf_iterator<char>(in), {});
     for (size_t at; (at = table.find("\"16L_")) != std::string::npos;)
         table.erase(at, table.find('"', table.find(',', at)) - at);
+    const std::string named = "\"module\": \"mars\",";
+    const size_t p = table.find(named);
+    CHECK(p != std::string::npos);
+    if (p != std::string::npos) table.erase(p, named.size());
     auto s = pna::Services::from_texts({{"mars", table}}, nullptr);
     CHECK(s && s->find("mars"));
     return s;

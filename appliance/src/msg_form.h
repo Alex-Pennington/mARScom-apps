@@ -5,7 +5,7 @@
 // It covers reading (received traffic and the digest check) and writing:
 // describe (the forms and their fields), write (the text of a message) and
 // seal (the digest line). The defaults of the writing calls are ACP as written.
-// The built-in rules serve every service.
+// Each service's table names its rules (messages.module, rules_for below).
 #pragma once
 
 #include "acp126.h"
@@ -19,6 +19,9 @@
 namespace pna {
 
 struct Service;  // services.h
+namespace acp201 {
+struct Chat;
+}
 
 namespace msgform {
 
@@ -84,6 +87,19 @@ public:
 
     // ---- writing ----
 
+    // Why the program composes nothing for this service, "" when it may.
+    virtual std::string refusal() const { return ""; }
+    // The three below default to what the program does for every table with no
+    // messages.module. ACP has none of them, so the rules of a null module
+    // turn them off (msg_form.cpp).
+    // Whether a composed message takes the station's signature line.
+    virtual bool signs() const { return true; }
+    // Whether chat to a plain link goes in CP's "chat|ID|" form and its "ack|"
+    // and "nack|" answers are sent.
+    virtual bool cp_chat() const { return true; }
+    // Changes the automatic receipt line, built as a chat line.
+    virtual void receipt(acp201::Chat& c) const { (void)c; }
+
     // describe: what these rules add to ACP's forms, and change in them.
     virtual void describe(compose::Catalog& catalog) const { (void)catalog; }
     // The envelope fields of a procedure describe() added; false for any other.
@@ -145,11 +161,26 @@ public:
     virtual std::string seal(const std::string& message) const { return message; }
 };
 
-// The rules of a service; nullptr for a caller that has none in hand.
+// The rules of a service, by its table's messages.module: null, ACP as
+// written; a name, that module's rules, or rules that compose nothing when the
+// program does not have it. built_in_rules() for a table with no column and for
+// a caller with no service in hand.
 const Rules& rules_for(const Service* service);
 
-// The built-in rules. Defined by the module linked into the program.
+// The rules of a table with no messages.module, as before the column. Defined
+// by the module linked into the program, as built_in_modules() is.
 const Rules& built_in_rules();
+
+// Takes out every template but free text, the service message and plain text.
+// The others come from MARS traffic samples and no publication defines them.
+void acp_templates(compose::Catalog& catalog);
+
+// The rules that a table may name.
+struct Module {
+    const char* name;
+    const Rules* rules;
+};
+const std::vector<Module>& built_in_modules();
 
 }  // namespace msgform
 }  // namespace pna

@@ -80,6 +80,12 @@ const Procedure* find_procedure(const std::string& id);
 // Format eligibility (docs/api.md, Services). The cipher lock applies even
 // when the service lists an enciphered procedure in messages.formats.
 bool needs_encipherment(const std::string& procedure);
+// Whether the service's rules have this procedure, or this template, at all
+// (msg_form.h). False for a service that composes nothing.
+bool service_has_procedure(const Service& service, const std::string& procedure);
+bool service_has_template(const Service& service, const std::string& template_id);
+// The procedures a template may go in for that service, by its rules.
+std::vector<std::string> service_template_procedures(const Service& service, const std::string& template_id);
 // Empty if allowed, otherwise a reason naming the format and service.
 std::string format_refusal(const std::string& procedure, const Service& service);
 const Template* find_template(const std::string& id);

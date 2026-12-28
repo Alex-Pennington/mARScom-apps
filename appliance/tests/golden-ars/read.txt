@@ -1,0 +1,203 @@
+### free text ACP127_PLAINDRESS wrap=N [491 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=[lines over 69 characters]
+### free text ACP127_PLAINDRESS wrap=Y [466 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO][THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=
+### free text ACP127_CODRESS wrap=N [491 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=[lines over 69 characters]
+### free text ACP126_PLAINDRESS wrap=N [465 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=[lines over 69 characters]
+### free text ACP126_PLAINDRESS wrap=Y [440 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO][THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=
+### free text ACP126_SIMPLE wrap=N [415 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=[lines over 69 characters]
+### free text ACP126_SIMPLE wrap=Y [390 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE][QQRBB2 AND QQRCC3][THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO][THAT BREAKING AT SIXTY NINE HAS WORK TO DO]
+warnings=
+### marking UNCLAS ACP127_PLAINDRESS [333 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### marking UNCLAS ACP126_PLAINDRESS [307 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### marking UNCLAS ACP126_SIMPLE [257 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### marking UNCLAS EFTO ACP127_PLAINDRESS [338 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS EFTO security=ZNY EEEEE enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### marking UNCLAS EFTO ACP126_PLAINDRESS [312 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS EFTO security= enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### marking UNCLAS EFTO ACP126_SIMPLE [262 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS EFTO security= enciphered=0 group_count=-1
+text=[MARKING TEST]
+warnings=
+### service message ACP127_PLAINDRESS [387 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=P originator=QQRAA1 serial=0042 time_filed=3261200 channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=[QQRCC3|]
+class_line=UNCLAS SVC security=ZNR UUUUU enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
+### service message ACP126_PLAINDRESS [357 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=P originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|TEST ONE][|TEST PLAIN NAME] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
+### service message ACP126_SIMPLE [307 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=051 time_filed= channel=ABC 7
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[REF YOUR 147 060426Z NOV 2026][PLEASE SEND THIS MESSAGE AGAIN.]
+warnings=
+### chat line [81 bytes]
+format=ACP201_CHAT digest=none
+not read: format line 1: no line starts with VZCZC
+### plain text [70 bytes]
+format= digest=none
+not read: format line 1: no line starts with VZCZC
+### received traffic [262 bytes]
+format=16L_P2P_ABBR digest=none
+form=acp127-folded procedure=16L_P2P_ABBR prec=R originator=QQRBB2 serial=0031 time_filed=3261200 channel= 0
+routing=[QQRAA1] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[PLEASE RECEIPT]
+warnings=
+### sent 14 [81 bytes]
+format=ACP201_CHAT digest=none
+not read: format line 1: no line starts with VZCZC
+### sent 13 [331 bytes]
+format=ACP126_SIMPLE digest=none
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=005 time_filed= channel= 0
+routing=[QQRBB2] from=| to= info=
+class_line= security= enciphered=0 group_count=-1
+text=[NET TEST NET IS OPEN. NET CONTROL IS QQRAA1.][CHECK IN WITH NET CONTROL.][TEST NET CALL]
+warnings=[no UNCLAS line]
+### sent 12 [70 bytes]
+format= digest=none
+not read: format line 1: no line starts with VZCZC
+### sent 11 [81 bytes]
+format=ACP201_CHAT digest=none
+not read: format line 1: no line starts with VZCZC
+### sent 10 [279 bytes]
+format=ACP126_PLAINDRESS digest=none
+form=acp126 procedure=ACP126_PLAINDRESS prec=R originator=QQRAA1 serial=004 time_filed= channel= 0
+routing=[QQRBB2][QQRCC3] from=QQRAA1| to=[QQRBB2|] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE]
+warnings=
+### sent 9 [255 bytes]
+format=ACP126_SIMPLE digest=none
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=003 time_filed= channel= 0
+routing=[QQRBB2][QQRCC3] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST LINE ONE]
+warnings=
+### sent 8 [383 bytes]
+format=ACP127_PLAINDRESS digest=none
+form=acp127 procedure=ACP127_PLAINDRESS prec=R originator=QQRAA1 serial=0004 time_filed=3261200 channel= 0
+routing=[QQRBB2] from=QQRAA1| to=[QQRBB2|] info=
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST LINE ONE][TEST LINE TWO][FILE SIZE 13 CRC 26689E65][NAME ORSXG5BOMJUW4][AAAQEAYEBIG77ADUMVZXI][END FILE]
+warnings=
+### sent 7 [303 bytes]
+format=ACP127_PLAINDRESS digest=none
+form=acp127 procedure=ACP127_PLAINDRESS prec=R originator=QQRAA1 serial=0003 time_filed=3261200 channel= 0
+routing=[QQRBB2] from=QQRAA1| to=[QQRBB2|] info=
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST LINE ONE][TEST LINE TWO]
+warnings=
+### sent 6 [70 bytes]
+format= digest=none
+not read: format line 1: no line starts with VZCZC
+### sent 5 [81 bytes]
+format=ACP201_CHAT digest=none
+not read: format line 1: no line starts with VZCZC
+### sent 4 [246 bytes]
+format=ACP126_SIMPLE digest=pass
+form=acp126 procedure=ACP126_SIMPLE prec= originator=QQRAA1 serial=002 time_filed= channel= 0
+routing=[QQRBB2] from=| to= info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST MESSAGE]
+warnings=
+### sent 3 [278 bytes]
+format=ACP126_PLAINDRESS digest=pass
+form=acp126 procedure=ACP126_PLAINDRESS prec=R originator=QQRAA1 serial=001 time_filed= channel= 0
+routing=[QQRBB2] from=QQRAA1| to=[QQRBB2|TEST ONE] info=
+class_line=UNCLAS security= enciphered=0 group_count=-1
+text=[TEST MESSAGE]
+warnings=
+### sent 2 [295 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=R originator=QQRAA1 serial=0002 time_filed=3261200 channel= 0
+routing=[QQRBB2] from=QQRAA1| to=[QQRBB2|TEST ONE] info=
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST MESSAGE]
+warnings=
+### sent 1 [295 bytes]
+format=ACP127_PLAINDRESS digest=pass
+form=acp127 procedure=ACP127_PLAINDRESS prec=R originator=QQRAA1 serial=0001 time_filed=3261200 channel= 0
+routing=[QQRBB2] from=QQRAA1| to=[QQRBB2|TEST ONE] info=
+class_line=UNCLAS security=ZNR UUUUU enciphered=0 group_count=-1
+text=[TEST MESSAGE]
+warnings=

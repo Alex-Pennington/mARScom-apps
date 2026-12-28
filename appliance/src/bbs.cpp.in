@@ -6,6 +6,7 @@
 #include "crypto.h"
 #include "frame.h"
 #include "keys.h"
+#include "msg_form.h"
 #include "received.h"
 #include "sqlite_stmt.h"
 
@@ -769,7 +770,9 @@ std::string Engine::answer(const std::string& to, const std::string& body, const
         core_.note("BBS: not answering " + dst + " (" + what + "): " + w);
         return "";
     }
-    std::string why = gate(false);
+    const Service* table = core_.services() && !svc.empty() ? core_.services()->find(svc) : nullptr;
+    std::string why = msgform::rules_for(table).refusal();
+    if (why.empty()) why = gate(false);
     if (!why.empty()) {
         core_.note("BBS: not answering " + dst + " (" + what + "): " + why);
         return "";

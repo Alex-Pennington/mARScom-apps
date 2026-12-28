@@ -1,0 +1,475 @@
+### free text ACP127_PLAINDRESS wrap=N [586 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+tip prec
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP127_PLAINDRESS wrap=Y [588 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+tip prec
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP127_CODRESS wrap=N [588 bytes]
+ready=1 procedure=ACP127_CODRESS prec=P to=QQRBB2 targets=QQRBB2, key=QXR01 channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+tip prec
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP126_PLAINDRESS wrap=N [553 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+tip prec
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP126_PLAINDRESS wrap=Y [555 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+tip prec
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP126_SIMPLE wrap=N [505 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### free text ACP126_SIMPLE wrap=Y [507 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO
+THAT BREAKING AT SIXTY NINE HAS WORK TO DO
+BT
+[DIGEST:DBFF14F50D14F75F7B94E6E12118D140]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS ACP127_PLAINDRESS [452 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+tip prec
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS ACP126_PLAINDRESS [419 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+tip prec
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS ACP126_SIMPLE [371 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS EFTO ACP127_PLAINDRESS [450 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+tip prec
+---
+VZCZCABC007
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNY EEEEE
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS EFTO
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS EFTO ACP126_PLAINDRESS [424 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+tip prec
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS EFTO
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking UNCLAS EFTO ACP126_SIMPLE [376 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS EFTO
+MARKING TEST
+BT
+[DIGEST:F94AA2377999F135D4BA6EB6D60B04D2]
+
+
+
+
+
+
+
+NNNN
+### marking CLEAR ACP127_PLAINDRESS [172 bytes]
+ready=0 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
+warning calls
+warning station
+error class
+tip prec
+---
+
+### marking CLEAR ACP126_PLAINDRESS [190 bytes]
+ready=0 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
+warning info
+warning originator
+warning routing
+error class
+tip prec
+---
+
+### marking CLEAR ACP126_SIMPLE [214 bytes]
+ready=0 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+error class
+---
+
+### service message ACP127_PLAINDRESS [498 bytes]
+ready=1 procedure=ACP127_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp127.station.QQRAA1 wrap=9999
+warning calls
+warning station
+---
+VZCZCABC007     UU
+PP QQRBB2 QQRCC3
+DE QQRAA1 #0042 3261200
+ZNR UUUUU
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+INFO QQRCC3
+BT
+UNCLAS SVC
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
+### service message ACP126_PLAINDRESS [461 bytes]
+ready=1 procedure=ACP126_PLAINDRESS prec=P to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning info
+warning originator
+warning routing
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+P 221200Z NOV 2026
+FM QQRAA1
+TO QQRBB2/TEST ONE
+TEST PLAIN NAME
+BT
+UNCLAS
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
+### service message ACP126_SIMPLE [422 bytes]
+ready=1 procedure=ACP126_SIMPLE prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter=acp127.channel.ABC serial_counter=acp126.nr.QQRAA1 wrap=999
+warning from
+warning info
+warning originator
+warning prec
+warning routing
+warning to
+---
+VZCZCABC007
+QQRBB2 QQRCC3 DE QQRAA1 NR 051
+BT
+UNCLAS
+REF YOUR 147 060426Z NOV 2026
+PLEASE SEND THIS MESSAGE AGAIN.
+BT
+[DIGEST:A7F5F966F70AC6947BB01B4A844FB40D]
+
+
+
+
+
+
+
+NNNN
+### chat line [159 bytes]
+ready=1 procedure=ACP201_CHAT prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
+---
+QQRBB2 DE QQRAA1 // Test chat # 1 // 1200Z K
+### plain text [255 bytes]
+ready=1 procedure=PLAIN prec=R to=QQRBB2 targets=QQRBB2, key= channel_counter= serial_counter= wrap=9999
+---
+TEST LINE ONE
+QQRBB2 AND QQRCC3
+
+THIS IS A LONG TEST LINE THAT GOES ON PAST SIXTY NINE CHARACTERS SO THAT BREAKING AT SIXTY NINE HAS WORK TO DO

@@ -1,10 +1,12 @@
 // The bytes the program puts on the air, and what it reads from traffic,
 // compared with the files in tests/golden and tests/golden-mars (the MARS
-// cases and read results, golden_mars.h).
+// cases and read results, golden_mars.h) and tests/golden-ars (the amateur
+// service's forms, golden_ars.h).
 //
 //   test_golden                 compare (what ctest runs; writes no golden)
 //   test_golden --record DIR    write the golden files into DIR, and those of
-//                               golden-mars into DIR/mars
+//                               golden-mars into DIR/mars and golden-ars into
+//                               DIR/ars
 //
 // Recording is never done by the test run. Record only when a change to the
 // bytes is intended, and review the difference.
@@ -22,6 +24,7 @@
 #include "../src/compose.h"
 #include "../src/core.h"
 #include "../src/crypto.h"
+#include "../src/digest.h"
 #include "../src/codress.h"
 #include "../src/filemsg.h"
 #include "../src/gale_key.h"
@@ -138,6 +141,7 @@ void compare_dir(const std::string& sub, const std::string& prefix) {
 void compare() {
     compare_dir("golden", "");
     compare_dir("golden-mars", "mars/");
+    compare_dir("golden-ars", "ars/");
 }
 
 // ---- composing without a station ---------------------------------------------
@@ -396,11 +400,11 @@ std::string traffic(const std::string& fl2, const std::string& de, int serial, c
 
 // A message as if it had been received, put straight into the store.
 void received_row(Store& s, const std::string& id, const std::string& src, const std::string& dst,
-                  const std::string& body) {
+                  const std::string& body, const std::string& service = "mars") {
     Message m;
     m.id = id;
     m.direction = "in";
-    m.world = "mars";
+    m.world = service;
     m.src = src;
     m.dst = dst;
     m.body = body;
@@ -784,6 +788,7 @@ void receive_paths(const fs::path& dir) {
 }
 
 #include "golden_mars.h"
+#include "golden_ars.h"
 
 }  // namespace
 
@@ -816,10 +821,13 @@ int main(int argc, char** argv) {
     mars_bbs_cases(dir);
     mars_stream_cases(dir);
     mars_read_results();
+    ars_compose_cases();
+    ars_station_cases(dir);
     fs::remove_all(dir);
 
     if (record) {
         fs::create_directories(fs::path(argv[2]) / "mars");
+        fs::create_directories(fs::path(argv[2]) / "ars");
         for (auto& [name, bytes] : g_files) {
             std::ofstream out(fs::path(argv[2]) / name, std::ios::binary);
             out << bytes;

@@ -401,18 +401,18 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 }
 
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error, std::string* raw) {
+              std::string* error, std::string* raw, const Service* service) {
     plaindress.clear();
     if (raw) raw->clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     Lines L = split(codress);
     size_t i5 = find_fl5(L);
     if (i5 == std::string::npos || i5 + 2 >= L.v.size()) return fail(error, "not a codress message");
-    const msgform::Rules& rules = msgform::rules_for(nullptr);
+    const msgform::Rules& rules = msgform::rules_for(service);
     const bool in_text = rules.indicator_in_text();
     auto w5 = words(L.v[i5]);
     size_t n5 = dtg_words(w5);
-    std::string indicator = indicator_of(codress);
+    std::string indicator = indicator_of(codress, service);
     if (indicator.empty() || !is_indicator(indicator))
         return fail(error, in_text ? "no key indicator heading the text" : "no key indicator after the date-time group");
     std::string dtg = join(w5, 0, n5);

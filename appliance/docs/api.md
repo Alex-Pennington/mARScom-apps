@@ -739,8 +739,15 @@ greybeard-ale's `tools/services.py` refuses it.
  "procedures":[{"id":"16L_P2P_FULL","title":"16L station to station, full","summary":"...","available":true}, ...,
                {"id":"ACP127_CODRESS",...,"available":false,"why_not":"Codress needs a key: no key for today is loaded ..."}],
  "templates":[{"id":"GENADMIN_SIMPLE","title":"General admin message","summary":"...",
-               "procedure":"16L_P2P_FULL","prec":"R","procedures":["16L_P2P_FULL", ...]}, ...]}
+               "procedure":"16L_P2P_FULL","prec":"R","procedures":["16L_P2P_FULL", ...],
+               "services":["mars", ...],
+               "service_procedures":[{"service":"mars","procedures":["16L_P2P_FULL", ...]}, ...]}, ...]}
 ```
+
+`service_procedures` gives, for each service in `services`, the procedures that the service's
+message rules (`messages.module`) have for the template and that its table allows. A client
+offers those for a message of that service. `procedures` is the list for a message with no
+service.
 
 `procedure` and `prec` are what the traffic samples use for that template;
 `procedures` lists every procedure the template may go in.
@@ -791,6 +798,11 @@ fits:
 | `yn`, `number`, `state` | Y or N; digits; two letters |
 
 ### Where the identity defaults come from
+
+The table's optional `messages.module` names the service's message rules: `mars`, `ars`, or
+null for ACP as written. It sets the templates, procedures and bytes of a composed message. A
+name that the program does not have composes nothing for that service, and received traffic is
+then read by ACP as written. A table without the column takes the MARS rules.
 
 Three defaults name the sender: `from` (the FM line), `msgid_from` (the MSGID
 signer) and `channel` (the letters after VZCZC). They come from the table of the

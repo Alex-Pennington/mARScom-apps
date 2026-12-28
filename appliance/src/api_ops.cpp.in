@@ -367,8 +367,11 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         // Call the stations by name when they fit on the call line, else the NET.
         std::string line;
         for (auto& c : called) line += (line.empty() ? "" : " ") + c;
+        // With no service named, the rules of the one the route picks.
+        const std::string routed = svc.empty() ? core.route_for("", kBroadcast, n->channel).service : svc;
         const msgform::Rules& rules = msgform::rules_for(
-            core.services() && !svc.empty() ? core.services()->find(svc) : nullptr);
+            core.services() && !routed.empty() ? core.services()->find(routed) : nullptr);
+        if (!rules.refusal().empty()) return err_reply("refused: " + rules.refusal());
         // " NR 001", once for all or once for each station called (202.x(2)).
         const size_t serials = rules.one_serial_for_all_calls() || called.empty() ? 1 : called.size();
         if (!called.empty() && line.size() + 4 + m.station.size() + 7 * serials <= 69) m.calls = called;
