@@ -30,7 +30,7 @@ public:
         r.ok = true;
         return r;
     }
-    std::string where() const override { return "fake"; }
+    std::string where() const override { return "."; }
 };
 
 static const pna::JsonValue& by(const pna::JsonValue& v, const std::string& list, const std::string& key,
@@ -96,7 +96,8 @@ int main() {
         pna::sv::set_paths(p);
         ctl->status =
             R"({"ok":true,"radios":[{"radio":"tx-a","transmit":true,"radioChannel":"PK1","service":"drill","since":"2099-12-31T00:00:00Z","source":"park","radioMode":"DIG","radioKeyed":false,"claim":null},)"
-            R"({"radio":"scan-a","transmit":false,"radioChannel":null,"service":null,"radioMode":null,"radioKeyed":false,"claim":null,"driver":"scan-prog","services":["drill"],"why":"driven by scan-prog"}]})";
+            R"({"radio":"scan-a","transmit":false,"radioChannel":null,"service":null,"radioMode":null,"radioKeyed":false,"claim":null,"driver":"scan-prog","services":["drill"],"why":"driven by scan-prog"}],)"
+            R"("keyer":{"state":"answering","ready":false,"why_not":["EMCON is on"]}})";
         gk->refresh_radio();
         FakeSocket sc((s.dir / "scan-a.sock").string(), [](const std::string&) -> std::string {
             return R"({"ok":true,"receivers":[{"radio":"scan-a","driver":"scan-prog","reachable":true,"why":"",)"
@@ -150,8 +151,32 @@ int main() {
         CHECK(bl(sub(v, "link"), "fitted") && !has(sub(v, "link"), "why"));
         CHECK(bl(sub(v, "clock"), "fitted") && !has(sub(v, "clock"), "why"));
         const pna::JsonValue& k = sub(v, "keying");
-        CHECK(bl(k, "gale_key_fitted") && !has(k, "gale_key_why") && str(k, "gale_key") == str(k, "controller"));
+        CHECK(bl(k, "gale_key_fitted") && !has(k, "gale_key_why") && str(k, "gale_key") == "answering");
         CHECK(bl(k, "fitted"));
+        // gale-key is stopped, and the controller still answers: each reply names gale-key.
+        const std::string with_keyer = ctl->status;
+        const size_t at = with_keyer.find(R"("keyer":)");
+        const std::string head = with_keyer.substr(0, at);
+        ctl->status = head + R"("keyer":{"state":"not answering","ready":false,"why_not":["gale-key does not answer"]}})";
+        v = parsed(api(*core, R"({"cmd":"key_status"})"));
+        const pna::JsonValue& kk = sub(v, "keying");
+        CHECK(str(kk, "controller") == "answering" && str(kk, "gale_key") == "not answering");
+        CHECK(contains(str(kk, "why"), "gale-key does not answer"));
+        CHECK(!bl(sub(v, "station"), "ready") && strings(sub(sub(v, "station"), "why_not")).size() == 1 &&
+              contains(strings(sub(sub(v, "station"), "why_not"))[0], "gale-key does not answer"));
+        CHECK(str(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "gale_key") == "not answering");
+        // It answers: its own why_not.
+        ctl->status = with_keyer;
+        v = parsed(api(*core, R"({"cmd":"key_status"})"));
+        CHECK(str(sub(v, "keying"), "gale_key") == "answering" &&
+              strings(sub(sub(v, "station"), "why_not")) == std::vector<std::string>{"EMCON is on"});
+        // An older controller gives no keyer: not known, never answering.
+        ctl->status = head.substr(0, head.size() - 1) + "}";
+        v = parsed(api(*core, R"({"cmd":"key_status"})"));
+        CHECK(str(sub(v, "keying"), "controller") == "answering" && str(sub(v, "keying"), "gale_key") == "not known");
+        CHECK(strings(sub(sub(v, "station"), "why_not")) == std::vector<std::string>{"the state of gale-key is not known"});
+        ctl->status = with_keyer;
+        gk->refresh_radio();
         v = parsed(api(*core, R"({"cmd":"station_health"})"));
         CHECK(bl(sub(v, "clock"), "fitted") && bl(sub(sub(v, "clock"), "wwv"), "fitted"));
         CHECK(has(sub(sub(v, "clock"), "gps"), "fitted"));  // no GPS file on this station either: false, as built
@@ -232,6 +257,12 @@ int main() {
         CHECK(has(k, "gale_key_fitted") && !bl(k, "gale_key_fitted") && str(k, "gale_key") == "none");
         CHECK(str(k, "gale_key_why") == "no gale-key: the station controller keys this station's radios");
         CHECK(!str(k, "controller").empty() && str(k, "controller") != "none");
+        // A transmitter on a Raspberry Pi: no gale-key is fitted, so none is named as missing.
+        {
+            const pna::JsonValue ks = parsed(api(*core, R"({"cmd":"key_status"})"));
+            CHECK(str(sub(ks, "keying"), "gale_key") == "none");
+            for (const auto& why : strings(sub(sub(ks, "station"), "why_not"))) CHECK(!contains(why, "gale-key"));
+        }
         CHECK(has(k, "fitted") && !bl(k, "fitted"));
         {
             const pna::JsonValue& t = parsed(api(*core, R"({"cmd":"tuner_status"})"));

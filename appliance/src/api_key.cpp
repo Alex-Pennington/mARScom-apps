@@ -39,6 +39,9 @@ std::string fitted_why(AleHost& core) {
 
 bool is_y(const std::string& v) { return v == "Y" || v == "y"; }
 
+const char* const kKeyerSilent = "gale-key does not answer: nothing is keyed, bursts stay written";
+const char* const kKeyerUnknown = "the state of gale-key is not known";
+
 }  // namespace
 
 void write_keying(JsonWriter& w, AleHost& core) {
@@ -66,11 +69,17 @@ void write_keying(JsonWriter& w, AleHost& core) {
     } else if (state.empty()) {
         state = "not asked yet";
     }
-    // gale_key (one release) is the controller's state: the core never reaches
-    // gale-key. Where the radio table keys no radio by gale-key, none is fitted.
+    // gale_key is gale-key's own state, as the controller's status gives it (the
+    // core never reaches gale-key): "answering", "not answering" or "not known".
+    // The controller's answer says nothing about gale-key. Where the radio table
+    // keys no radio by gale-key, none is fitted.
     std::string fitted_why_text;
     const bool fitted = core.gale_key_fitted(&fitted_why_text);
-    w.field("controller", state).field("gale_key", fitted ? state : std::string("none"));
+    const auto controller = gk->controller_status();
+    std::string keyer = "not known";
+    if ((state == "answering" || state == "busy") && !controller.keyer.empty()) keyer = controller.keyer;
+    if (fitted && keyer == "not answering" && why.empty()) why = kKeyerSilent;
+    w.field("controller", state).field("gale_key", fitted ? keyer : std::string("none"));
     w.field("gale_key_fitted", fitted).field("fitted", fitted);
     if (!fitted) w.field("gale_key_why", fitted_why_text);
     w.field("socket", where).field("why", no_frequency(why));
@@ -93,7 +102,6 @@ void write_keying(JsonWriter& w, AleHost& core) {
     for (const auto& [mode, f] : gk->standing_failed())
         w.begin_object().field("mode", mode).field("service", f.first).field("why", no_frequency(f.second)).end_object();
     w.end_array();
-    const auto controller = gk->controller_status();
     if (controller.grants_known) {
         w.begin_array("grants");
         for (const auto& [service, mode] : controller.grants)
@@ -302,13 +310,22 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
     write_reply(w, r);
     if (r.answered) {
         w.begin_object("station");
-        if (const JsonValue* x = r.body.get("ready"); x && x->type == JsonValue::Type::Bool) w.field("ready", x->b);
+        // Readiness and why_not are gale-key's, which the controller's status carries in `keyer`.
+        const JsonValue* keyer = r.body.get("keyer");
+        if (keyer && !keyer->is_object()) keyer = nullptr;
+        const JsonValue& own = keyer ? *keyer : r.body;
+        if (const JsonValue* x = own.get("ready"); x && x->type == JsonValue::Type::Bool) w.field("ready", x->b);
         if (const JsonValue* x = r.body.get("keyed"); x && x->type == JsonValue::Type::Bool) w.field("keyed", x->b);
         if (const JsonValue* x = r.body.get("ptt"); x && x->type == JsonValue::Type::String &&
                                                     (x->s == "rts" || x->s == "dtr"))
             w.field("ptt", x->s);
         w.begin_array("why_not");
-        if (const JsonValue* x = r.body.get("why_not"); x && x->is_array())
+        const std::string state = keyer && keyer->get("state") ? keyer->get("state")->s : std::string();
+        if (core.gale_key_fitted(nullptr)) {
+            if (state == "not answering") w.field("", std::string(kKeyerSilent));
+            else if (state != "answering") w.field("", std::string(kKeyerUnknown));
+        }
+        if (const JsonValue* x = own.get("why_not"); x && x->is_array() && state != "not answering")
             for (auto& e : x->arr)
                 if (e.type == JsonValue::Type::String) w.field("", no_frequency(e.s));
         w.end_array();
