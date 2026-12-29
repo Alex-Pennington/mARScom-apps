@@ -374,9 +374,9 @@ It is left out when no tuner socket is set or nothing answers on it.
 
 `keying` says whether the core can hand a burst to the station controller
 (see "Keying: the core asks the station controller" below). `controller` is
-its state; `gale_key` carries the same value for one release:
+its state; `gale_key` is the state of gale-key itself:
 
-    "keying":{"controller":"not answering","gale_key":"not answering","socket":"/run/gale-rx/control.sock",
+    "keying":{"controller":"not answering","gale_key":"not known","socket":"/run/gale-rx/control.sock",
       "why":"the station controller isn't running (no socket at /run/gale-rx/control.sock): nothing is keyed, bursts stay written",
       "standing":[],"held":0,"answers_written":0}
 
@@ -385,9 +385,11 @@ its state; `gale_key` carries the same value for one release:
   with `why`), `not answering` (with `why`), `not asked yet`, or `none` (no
   station controller set up for this station: the loopback, STANAG 5066 and
   Appendix A links, and training).
-- `gale_key`: kept for one release, the same as `controller` (the core never
-  reaches gale-key: the controller orders it), except where no gale-key is
-  fitted. `gale_key_fitted` is false when the radio table (`radio-table`) is
+- `gale_key`: gale-key's own state, from the `keyer` block of the controller's
+  status (the core never reaches gale-key): `answering`, `not answering` (with
+  `why`) or `not known` (the controller does not answer, has not asked yet, or
+  is older). An answer of the controller says nothing about gale-key. Where no
+  gale-key is fitted it is `none`. `gale_key_fitted` is false when the radio table (`radio-table`) is
   read and no row's `ptt` is gale-key: the station controller keys every radio
   itself (Har's radio head, keyed by its own `draws-send`). `gale_key` is then
   `none` and `gale_key_why` says "no gale-key: the station controller keys this
@@ -888,6 +890,24 @@ With the station book, compose understands its names:
   up the same way, so CALLS IRONSIDE goes to the call the book gives
   IRONSIDE. A tip says where it goes; a collective member the book doesn't have
   gets a warning and goes as written.
+- A short name in To. A field that says who the message is for (`routing`,
+  `calls`, `call`) takes the book's name of a station where the heading needs
+  a call sign or routing indicator. The call takes the place of the name before
+  the heading is made and checked, on `compose_check` and `compose_send` alike,
+  and a TO or INFO line that is the same name alone becomes the call, or
+  `RI/CALL` where the book has another routing indicator. So the message on the
+  air has the call and never the short name: ACP 127(G) para 204.a takes
+  routing indicators in the routing line, and ACP 126(C) para 301.a call signs.
+  Where the call cannot stand in the field, the entry's routing indicator does.
+  `preview`, `to_station` and `to_targets` show the call, and a tip says what
+  the name stood for.
+  - A name that is itself a call sign or routing indicator of the procedure
+    stays as written; it wins over the book's name.
+  - The entry's service is the message's service. An entry of another service
+    is not used.
+  - A collective's short name is not changed, so a name the heading cannot
+    carry is refused.
+  - A name the book does not have is refused, and the `fix` says so.
 - CALLS NET (or ALL), with no `to_station`, is the whole net: one broadcast to
   `ALL`, which every station takes and none acks.
 - A TO, INFO or FM line with a plain name and no routing indicator gets the
@@ -3852,7 +3872,9 @@ standing request for that (#27). It asks again every 0.2 s:
 ### key_status
 
 `{"cmd":"key_status"}` → `keying` as in `status`, `controller` (the reply), and
-`station`, the parts of the controller's status the kiosk shows:
+`station`, the parts of the controller's status the kiosk shows. `station.ready`
+and `station.why_not` are gale-key's own, from the controller's `keyer`. When
+gale-key does not answer, or its state is not known, `why_not` names it:
 
     "station":{"ready":true,"keyed":false,"ptt":"rts",
                "why_not":[],"grants":[{"service":"S","mode":"routing"}],
