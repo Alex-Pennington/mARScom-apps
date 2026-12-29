@@ -33,6 +33,7 @@ struct StatusHead {
         overheard = 0, garbled = 0, unverified = 0, written = 0, receipted = 0, unacked_not_receipted = 0;
     int acks_waiting = 0, held_for_link = 0;
     long long frames_dropped = 0;
+    long long checks = 0;  // grows with every change of a live burst's content check
     LinkState link;  // socket empty: no link source
 };
 
