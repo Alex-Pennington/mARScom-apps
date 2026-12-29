@@ -30,7 +30,7 @@ public:
         r.ok = true;
         return r;
     }
-    std::string where() const override { return "fake"; }
+    std::string where() const override { return "."; }
 };
 
 static const pna::JsonValue& by(const pna::JsonValue& v, const std::string& list, const std::string& key,
