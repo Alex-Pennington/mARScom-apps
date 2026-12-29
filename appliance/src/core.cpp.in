@@ -710,6 +710,11 @@ void Core::put_reception(const std::string& sha256, const Reception& r, const st
             char q[32];
             std::snprintf(q, sizeof q, "%.1f", r.quality_db);
             what += ", quality " + std::string(q) + " dB";
+            // Which quantity it is, for 110A (greybeard-ale docs/rx-events.md, "Which quality").
+            if (r.waveform.rfind("110A", 0) == 0) {
+                if (r.report == "capture") what += " (first 0.6 s)";
+                else if (r.mode.rfind("75", 0) != 0) what += " (weakest block)";
+            }
         } else {
             what += std::string(", ") + kNoQuality;
         }

@@ -3198,7 +3198,7 @@ table label or null, never a dial.
 | `mode` | The modem's mode name, for example `600S`, `1200H`, `2400V` or `D13M`, or null. |
 | `rate_bps` | The data rate in bits per second, or null. |
 | `interleave` | `U` (ultra short), `S` (short), `M` (medium), `L` (long), or null. |
-| `quality_db` | The modem's quality figure in dB, or null. It is a number only when the report or listing gives one as a number. The core never reads it from free text. |
+| `quality_db` | The modem's quality figure in dB, or null. It is a number only when the report or listing gives one as a number. The core never reads it from free text. For 110A it is the weakest delivered block with report `controller` (a 75 bps burst decoded whole: the whole burst), and the score of the first 0.6 s of data with report `capture`. |
 | `quality_note` | Present when `quality_db` is null: "the modem does not report quality". |
 | `start_utc`, `end_utc` | ISO 8601 UTC with milliseconds, or null. |
 
@@ -3212,8 +3212,9 @@ supply the rate when the report or listing omits it.
 - **`controller`.** These fields come from the entry in gale-rx's `status`
   reply on the controller socket (greybeard-ale `docs/station-controller.md`)
   that matched the indication:
-  `"heard":[{"seq","boot","sha256","bytes","service","channel","radio","waveform","mode","rate_bps","interleave","quality_db","carrier_utc","last_data_utc","no_carrier_utc","time_basis","delivered"}, …]`.
-  The list holds the last 20 entries, newest first. `start_utc` is
+  `"heard":[{"seq","boot","sha256","bytes","service","channel","radio","waveform","mode","rate_bps","interleave","quality_db","carrier_utc","last_data_utc","no_carrier_utc","time_basis","delivered","check"?}, …]`.
+  The list holds the last 20 entries, newest first. `check` is the content
+  check of the burst, not a part of this block (In box, `check`). `start_utc` is
   `carrier_utc`. `end_utc` is `no_carrier_utc`, else `last_data_utc`.
 - **`capture`.** These fields come from the capture's listing entry and its
   sidecar, as the core reads decodes from the scanner's capture folders.
