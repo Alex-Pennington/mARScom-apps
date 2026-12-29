@@ -888,6 +888,24 @@ With the station book, compose understands its names:
   up the same way, so CALLS IRONSIDE goes to the call the book gives
   IRONSIDE. A tip says where it goes; a collective member the book doesn't have
   gets a warning and goes as written.
+- A short name in To. A field that says who the message is for (`routing`,
+  `calls`, `call`) takes the book's name of a station where the heading needs
+  a call sign or routing indicator. The call takes the place of the name before
+  the heading is made and checked, on `compose_check` and `compose_send` alike,
+  and a TO or INFO line that is the same name alone becomes the call, or
+  `RI/CALL` where the book has another routing indicator. So the message on the
+  air has the call and never the short name: ACP 127(G) para 204.a takes
+  routing indicators in the routing line, and ACP 126(C) para 301.a call signs.
+  Where the call cannot stand in the field, the entry's routing indicator does.
+  `preview`, `to_station` and `to_targets` show the call, and a tip says what
+  the name stood for.
+  - A name that is itself a call sign or routing indicator of the procedure
+    stays as written; it wins over the book's name.
+  - The entry's service is the message's service. An entry of another service
+    is not used.
+  - A collective's short name is not changed, so a name the heading cannot
+    carry is refused.
+  - A name the book does not have is refused, and the `fix` says so.
 - CALLS NET (or ALL), with no `to_station`, is the whole net: one broadcast to
   `ALL`, which every station takes and none acks.
 - A TO, INFO or FM line with a plain name and no routing indicator gets the
