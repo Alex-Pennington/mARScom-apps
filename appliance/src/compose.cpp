@@ -1076,6 +1076,61 @@ void check_address(Checker& c, const Field& f, const std::string& line, bool str
     }
 }
 
+// The station book's short names in the fields that say who a message is for
+// (docs/api.md, "A short name in To"). A name that could not stand in the
+// heading, of one station of the message's service, becomes that station's
+// call before anything is checked or built; on a TO or INFO line of the same
+// draft too. A name that is already a call sign or routing indicator of the
+// procedure stays as written: it wins over the book's name. Collectives are
+// left as written. why: what to add to the fix of a field whose name stayed.
+void short_names(Checker& c, const std::vector<Field>& fields, Values& val, const ProcInfo& pi,
+                 const Context& ctx, const msgform::Rules& rules, std::map<std::string, std::string>& why) {
+    if (!ctx.lookup) return;
+    std::map<std::string, std::string> lines;  // the name, and what its address line becomes
+    for (auto& f : fields) {
+        if (f.key != "routing" && f.key != "calls" && f.key != "call") continue;
+        auto w = words(val[f.key]);
+        bool changed = false;
+        for (auto& s : w) {
+            if (names_station(s, pi, rules) || has_lower(s) || (pi.env == Env::Chat && s == "ALL")) continue;
+            auto h = ctx.lookup(s);
+            if (!h || h->name != s) {
+                why[f.key] = " A short name works when the station book has a station of that name.";
+            } else if (h->kind != "station" || h->calls.size() != 1) {
+                why[f.key] = " " + s + " is a collective in the station book, and its name can't go in a heading.";
+            } else if (!ctx.service || h->service != ctx.service->name) {
+                why[f.key] = " The station book has " + s + " for the " + h->service +
+                             " service, which is not the service of this message.";
+            } else {
+                const std::string call = h->calls[0];
+                const std::string heading = names_station(call, pi, rules) ? call : h->ri;
+                if (!names_station(heading, pi, rules)) {
+                    why[f.key] = " The station book has no call or routing indicator for " + s +
+                                 " that can go in this heading.";
+                    continue;
+                }
+                c.add(f.key, "tip", "From the station book: " + s + " is sent to " + call + ".", "Nothing to do.");
+                lines[s] = h->ri.empty() || h->ri == call ? call : h->ri + "/" + call;
+                s = heading;
+                changed = true;
+            }
+        }
+        if (changed) val[f.key] = join(w, " ");
+    }
+    if (lines.empty()) return;
+    for (auto& f : fields) {
+        if (f.kind != "address" && f.kind != "addresses") continue;
+        std::vector<std::string> out;
+        bool changed = false;
+        for (auto& l : lines_of(val[f.key])) {
+            auto hit = lines.find(upper(trim(l)));
+            changed |= hit != lines.end();
+            out.push_back(hit == lines.end() ? l : hit->second);
+        }
+        if (changed) val[f.key] = join(out, "\n");
+    }
+}
+
 void check_field(Checker& c, const Field& f, const std::string& val, const ProcInfo& pi,
                  const msgform::Rules& rules) {
     const bool strict_chars = strict(pi.env);
@@ -1457,6 +1512,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
             c.add(kv.first, "warning", "\"" + kv.first + "\" isn't a field of this form and was left out.",
                   "Check the field name against the form.");
 
+    std::map<std::string, std::string> why_name;
+    short_names(c, fields, val, *pi, ctx, rules, why_name);
+
     // The station book: a plain name with no routing indicator on an
     // address line gets the book's RI, and a book name may stand where the
     // station to send to goes.
@@ -1489,6 +1547,9 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         if (f.key == "to_station" && to_hit) continue;  // a book name, checked below
         check_field(c, f, val[f.key], *pi, rules);
     }
+    for (auto& i : c.issues)
+        if (i.level == "error")
+            if (auto w = why_name.find(i.field); w != why_name.end()) i.fix += w->second;
     if (upcased)
         c.add("", "tip", "Lower-case letters were changed to capitals: " + pi->p.title + " carries capitals only.",
               "Nothing to do.");
@@ -1589,6 +1650,10 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         }
     }
     r.to_station = to_station;
+    // The reply names a short name's station by its call.
+    if (to_hit && to_hit->kind == "station" && to_hit->calls.size() == 1 && to_hit->name == upper(to_station) &&
+        !names_station(to_station, *pi, rules))
+        r.to_station = to_hit->calls[0];
     r.prec = prec;
     if (to_hit) {
         r.to_targets = to_hit->calls;

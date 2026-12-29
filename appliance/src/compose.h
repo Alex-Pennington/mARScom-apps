@@ -98,6 +98,7 @@ struct BookHit {
     std::string name;                 // the book's name for it
     std::string kind;                 // "station" or "collective"
     std::string ri;                   // its routing indicator, if the book has one
+    std::string service;              // the entry's service
     std::vector<std::string> calls;   // the calls it sends to over the air
     std::vector<std::string> unknown; // collective members the book doesn't have
 };

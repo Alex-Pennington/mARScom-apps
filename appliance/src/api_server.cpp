@@ -437,6 +437,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             h.name = e->name;
             h.kind = e->kind;
             h.ri = e->ri;
+            h.service = e->world;
             Resolved why;
             h.calls = ops->send_targets(e->name, &why);
             h.unknown = why.unknown;

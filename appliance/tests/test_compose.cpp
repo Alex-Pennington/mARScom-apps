@@ -13,6 +13,7 @@
 #include "../src/core.h"
 #include "../src/json.h"
 #include "../src/loopback_modem.h"
+#include "../src/ops.h"
 #include "../src/received.h"
 #include "check.h"
 #include "services_fixture.h"
@@ -659,7 +660,91 @@ static void test_identity_from_table() {
     if (!b.ready) dump(b);
 }
 
+// A short name from the station book in To (docs/api.md, "A short name in
+// To"): the heading has the station's call, on compose_check and compose_send
+// alike. A name that is already a call sign or routing indicator stays.
+static void test_short_names() {
+    fs::path dir = fs::temp_directory_path() / ("pna_short_" + std::to_string(::getpid()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    {
+        Core core(on_mars_link(CoreConfig{"AAR4XX", (dir / "a.db").string(), 3, 1, true}), std::make_unique<LoopbackModem>(0));
+        core.set_services(test_services());
+        core.set_ops(std::make_shared<Ops>("AAR4XX", (dir / "a.db").string()));
+        JsonValue v;
+        const auto put = [&](const std::string& entry) {
+            JsonValue r;
+            CHECK(parse_json(ask(core, "{\"cmd\":\"book_put\"," + entry + "}"), r) && r.get("ok")->b);
+        };
+        put(R"("name":"A","call":"AAR4XY","service":"mars")");
+        put(R"("name":"R","call":"AAR4XZ","ri":"RXXXB","service":"mars")");
+        put(R"("name":"H","call":"TEST-HAM","service":"amateur")");
+        put(R"("name":"C","kind":"collective","members":"A","service":"mars")");
+        put(R"("name":"IRONSIDE","call":"AAR4XW","service":"mars")");
+
+        const auto draft = [](const std::string& to) {
+            return "\"service\":\"mars\",\"template\":\"GENADMIN_SIMPLE\",\"routing\":\"" + to + "\",\"to\":\"" + to +
+                   "\",\"subj\":\"S\",\"remarks\":\"5\"";
+        };
+        const auto check = [&](const std::string& fields) {
+            JsonValue r;
+            CHECK(parse_json(ask(core, "{\"cmd\":\"compose_check\"," + fields + "}"), r));
+            return r;
+        };
+        const auto send = [&](const std::string& fields) {
+            JsonValue r;
+            CHECK(parse_json(ask(core, "{\"cmd\":\"compose_send\"," + fields + "}"), r));
+            return r;
+        };
+
+        for (const std::string name : {"A", "R"}) {
+            const std::string call = name == "A" ? "AAR4XY" : "AAR4XZ";
+            const std::string line = name == "A" ? "TO AAR4XY" : "TO RXXXB/AAR4XZ";
+            v = check(draft(name));
+            CHECK(v.get("ready")->b);
+            if (!v.get("ready")->b) continue;
+            const std::string preview = v.get("preview")->s;
+            CHECK(preview.find(" " + call + " DE AAR4XX ") != std::string::npos);
+            CHECK(preview.find("\n" + line) != std::string::npos);
+            CHECK(v.get("to_station")->s == call);
+            CHECK(v.get("to_targets")->arr.size() == 1 && v.get("to_targets")->arr[0].s == call);
+            v = send(draft(name));
+            CHECK(v.get("ok")->b);
+            if (!v.get("ok")->b) continue;
+            const std::string sent = v.get("message")->s;
+            CHECK(sent.find(" " + call + " DE AAR4XX ") != std::string::npos);
+            CHECK(sent.find("\n" + line) != std::string::npos);
+            CHECK(v.get("to_targets")->arr[0].s == call);
+        }
+
+        // With no service named, the book entry's.
+        v = send(R"("template":"GENADMIN_SIMPLE","routing":"A","to":"A","subj":"S","remarks":"5")");
+        CHECK(v.get("ok")->b && v.get("message")->s.find("\nTO AAR4XY") != std::string::npos);
+
+        // A name that is a valid routing indicator wins: the heading keeps it,
+        // and the book says where it goes, as before.
+        v = check(draft("IRONSIDE"));
+        CHECK(v.get("ready")->b && v.get("preview")->s.find(" IRONSIDE DE AAR4XX ") != std::string::npos);
+        CHECK(v.get("to_targets")->arr[0].s == "AAR4XW");
+
+        const auto refused = [&](const std::string& fields, const std::string& words) {
+            const JsonValue r = check(fields);
+            CHECK(!r.get("ready")->b);
+            bool said = false;
+            for (auto& i : r.get("issues")->arr)
+                said |= i.get("level")->s == "error" && i.get("fix")->s.find(words) != std::string::npos;
+            CHECK(said);
+            CHECK(!send(fields).get("ok")->b);
+        };
+        refused(draft("Z"), "when the station book has a station of that name");
+        refused(draft("C"), "C is a collective");
+        refused(draft("H"), "has H for the amateur service");
+    }
+    fs::remove_all(dir);
+}
+
 int main() {
+    test_short_names();
     test_plain();
     test_identity_from_table();
     test_first_time_operator();
