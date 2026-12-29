@@ -374,9 +374,9 @@ It is left out when no tuner socket is set or nothing answers on it.
 
 `keying` says whether the core can hand a burst to the station controller
 (see "Keying: the core asks the station controller" below). `controller` is
-its state; `gale_key` carries the same value for one release:
+its state; `gale_key` is the state of gale-key itself:
 
-    "keying":{"controller":"not answering","gale_key":"not answering","socket":"/run/gale-rx/control.sock",
+    "keying":{"controller":"not answering","gale_key":"not known","socket":"/run/gale-rx/control.sock",
       "why":"the station controller isn't running (no socket at /run/gale-rx/control.sock): nothing is keyed, bursts stay written",
       "standing":[],"held":0,"answers_written":0}
 
@@ -385,9 +385,11 @@ its state; `gale_key` carries the same value for one release:
   with `why`), `not answering` (with `why`), `not asked yet`, or `none` (no
   station controller set up for this station: the loopback, STANAG 5066 and
   Appendix A links, and training).
-- `gale_key`: kept for one release, the same as `controller` (the core never
-  reaches gale-key: the controller orders it), except where no gale-key is
-  fitted. `gale_key_fitted` is false when the radio table (`radio-table`) is
+- `gale_key`: gale-key's own state, from the `keyer` block of the controller's
+  status (the core never reaches gale-key): `answering`, `not answering` (with
+  `why`) or `not known` (the controller does not answer, has not asked yet, or
+  is older). An answer of the controller says nothing about gale-key. Where no
+  gale-key is fitted it is `none`. `gale_key_fitted` is false when the radio table (`radio-table`) is
   read and no row's `ptt` is gale-key: the station controller keys every radio
   itself (Har's radio head, keyed by its own `draws-send`). `gale_key` is then
   `none` and `gale_key_why` says "no gale-key: the station controller keys this
@@ -3852,7 +3854,9 @@ standing request for that (#27). It asks again every 0.2 s:
 ### key_status
 
 `{"cmd":"key_status"}` → `keying` as in `status`, `controller` (the reply), and
-`station`, the parts of the controller's status the kiosk shows:
+`station`, the parts of the controller's status the kiosk shows. `station.ready`
+and `station.why_not` are gale-key's own, from the controller's `keyer`. When
+gale-key does not answer, or its state is not known, `why_not` names it:
 
     "station":{"ready":true,"keyed":false,"ptt":"rts",
                "why_not":[],"grants":[{"service":"S","mode":"routing"}],
