@@ -201,6 +201,12 @@ struct BbsView {
     std::map<std::string, std::string> receipt_for;
     // A modem decode's reception block by its DEC- id (the list's `heard`).
     std::map<std::string, std::string> heard;
+    // The content check of the live burst a row was made from (the list's `check`).
+    struct Check {
+        std::string state, why;
+        long long verified = -1, bytes = -1;
+    };
+    std::map<std::string, Check> check;
 };
 
 // A single GET needs only this message and any forwarded hop. Keep list
@@ -212,6 +218,13 @@ BbsView bbs_view(Db& db, const std::string* id = nullptr) {
                             : "SELECT msg_id, block FROM reception WHERE msg_id LIKE 'DEC-%'");
         if (id) s.bind(1, *id);
         while (s.step()) v.heard[s.text(0)] = s.text(1);
+    }
+    if (db.has("reception") && db.has("burst_check")) {
+        const std::string q = "SELECT r.msg_id, c.state, c.why, c.verified, c.bytes FROM reception r "
+                              "JOIN burst_check c ON c.sha256 = r.sha256";
+        Stmt s(db.get(), (q + (id ? " WHERE r.msg_id = ?" : "")).c_str());
+        if (id) s.bind(1, *id);
+        while (s.step()) v.check[s.text(0)] = {s.text(1), s.text(2), s.i64(3), s.i64(4)};
     }
     if (db.has("bbs_qsl")) {
         Stmt s(db.get(), id ? "SELECT msg_id, by FROM bbs_qsl WHERE msg_id = ? ORDER BY at, by"
@@ -371,6 +384,7 @@ struct Item {
     bool takes_receipt = false;
     std::optional<BbsView::Back> back;  // a message of ours: its receipt back
     std::string heard_block;            // a modem decode's reception block ("" when none)
+    std::optional<BbsView::Check> check;  // a row from a live burst
 };
 
 std::string usmtf_type(const std::vector<std::string>& text) {
@@ -398,6 +412,8 @@ Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const Bb
     {
         auto h = bv.heard.find(r.m.id);
         if (h != bv.heard.end()) it.heard_block = h->second;
+        auto c = bv.check.find(r.m.id);
+        if (c != bv.check.end() && r.m.direction == "in") it.check = c->second;
     }
     it.enciphered = codress::is_codress(r.m.body, sv);
     if (it.enciphered) it.key = codress::indicator_of(r.m.body, sv);
@@ -512,6 +528,14 @@ void write_item(JsonWriter& w, const Item& it, bool with_body = false) {
             .end_object();
     else
         w.field_null("receipt");
+    // A row from a live burst: its content check (docs/api.md, In box, `check`).
+    if (it.check) {
+        w.begin_object("check").field("state", it.check->state);
+        if (it.check->verified >= 0 && it.check->bytes >= 0)
+            w.field("verified", it.check->verified).field("bytes", it.check->bytes);
+        if (!it.check->why.empty()) w.field("why", it.check->why);
+        w.end_object();
+    }
     // A modem decode: how it was heard and what it holds (docs/api.md, In box, `heard`).
     if (it.row.m.state == "unverified") {
         // The body escapes each byte that is not plain text (core.cpp): count the bytes it stands for.

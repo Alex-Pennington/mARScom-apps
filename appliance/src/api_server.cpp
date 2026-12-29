@@ -3679,6 +3679,10 @@ StatusHead Core::status_head() {
     h.held_for_link = s.held_for_link;
     h.frames_dropped = static_cast<long long>(s.frames_dropped);
     h.link = s.link;
+    {
+        std::lock_guard<std::mutex> g(mu_);
+        h.checks = store_.check_revision();
+    }
     return h;
 }
 

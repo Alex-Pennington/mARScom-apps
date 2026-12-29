@@ -131,6 +131,8 @@ std::string status_reply(AleHost& host, AleHost* real) {
         .field("unacked_not_receipted", s.unacked_not_receipted)
         .field("acks_waiting", s.acks_waiting)
         .field("frames_dropped", s.frames_dropped);
+    // A client reads its rows again when this changes (docs/api.md, status).
+    if (s.checks) w.field("checks", s.checks);
     write_emcon(w, host, real);
     // Sends counted over the rolling last hour, for the status strip. Counts
     // only: nothing gates on them.

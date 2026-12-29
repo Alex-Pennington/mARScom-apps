@@ -294,6 +294,11 @@ practice", and nothing is written.
 "sources":[{"source":"parts_resend","active":true,"used":0},
 {"source":"bbs_auto","active":false,"used":0}]},"advisor":""}`
 
+`checks` is present after the first content check of a live burst. It grows
+each time a `check` of a row changes, and it stays through a restart of the
+core. A client that shows rows reads them again when it changes (In box,
+`check`).
+
 `unacked`, `held`, `cancelled`, `overheard`, `garbled` and `emcon` are
 explained under "Working with MSC stations" below.
 
@@ -1546,6 +1551,41 @@ bytes hidden):
   twice.
 - `status` counts them as `unverified`. They aren't in `pending` (not a
   message to act on) or its errors.
+
+### The content check of a live burst: `check`
+
+A live burst goes into the inbox at once. gale-rx checks its content against
+the signal after that, and only for 110A. The `list`, `get` (`inbox`) and
+`search` rows made from the burst's bytes then carry
+`"check":{"state","verified"?,"bytes"?,"why"?}`: the `DEC-` row and the
+message rows read from the same bytes. A row from a recording has no `check`.
+
+| `state` | Meaning |
+|---|---|
+| `waiting` | Not checked yet |
+| `good` | The check verified every byte. A check does not find a few wrong bits |
+| `wrong` | A checked block does not fit the signal |
+| `part` | The check verified only `verified` of `bytes` bytes, which can be none |
+| `other` | The check decoded other bytes than the live receiver |
+| `none` | The check was not possible |
+| `no_result` | gale-rx gave no result in 120 s. A later result, up to 1 hour, replaces this |
+
+The core reads the result in the controller's `status.heard` entry. It reads
+`status` each second while a burst waits. The longest check measured on the
+stations took 13 s and the checker holds at most 4 bursts behind the one it
+runs, so 120 s is well above a check that works. The result is kept with the
+row through a restart of the core and of the controller.
+
+The same bytes heard again: one `check` is kept for each burst sha256. The
+state later in this list is kept: `waiting`, `no_result`, `none`, `other`,
+`part`, `good`, `wrong`. Between two `part` results, the larger `verified` is
+kept. So a second hearing never hides a better-known result, and nothing
+replaces `wrong`. The `DEC-` row's events record each change, and a `good` that
+arrives after `wrong`.
+
+`check` is a mark only. A `wrong` row is not removed, held or hidden. It does
+not change the frame ACK, a receipt or an automatic answer. The CRC, digest and
+format checks of a message are separate and stay as they are.
 
 ### Where decodes are read: the scanner's capture folders
 

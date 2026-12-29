@@ -573,6 +573,13 @@ void Core::decode_in(const ModemDecode& d) {
     }
     rx_service_ = svc;  // the decode's own row
     rx_sha_ = sha;
+    // A live burst goes into the in box at once, marked as not checked yet
+    // (docs/api.md, In box, "check"). The same bytes heard again keep what is
+    // known and wait for the new result too.
+    if (d.live && gk_) {
+        put_check(sha, BurstCheck{"waiting", "", -1, -1});
+        gk_->check_wait(sha);
+    }
     // How it was heard (docs/api.md, In box, "reception"). A capture's listing
     // says now; a live burst's report comes from the controller's status.
     Reception r;
@@ -632,6 +639,33 @@ void Core::tie_reception(const std::string& id) {
             if (r.msg_id.rfind("DEC-", 0) == 0) break;  // the burst's own row first
         }
     store_.put_reception(t);
+}
+
+// One state per burst sha256, shown on every row made from those bytes. It is a
+// mark only: no row is removed or held, and no ACK, receipt or other answer
+// depends on it. The state with the higher rank is kept (gale_key.h,
+// check_rank), so a later hearing of the same bytes never hides a better-known
+// result, and wrong is never replaced. Between two part results the one that
+// verified more is kept.
+void Core::put_check(const std::string& sha256, const BurstCheck& c) {
+    const std::string dec = "DEC-" + sha256.substr(0, 12);
+    const auto old = store_.check(sha256);
+    if (old) {
+        const bool more = c.state == "part" && old->state == "part" && c.verified > old->verified;
+        if (check_rank(c.state) <= check_rank(old->state) && !more) {
+            if (old->state == "wrong" && c.state == "good")
+                log(dec, "content check: a later result for the same bytes says good. The mark stays wrong");
+            return;
+        }
+    }
+    store_.put_check(Store::CheckRow{sha256, c.state, c.why, c.verified, c.bytes, now_utc()});
+    if (c.state == "waiting") return;
+    std::string what = "content check: " + c.state;
+    if (c.verified >= 0 && c.bytes >= 0)
+        what += ", " + std::to_string(c.verified) + " of " + std::to_string(c.bytes) + " bytes verified";
+    if (!c.why.empty()) what += " (" + c.why + ")";
+    if (old && old->state == "good" && c.state == "wrong") what += ". It replaces good for the same bytes";
+    log(dec, what);
 }
 
 void Core::put_reception(const std::string& sha256, const Reception& r, const std::string& how) {
