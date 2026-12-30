@@ -33,6 +33,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <sstream>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -376,6 +377,85 @@ static std::string rows_of(Core& core) {
     return all;
 }
 
+static JsonValue call_of(Core& c, const std::map<std::string, std::string>& req) {
+    JsonWriter w;
+    w.begin_object();
+    for (auto& [k, v] : req) w.field(k, v);
+    w.end_object();
+    JsonValue r;
+    parse_json(ApiServer::handle(c, w.str()), r);
+    return r;
+}
+
+static std::string state_of(Core& core, const std::string& id) {
+    const JsonValue l = call(core, {{"cmd", "list"}, {"limit", "1000"}});
+    if (const JsonValue* a = l.get("messages"))
+        for (auto& m : a->arr)
+            if (str(m, "id") == id) return str(m, "state");
+    return "";
+}
+
+// The member's answer to the welcome, with what gale-web sends (Compose.tsx):
+// the reply draft, the form's defaults, the check, the send; and the service's
+// first payload mode, and the transport when one is picked. Both need the
+// station controller, which practice does not have (nor does this station).
+static void answer_as_the_screen_does(Core& core, const std::string& welcome, const std::string& service,
+                                      bool acked) {
+    std::string mode;
+    const JsonValue l = call(core, {{"cmd", "services_list"}});
+    if (const JsonValue* a = l.get("services"))
+        for (auto& x : a->arr)
+            if (const JsonValue* m = x.get("payload_modes"); str(x, "service") == service && m && !m->arr.empty())
+                mode = m->arr[0].s;
+    const JsonValue d = call(core, {{"cmd", "reply_draft"}, {"id", welcome}});
+    CHECK(ok(d));
+    const std::string tmpl = str(d, "template"), procedure = str(d, "procedure");
+    const JsonValue f = call(core, {{"cmd", "compose_form"}, {"template", tmpl}, {"procedure", procedure},
+                                    {"service", service}});
+    CHECK(ok(f));
+    std::map<std::string, std::string> req = {{"template", tmpl}};
+    if (const JsonValue* a = f.get("fields"))
+        for (auto& x : a->arr) req[str(x, "key")] = str(x, "default");
+    if (const JsonValue* v = d.get("values"))
+        for (auto& [k, x] : v->obj)
+            if (k != "template" && k != "cmd") req[k] = x.s;
+    for (const char* k : {"routing", "to"})
+        if (req.count(k)) req[k] = "TRAIN-NCS";
+    for (const char* k : {"subj", "subject"})  // the welcome has none to answer: the member types one
+        if (req.count(k)) req[k] = "PRACTICE";
+    for (const char* k : {"remarks", "text"})
+        if (req.count(k)) req[k] = "PRACTICE REPLY";
+    if (!procedure.empty()) req["procedure"] = procedure;
+    req["service"] = service;
+    if (!mode.empty()) req["payload_mode"] = mode;
+    for (const char* transport : {"", "arq"}) {
+        if (*transport) req["transport"] = transport;
+        req["cmd"] = "compose_check";
+        const JsonValue chk = call_of(core, req);
+        CHECK(ok(chk) && chk.get("ready") && chk.get("ready")->b);
+        if (!ok(chk)) std::cout << "    check refused: " << str(chk, "error") << "\n";
+        req["cmd"] = "compose_send";
+        const JsonValue sent = call_of(core, req);
+        CHECK(ok(sent));
+        if (!ok(sent)) {
+            std::cout << "    send refused: " << str(sent, "error") << "\n";
+            continue;
+        }
+        // Acknowledged by the practice net control, as the check-in says.
+        std::string state;
+        for (int i = 0; i < 500 && state != "acked"; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            state = state_of(core, str(sent, "id"));
+        }
+        CHECK(state == (acked ? "acked" : "sent"));
+        if (state != (acked ? "acked" : "sent")) std::cout << "    reply state: " << state << "\n";
+    }
+    // And the welcome takes its QSL, which it asks for first.
+    const JsonValue q = call(core, {{"cmd", "qsl"}, {"id", welcome}, {"send", "Y"}});
+    CHECK(ok(q));
+    if (!ok(q)) std::cout << "    qsl refused: " << str(q, "error") << "\n";
+}
+
 static void practice_starts(const fs::path& root, const Setup& setup) {
     std::cout << "  practice on: " << setup.name << "\n";
     const fs::path dir = root / setup.name;
@@ -413,13 +493,15 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
     core.set_identity(id, base + ".id");
     start_released(core);
     const std::string before = rows_of(core);
+    // The real station, with no controller, still refuses a transport.
+    CHECK(!ok(call(core, {{"cmd", "compose_check"}, {"template", "FREE_FORM"}, {"to", "STA-X"}, {"transport", "arq"}})));
 
     const JsonValue on = call(core, {{"cmd", "training"}, {"on", "Y"}});
     CHECK(ok(on));
     if (!ok(on)) std::cout << "    refused: " << str(on, "error") << "\n";
     if (ok(on)) {
-        bool welcome = false, secret = false, left_out = false;
-        std::string service;
+        bool welcome = false, secret = false, left_out = false, promised = false;
+        std::string service, welcome_id;
         const JsonValue in = call(core, {{"cmd", "list"}, {"limit", "1000"}});
         // The samples are MARS traffic: a station without MARS hears none, and
         // nothing in its practice carries an agency's form or marking.
@@ -439,8 +521,21 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
                 if (str(m, "direction") != "in" || str(m, "from") != "TRAIN-NCS") continue;
                 const JsonValue r = call(core, {{"cmd", "parse_traffic"}, {"id", str(m, "id")}});
                 const std::string text = str(r, "text");
-                if (text.find("WELCOME TO TRAINING") != std::string::npos) welcome = true, service = str(m, "service");
+                if (text.find("WELCOME TO TRAINING") != std::string::npos)
+                    welcome = true, service = str(m, "service"), welcome_id = str(m, "id");
                 left_out |= text.find("NO ENCIPHERED MESSAGE") != std::string::npos;
+                promised |= text.find("ACKNOWLEDGED") != std::string::npos;
+                // The practice net's own lines hold 69 characters at most (a
+                // key tape's parts and a station signature are not its words).
+                if (text.find("PNA TAPE") == std::string::npos) {
+                    std::istringstream lines(text);
+                    for (std::string line; std::getline(lines, line);) {
+                        while (!line.empty() && line.back() == '\r') line.pop_back();
+                        const bool words = !line.empty() && line.front() != '[';
+                        CHECK(!words || line.size() <= 69);
+                        if (words && line.size() > 69) std::cout << "    long line: " << line << "\n";
+                    }
+                }
                 const JsonValue* c = r.get("codress");
                 if (c && c->b && text.find("CAME ENCIPHERED") != std::string::npos) {
                     secret = true;
@@ -455,12 +550,10 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
         CHECK(left_out == !setup.enciphered);
         if (!welcome || secret != setup.enciphered || left_out == setup.enciphered)
             std::cout << "    welcome " << welcome << ", enciphered " << secret << ", says left out " << left_out << "\n";
-        // And the member can answer the practice net control.
-        const JsonValue sent = call(core, {{"cmd", "compose_send"}, {"service", service}, {"template", "FREE_FORM"},
-                                           {"procedure", "ACP127_PLAINDRESS"}, {"prec", "R"}, {"routing", "TRAIN-NCS"},
-                                           {"to", "TRAIN-NCS"}, {"to_station", "TRAIN-NCS"}, {"text", "PRACTICE REPLY"}});
-        CHECK(ok(sent));
-        if (!ok(sent)) std::cout << "    reply refused: " << str(sent, "error") << "\n";
+        // No message promises an acknowledgement; a table without one gives none.
+        const bool acked = std::string(setup.name) != "other-file";
+        CHECK(!promised);
+        answer_as_the_screen_does(core, welcome_id, service, acked);
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
     }
     // The real station is as it was: its store, its radio, its identity files.
@@ -483,7 +576,9 @@ static void every_setup(const fs::path& root) {
     const std::string ars = replaced(table_text("services", "amateur"), "\"encryption\": false,",
                                      "\"encryption\": false,\n    \"module\": \"ars\",");
     const std::string ars_on = replaced(ars, "\"encryption\": false", "\"encryption\": true");
-    const std::string mars = table_text("services", "mars");  // no identity file, encryption on
+    // No identity file, encryption on; with payload modes, so the screen sends one.
+    const std::string mars = replaced(table_text("services", "mars"), "\"waveforms\": [\"110a\"]",
+                                      "\"waveforms\": [\"110a\"], \"payload_modes\": [\"600S\"]");
     const std::string mars_off = replaced(mars, "\"encryption\": true", "\"encryption\": false");
     const std::string mars_file = replaced(mars, "\"identity_file\": null", "\"identity_file\": \"mars/own_address.txt\"");
     const std::string other = table_text("test-services", "ars");  // another file, with its own call pattern

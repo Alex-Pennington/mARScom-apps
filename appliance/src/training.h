@@ -7,7 +7,8 @@
 //   - has its own store, keys and station book in DB_DIR/CALL.training/,
 //     so nothing in it mixes with the real station's;
 //   - has no radio. Its modem is joined only to a practice net control
-//     (TRAIN-NCS) inside the program, which acknowledges what it is sent;
+//     (TRAIN-NCS) inside the program, which acknowledges what it is sent where
+//     the service's table gives acknowledgements;
 //     nothing it does can key the real radio;
 //   - has its own address in each service, its call, so the station's
 //     identity files (which name the real station) do not count in it;
