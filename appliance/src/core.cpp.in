@@ -104,12 +104,29 @@ void Core::log(const std::string& msg_id, const std::string& raw) {
 }
 
 void Core::record_event(const std::string& msg_id, const std::string& text) {
-    // A log line the store can't take (locked past its wait) is lost, said
-    // on stderr: the work that logged it goes on.
+    // A log line never waits for the database: it is kept until the store
+    // takes it, the newest kLogWaiting of them.
+    constexpr size_t kLogWaiting = 1000;
+    log_waiting_.emplace_back(msg_id, text);
+    if (log_waiting_.size() > kLogWaiting) {
+        std::cerr << "appliance-core: log line not stored: " << log_waiting_.front().second << "\n";
+        log_waiting_.pop_front();
+    }
+    write_waiting();
+}
+
+void Core::write_waiting() {
+    if (!emcon_unwritten_ && log_waiting_.empty()) return;
     try {
-        store_.log_event(msg_id, text);
+        const bool written = store_.try_atomic([&] {
+            if (emcon_unwritten_) store_.set_flag("emcon", true);
+            for (const auto& [id, text] : log_waiting_) store_.log_event(id, text);
+        });
+        if (!written) return;
+        emcon_unwritten_ = false;
+        log_waiting_.clear();
     } catch (const std::exception& e) {
-        std::cerr << "appliance-core: log line not stored (" << e.what() << "): " << text << "\n";
+        std::cerr << "appliance-core: log lines not stored yet (" << e.what() << ")\n";
     }
 }
 
