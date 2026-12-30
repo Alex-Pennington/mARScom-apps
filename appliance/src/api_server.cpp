@@ -2896,6 +2896,19 @@ std::string training_dir(const Core& core) {
     return db + ".training";
 }
 
+// The request as the practice station takes it: without the fields that only a
+// station controller can act on, which the screens send with a message. The
+// practice has no radio, so they choose nothing there, and its core, like any
+// station without a controller, would refuse them.
+std::string practice_line(std::map<std::string, std::string> req, const std::string& line) {
+    if (!(req.erase("payload_mode") + req.erase("transport"))) return line;
+    JsonWriter w;
+    w.begin_object();
+    for (auto& kv : req) w.field(kv.first, kv.second);
+    w.end_object();
+    return w.str();
+}
+
 // Marks a reply as from the practice station.
 std::string mark_training(const std::string& reply) {
     if (reply.size() < 2 || reply[0] != '{') return reply;
@@ -3095,7 +3108,7 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
         // the real station: gale-key reads it before each key.
         if (cmd == "status" || cmd == "emcon")
             if (auto r = handle_station(t->core(), cmd, req, &core)) return mark_training(*r);
-        return mark_training(handle_call(t->core(), line));
+        return mark_training(handle_call(t->core(), practice_line(req, line)));
     }
 
     if (auto r = handle_forms(core, cmd, req)) return *r;

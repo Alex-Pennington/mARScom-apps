@@ -136,6 +136,8 @@ The practice station:
 - has no radio. Its modem is joined only to a practice net control,
   TRAIN-NCS, inside the program, which acknowledges what it is sent. The
   real radio is never keyed by anything done in training;
+- takes a message with a payload mode or a transport, as the screens send it,
+  and drops them: only a station controller acts on them;
 - has its own address in each service, its call. The station's identity
   files name the real station and do not count in it;
 - works in one service that allows ACP 127 plaindress: first one whose

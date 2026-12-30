@@ -100,6 +100,10 @@ const char* kCheckin =
     "PRACTICE CHECK-IN. SEND TRAIN-NCS A MESSAGE WITH YOUR STATION STATUS:\n"
     "POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
     "IT WILL BE ACKNOWLEDGED LIKE A REAL ONE.";
+const char* kCheckinNoAck =
+    "PRACTICE CHECK-IN. SEND TRAIN-NCS A MESSAGE WITH YOUR STATION STATUS:\n"
+    "POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
+    "THIS SERVICE SENDS NO AUTOMATIC ACKNOWLEDGEMENT, SO NONE COMES BACK.";
 const char* kNoSecretOff =
     "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: ENCRYPTION IS OFF\n"
     "FOR THIS SERVICE.";
@@ -296,7 +300,10 @@ bool Training::fill(std::string* error) {
         if (key.empty()) return fail(error, "the practice net has no key to encipher with");
     }
     std::string why = send("P", kWelcome, "");
-    if (why.empty()) why = send("R", kCheckin, "");
+    // The check-in promises an acknowledgement only where the service's table
+    // gives one, by the core's own rule for it.
+    const bool acks = sv && (sv->acks_traffic() || sv->allows("machine"));
+    if (why.empty()) why = send("R", acks ? kCheckin : kCheckinNoAck, "");
     if (why.empty())
         why = encipher ? send("R", pub ? kSecretPublished : kSecret, key) : send("R", sv && !sv->encryption ? kNoSecretOff : kNoSecretForm, "");
     if (!why.empty()) return fail(error, "a practice message was not sent: " + why);
