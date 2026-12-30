@@ -1336,6 +1336,8 @@ std::string service_template_usual(const Service& service, const std::string& te
     return d ? d->t.procedure : std::string();
 }
 
+bool hears_samples(const Service& service) { return msgform::rules_for(&service).hears_samples(); }
+
 std::string format_refusal(const std::string& procedure, const Service& service) {
     if (!service.encryption && needs_encipherment(procedure))
         return procedure + " is enciphered by definition; the " + shown_service(service.name) + " service is locked to plaintext";
