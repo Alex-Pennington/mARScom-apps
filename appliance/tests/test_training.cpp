@@ -31,6 +31,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -334,6 +335,165 @@ static void real_written_and_scanner(const fs::path& dir) {
     s.far->stop();
 }
 
+// The practice starts on a station set up with any mix of services, and the
+// member can read a known practice message, without a radio
+// (mARScom-apps#64, #52). The practice stations have addresses of their own:
+// the station's identity files name the real station, not them.
+struct Setup {
+    const char* name;
+    std::map<std::string, std::string> tables;  // service name, table text
+    std::string call;
+    std::string own;       // what each identity file holds, "" for no file
+    bool enciphered;       // the exercise has its enciphered message
+};
+
+static std::string table_text(const std::string& dir, const std::string& name) {
+    std::ifstream in(std::string(PNA_SOURCE_DIR) + "/tests/fixtures/" + dir + "/" + name + ".json");
+    const std::string t{std::istreambuf_iterator<char>(in), {}};
+    CHECK(!t.empty());
+    return t;
+}
+static std::string replaced(std::string t, const std::string& from, const std::string& to) {
+    const size_t at = t.find(from);
+    CHECK(at != std::string::npos);
+    if (at != std::string::npos) t.replace(at, from.size(), to);
+    return t;
+}
+
+static std::string rows_of(Core& core) {
+    std::string all;
+    for (auto& m : core.list(1000)) all += m.id + ":" + m.state + ";";
+    return all;
+}
+
+static void practice_starts(const fs::path& root, const Setup& setup) {
+    std::cout << "  practice on: " << setup.name << "\n";
+    const fs::path dir = root / setup.name;
+    fs::create_directories(dir);
+    sv::Paths p;
+    p.gale_dir = (dir / "gale").string();
+    sv::set_paths(p);
+    std::vector<std::string> refused;
+    std::shared_ptr<const Services> services = Services::from_texts(setup.tables, &refused);
+    CHECK(refused.empty());
+    std::vector<fs::path> identity;
+    for (const Service* x : services->all()) {
+        if (x->identity_file.empty() || setup.own.empty()) continue;
+        identity.push_back(fs::path(p.gale_dir) / x->identity_file);
+        fs::create_directories(identity.back().parent_path());
+        std::ofstream(identity.back()) << setup.own << "\n";
+    }
+
+    const std::string base = (dir / setup.call).string();
+    auto radio = std::make_unique<LoopbackModem>(0);
+    LoopbackModem far(0);
+    LoopbackModem::connect(*radio, far);
+    std::atomic<size_t> heard{0};
+    far.start({[&heard](const std::string& b) { heard += b.size(); }, nullptr, nullptr, nullptr});
+    CoreConfig cfg{setup.call, base + ".db", 3, 1, true};
+    Core core(cfg, std::move(radio));
+    core.set_services(services);
+    auto kr = std::make_shared<keys::Keyring>(base + ".keys");
+    std::string err;
+    kr->load(&err);
+    core.set_keyring(kr);
+    core.set_ops(std::make_shared<Ops>(setup.call, base + ".db"));
+    auto id = std::make_shared<station::Identity>();
+    CHECK(station::make_identity(setup.call, static_cast<int64_t>(std::time(nullptr)), *id, &err));
+    core.set_identity(id, base + ".id");
+    start_released(core);
+    const std::string before = rows_of(core);
+
+    const JsonValue on = call(core, {{"cmd", "training"}, {"on", "Y"}});
+    CHECK(ok(on));
+    if (!ok(on)) std::cout << "    refused: " << str(on, "error") << "\n";
+    if (ok(on)) {
+        bool welcome = false, secret = false, left_out = false;
+        std::string service;
+        const JsonValue in = call(core, {{"cmd", "list"}, {"limit", "1000"}});
+        // The samples are MARS traffic: a station without MARS hears none, and
+        // nothing in its practice carries an agency's form or marking.
+        size_t inbox = 0;
+        bool marked = false;
+        if (const JsonValue* a = in.get("messages"))
+            for (auto& m : a->arr) {
+                if (str(m, "direction") != "in") continue;
+                ++inbox;
+                const std::string body = str(m, "body");
+                marked |= body.find("MARS") != std::string::npos || body.find("FOUO") != std::string::npos;
+            }
+        if (setup.tables.count("mars")) CHECK(inbox > 50);
+        else CHECK(!marked && inbox < 10);
+        if (const JsonValue* a = in.get("messages"))
+            for (auto& m : a->arr) {
+                if (str(m, "direction") != "in" || str(m, "from") != "TRAIN-NCS") continue;
+                const JsonValue r = call(core, {{"cmd", "parse_traffic"}, {"id", str(m, "id")}});
+                const std::string text = str(r, "text");
+                if (text.find("WELCOME TO TRAINING") != std::string::npos) welcome = true, service = str(m, "service");
+                left_out |= text.find("NO ENCIPHERED MESSAGE") != std::string::npos;
+                const JsonValue* c = r.get("codress");
+                if (c && c->b && text.find("CAME ENCIPHERED") != std::string::npos) {
+                    secret = true;
+                    // Under the published key the text says that it hides nothing.
+                    const bool published = !setup.tables.count("mars");
+                    CHECK((text.find("HIDES NOTHING") != std::string::npos) == published);
+                    CHECK((text.find("PRACTICE TAPE") != std::string::npos) == !published);
+                }
+            }
+        CHECK(welcome);
+        CHECK(secret == setup.enciphered);
+        CHECK(left_out == !setup.enciphered);
+        if (!welcome || secret != setup.enciphered || left_out == setup.enciphered)
+            std::cout << "    welcome " << welcome << ", enciphered " << secret << ", says left out " << left_out << "\n";
+        // And the member can answer the practice net control.
+        const JsonValue sent = call(core, {{"cmd", "compose_send"}, {"service", service}, {"template", "FREE_FORM"},
+                                           {"procedure", "ACP127_PLAINDRESS"}, {"prec", "R"}, {"routing", "TRAIN-NCS"},
+                                           {"to", "TRAIN-NCS"}, {"to_station", "TRAIN-NCS"}, {"text", "PRACTICE REPLY"}});
+        CHECK(ok(sent));
+        if (!ok(sent)) std::cout << "    reply refused: " << str(sent, "error") << "\n";
+        CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+    }
+    // The real station is as it was: its store, its radio, its identity files.
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK(rows_of(core) == before);
+    CHECK(heard.load() == 0);
+    for (auto& f : identity) {
+        std::ifstream in(f);
+        CHECK(std::string(std::istreambuf_iterator<char>(in), {}) == setup.own + "\n");
+    }
+    core.stop();
+    far.stop();
+}
+
+static void every_setup(const fs::path& root) {
+    // ARS as it ships: the fixture with the station table's message rules
+    // and its encryption off.
+    const std::string ars = replaced(table_text("services", "amateur"), "\"encryption\": false,",
+                                     "\"encryption\": false,\n    \"module\": \"ars\",");
+    const std::string ars_on = replaced(ars, "\"encryption\": false", "\"encryption\": true");
+    const std::string mars = table_text("services", "mars");  // no identity file, encryption on
+    const std::string mars_off = replaced(mars, "\"encryption\": true", "\"encryption\": false");
+    const std::string mars_file = replaced(mars, "\"identity_file\": null", "\"identity_file\": \"mars/own_address.txt\"");
+    const std::string other = table_text("test-services", "ars");  // another file, with its own call pattern
+    const std::string three = "N0C", twelve = "N0CALLN0CALL";
+    for (const Setup& s : std::vector<Setup>{
+             {"ars-own-address", {{"amateur", ars}}, "N0CALL", "TESTZ", false},
+             {"ars-address-is-call", {{"amateur", ars}}, "N0CALL", "N0CALL", false},
+             {"ars-no-address", {{"amateur", ars}}, "N0CALL", "", false},
+             {"ars-encrypting", {{"amateur", ars_on}}, "N0CALL", "TESTZ", true},
+             {"ars-call-of-3", {{"amateur", ars}}, three, three, false},
+             {"ars-call-of-12", {{"amateur", ars_on}}, twelve, "TESTZ", true},
+             {"ars-and-mars", {{"amateur", ars}, {"mars", mars}}, "N0CALL", "TESTZ", true},
+             {"ars-and-mars-encrypting", {{"amateur", ars_on}, {"mars", mars}}, "N0CALL", "TESTZ", true},
+             {"mars", {{"mars", mars}}, "N0CALL", "", true},
+             {"mars-encryption-off", {{"mars", mars_off}}, "N0CALL", "", false},
+             {"mars-identity-file", {{"mars", mars_file}}, "N0CALL", "TESTZ", true},
+             {"mars-call-of-12", {{"mars", mars}}, twelve, "", true},
+             {"other-file", {{"ars", other}}, "N0CALL", "QQRAA1", false},
+         })
+        practice_starts(root, s);
+}
+
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_training_" + std::to_string(::getpid()));
     fs::remove_all(dir);
@@ -357,6 +517,7 @@ int main() {
         fs::create_directories(dir / "w");
         real_written_and_scanner(dir / "w");
     }
+    every_setup(dir / "setups");
     fs::remove_all(dir);
     return check::report("test_training");
 }

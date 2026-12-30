@@ -165,6 +165,13 @@ public:
     // A built message with the service's closing lines put on it. As written:
     // nothing stands between the closing BT and NNNN but what was built.
     virtual std::string seal(const std::string& message) const { return message; }
+
+    // ---- practice ----
+
+    // Whether practice mode's sample traffic (training.h) is this service's.
+    // The samples are one service's traffic, with its forms and markings, so
+    // the rules of another never hear them.
+    virtual bool hears_samples() const { return false; }
 };
 
 // The rules of a service, by its table's messages.module: null, ACP as
