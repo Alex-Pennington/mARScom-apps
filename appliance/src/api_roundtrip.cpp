@@ -244,18 +244,37 @@ std::string write_trigger(const std::string& trigger) {
     return "";
 }
 
+// The question of roundtrip_start, held by the core until its y.
+std::string prepare_reply(Core& core, bool training) {
+    if (training) return err(kRoundtripTraining);
+    GaleKey& q = core.orders();
+    const uint64_t period = q.emcon_period();  // before EMCON is looked at
+    if (core.emcon()) return err(kRoundtripEmcon);
+    int expires_s = 0;
+    const std::string id = q.hold_order("roundtrip_start", "", period, &expires_s);
+    if (id.empty()) return err(kEmconSince);
+    JsonWriter w;
+    w.begin_object().field("ok", true).field("prepare_id", id).field("expires_s", expires_s).end_object();
+    return w.str();
+}
+
 std::string start_reply(Core& core, std::map<std::string, std::string>& req, bool training,
                         const RoundtripConfig& c) {
     if (req["confirm"] != "Y") return err(kRoundtripNoConfirm);
     if (training) return err(kRoundtripTraining);
     if (core.emcon()) return err(kRoundtripEmcon);
-    bool dl = false;
+    if (req["prepare_id"].empty()) return err(kRoundtripNoQuestion);
     std::string why;
+    // Lives to the end of the start: EMCON is not released under it.
+    const auto answered = core.answer_order("roundtrip_start", req["prepare_id"], "", &why);
+    if (!answered) return err(why);
+    bool dl = false;
     if (!dummy_load_ok(core, &dl, &why)) return err("the dummy load's confirmation can't be read: " + scrub(why));
     if (!dl) return err(kRoundtripNotConfirmed);
     const std::string unit = unit_state(c, &why);
     if (unit.empty()) return err("the round-trip unit's state can't be read: " + why);
     if (unit == "activating" || unit == "active") return err(kRoundtripRunning);
+    if (core.emcon()) return err(kRoundtripEmcon);  // ordered while the steps were read
     const std::string refused = write_trigger(c.trigger);
     if (!refused.empty()) return err(refused);
     core.note("round-trip test started by the operator (" + std::string(kRoundtripUnit) + ", trigger written)");
@@ -276,13 +295,16 @@ RoundtripConfig roundtrip_config() {
     return g_cfg;
 }
 
-bool is_roundtrip_call(const std::string& cmd) { return cmd == "roundtrip_status" || cmd == "roundtrip_start"; }
+bool is_roundtrip_call(const std::string& cmd) {
+    return cmd == "roundtrip_status" || cmd == "roundtrip_prepare" || cmd == "roundtrip_start";
+}
 
 std::optional<std::string> handle_roundtrip(Core& core, const std::string& cmd,
                                             std::map<std::string, std::string>& req, bool training) {
     if (!is_roundtrip_call(cmd)) return std::nullopt;
     const RoundtripConfig c = roundtrip_config();
     if (cmd == "roundtrip_status") return status_reply(c);
+    if (cmd == "roundtrip_prepare") return prepare_reply(core, training);
     return start_reply(core, req, training, c);
 }
 

@@ -19,6 +19,7 @@
 #include "../src/services.h"
 #include "../src/station_view.h"
 #include "check.h"
+#include "order_question.h"
 #include "services_fixture.h"
 
 #include <sqlite3.h>
@@ -36,6 +37,7 @@
 using namespace pna;
 namespace fs = std::filesystem;
 
+static JsonValue resend(Core& c, order::Fields f) { return order::reply(c, order::asked(c, f)); }
 static bool wait_for(const std::function<bool()>& cond, int ms = 5000) {
     auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
     while (std::chrono::steady_clock::now() < end) {
@@ -760,11 +762,11 @@ int main() {
         x = row_of(s, "messages");
         CHECK(ok(s) && x && both(*x, "mars"));
     }
-    CHECK(crossed(call(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "TEST-HAM1"}, {"confirm", "Y"}}), "mars", "amateur"));
-    CHECK(crossed(call(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}, {"service", "amateur"}}),
+    CHECK(crossed(resend(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "TEST-HAM1"}, {"confirm", "Y"}}), "mars", "amateur"));
+    CHECK(crossed(resend(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}, {"service", "amateur"}}),
                   "amateur", "mars"));
     {
-        JsonValue v = call(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}});
+        JsonValue v = resend(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}});
         CHECK(ok(v));  // MARS to MARS still goes, in the source's service
         bool found = false;
         for (auto& x : a.list(100))
@@ -773,10 +775,10 @@ int main() {
     }
     // A received message of the amateur service: its retransmit to MARS crosses.
     set_world(dir / "a.db", in_id, "amateur");
-    CHECK(crossed(call(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}}), "amateur", "mars"));
+    CHECK(crossed(resend(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "STA-B"}, {"confirm", "Y"}}), "amateur", "mars"));
     // A retransmit with a key in a service that carries no enciphered traffic.
     {
-        JsonValue v = call(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "TEST-HAM1"}, {"confirm", "Y"}, {"key", "QXR01"}});
+        JsonValue v = resend(a, {{"cmd", "retransmit"}, {"id", in_id}, {"to", "TEST-HAM1"}, {"confirm", "Y"}, {"key", "QXR01"}});
         CHECK(!ok(v) && has(str(v, "error"), "the amateur service carries no enciphered traffic"));
     }
     // qsl: a receipt for ACP 127 traffic that came as plain text.

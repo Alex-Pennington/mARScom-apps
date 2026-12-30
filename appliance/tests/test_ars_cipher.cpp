@@ -433,9 +433,9 @@ void stations(const fs::path& dir) {
         CHECK(ok(r));
         const std::string plain_id = str(r, "id");
         const std::string wrong = service == "ars" ? mars_key : "ARS00";
-        r = a.call({{"cmd", "retransmit"}, {"id", plain_id}, {"to", kCallB}, {"key", wrong}, {"confirm", "Y"}});
+        r = a.call(order::asked(*a.core, {{"cmd", "retransmit"}, {"id", plain_id}, {"to", kCallB}, {"key", wrong}, {"confirm", "Y"}}));
         CHECK(!ok(r));
-        r = a.call({{"cmd", "retransmit"}, {"id", plain_id}, {"to", kCallB}, {"key", key}, {"confirm", "Y"}});
+        r = a.call(order::asked(*a.core, {{"cmd", "retransmit"}, {"id", plain_id}, {"to", kCallB}, {"key", key}, {"confirm", "Y"}}));
         CHECK(ok(r) && str(r, "key") == key && yes(r, "key_published") == (service == "ars"));
         const std::string sealed_id = str(r, "out_id");
         CHECK(ok(a.call({{"cmd", "cancel"}, {"id", plain_id}})));
@@ -519,7 +519,7 @@ void switched_off(const fs::path& dir) {
     CHECK(ok(r) && has(str(r, "message"), "IN THE CLEAR") && !r.get("codress_key") && !r.get("key_published"));
     const std::string id = str(r, "id");
     carry(a, b, "ars");
-    r = a.call({{"cmd", "retransmit"}, {"id", id}, {"to", kCallB}, {"key", "ARS00"}, {"confirm", "Y"}});
+    r = a.call(order::asked(*a.core, {{"cmd", "retransmit"}, {"id", id}, {"to", kCallB}, {"key", "ARS00"}, {"confirm", "Y"}}));
     CHECK(!ok(r) && has(str(r, "error"), "no enciphered traffic"));
 
     // Received codress is read with the switch off, as in the other services.

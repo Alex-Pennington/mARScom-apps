@@ -556,11 +556,11 @@ void send_paths(const fs::path& dir) {
     received_row(inbox, "IN-3", "AAR9AA", "AAM497",
                  "VZCZC\r\nRR AAM497\r\nDE AAR9AA #0033 3261200\r\nZNR UUUUU\r\nR 221200Z NOV 2026\r\n"
                  "FM AAR9AA\r\nTO AAM497\r\nBT\r\nUNCLAS\r\nSEND THIS ON\r\nBT\r\nNNNN\r\n");
-    s.run("retransmit", {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"}});
-    s.run("retransmit lines", {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"},
-                               {"lines", "5-6"}, {"prec", "O"}});
-    s.run("retransmit with key", {{"cmd", "retransmit"}, {"id", "IN-3"}, {"confirm", "Y"}, {"to", "AAR9AA"},
-                                  {"key", "QXR01"}});
+    s.run("retransmit", order::asked(core, {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"}}));
+    s.run("retransmit lines", order::asked(core, {{"cmd", "retransmit"}, {"id", "IN-1"}, {"confirm", "Y"}, {"to", "AAR9AA"},
+                               {"lines", "5-6"}, {"prec", "O"}}));
+    s.run("retransmit with key", order::asked(core, {{"cmd", "retransmit"}, {"id", "IN-3"}, {"confirm", "Y"}, {"to", "AAR9AA"},
+                                  {"key", "QXR01"}}));
     s.run("receipt", {{"cmd", "qsl"}, {"id", "IN-2"}, {"send", "Y"}});
 }
 
