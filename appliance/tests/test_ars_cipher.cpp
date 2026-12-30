@@ -17,6 +17,7 @@
 #include "../src/service_cipher.h"
 #include "services_fixture.h"
 #include "check.h"
+#include "order_question.h"
 
 #include <chrono>
 #include <deque>
