@@ -40,8 +40,18 @@ struct Keys {
 // Makes (or reads) the station keys for a call. False with *err when it can't.
 using KeyMaker = std::function<bool(const std::string& db_dir, const std::string& call, int64_t now, Keys* out,
                                     std::string* err)>;
+// What a station's own call must be when it is new (first start, or a changed
+// call). A station that has a call keeps it: the saved call, --station and
+// appliance.conf take 1 to 16 characters, as a frame does (valid_station).
+struct CallRule {
+    std::function<bool(const std::string&)> takes;  // none (the ALE side alone): as a frame does
+    std::string words;                              // the rule, for a person
+};
+// The messaging core's rule (core_startup.cpp): what its message rules send.
+const CallRule& message_call_rule();
 struct Setup {
     KeyMaker keys;  // none: no station keys are made
+    CallRule call;
     // Takes a request before the call is looked at (form_*, guide_*); nullopt
     // when it is not its. call_set says whether the call is saved; run is
     // setup's own handler, for a form's action.

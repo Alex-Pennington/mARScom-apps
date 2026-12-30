@@ -172,8 +172,25 @@ static void setup_calls(const fs::path& dir) {
         r = parse(first_start::handle(d.string(), now, std::string(R"({"cmd":"setup_station","call":")") + bad + "\"}", &call));
         CHECK(!ok(r) && call.empty());
     }
+    // What the message rules refuse as a call sign: under 3, over 12, no
+    // letter, '-' first or last.
+    for (auto* bad : {"A", "A1", "ABCDEFGHIJ123", "1234", "-AB1", "AB1-"}) {
+        r = parse(first_start::handle(d.string(), now, std::string(R"({"cmd":"setup_station","call":")") + bad + "\"}", &call));
+        CHECK(!ok(r) && call.empty() && str(r, "error").find("3 to 12") != std::string::npos);
+        r = parse(first_start::handle(d.string(), now, std::string(R"({"cmd":"form_check","form":"SETUP","call":")") + bad + "\"}", &call));
+        CHECK(ok(r) && !yes(r, "ready"));
+    }
+    for (auto* good : {"A1B", "ABCDEFGHIJ12", "STA-B"}) CHECK(first_start::core_setup().call.takes(good));
+    r = parse(first_start::handle(d.string(), now, R"({"cmd":"setup_status"})", &call));
+    CHECK(str(r, "next").find("3 to 12") != std::string::npos);
     std::string saved;
     CHECK(!first_start::saved_call(d.string(), saved));
+    // A station that was set up with a call that the rule now refuses keeps it.
+    fs::path old = dir / "old";
+    fs::create_directories(old);
+    std::ofstream(first_start::call_file(old.string())) << "AB\n";
+    CHECK(first_start::saved_call(old.string(), saved) && saved == "AB");
+    saved.clear();
     r = parse(first_start::handle(d.string(), now, R"({"cmd":"setup_station","call":"sta-b"})", &call));
     CHECK(ok(r) && call == "STA-B" && str(r, "call") == "STA-B" && yes(r, "keys_made"));
     CHECK(str(r, "card").find("PNA STATION CARD 1") == 0 && str(r, "fingerprint").size() == 19);

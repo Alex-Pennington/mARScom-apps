@@ -52,6 +52,7 @@ bool station_keys(const std::string& db_dir, const std::string& call, int64_t no
 const Setup& core_setup() {
     static const Setup s = [] {
         Setup x;
+        x.call = message_call_rule();
         x.keys = [](const std::string& db_dir, const std::string& call, int64_t now, Keys* out, std::string* err) {
             station::Identity id;
             if (!station_keys(db_dir, call, now, id, &out->made, err)) return false;
@@ -71,6 +72,10 @@ const Setup& core_setup() {
                 ctx.only = {"SETUP"};
                 ctx.builtin_only = true;
                 ctx.run = run;
+                ctx.own_call = [](const std::string& call) {
+                    const CallRule& rule = message_call_rule();
+                    return rule.takes(call) ? std::string() : "a station call: " + rule.words;
+                };
                 return forms::handle(lib, ctx, cmd, flat);
             }
             if (cmd.rfind("guide_", 0) == 0) {

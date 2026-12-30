@@ -64,12 +64,12 @@ std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, c
         JsonWriter w;
         w.begin_object().field("ok", true).field("setup_needed", !set);
         if (set) w.field("call", have);
+        const std::string rule = setup.call.takes ? setup.call.words : "letters A-Z, digits and -, at most 16";
         w.field("next", set ? "The call is set. The station is starting."
                         : setup.keys
                             ? "This box has no station call yet. Fill in form SETUP (or setup_station call=YOUR-CALL) "
-                              "(letters A-Z, digits and -, at most 16). The box then makes its station keys and card."
-                            : "This box has no station call yet. Send setup_station with call=YOUR-CALL "
-                              "(letters A-Z, digits and -, at most 16).");
+                              "(" + rule + "). The box then makes its station keys and card."
+                            : "This box has no station call yet. Send setup_station with call=YOUR-CALL (" + rule + ").");
         w.end_object();
         return w.str();
     }
@@ -81,6 +81,8 @@ std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, c
     for (auto& c : call) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     while (!call.empty() && call.back() == ' ') call.pop_back();
     while (!call.empty() && call.front() == ' ') call.erase(call.begin());
+    if (setup.call.takes && !setup.call.takes(call))
+        return error_reply("\"" + call + "\" isn't a call this box can use: " + setup.call.words);
     if (!valid_station(call) || is_broadcast(call))
         return error_reply("\"" + call + "\" isn't a call this box can use: letters A-Z, digits and -, at most 16, not ALL");
     std::error_code ec;

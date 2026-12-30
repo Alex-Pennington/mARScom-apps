@@ -130,6 +130,7 @@ int main() {
     st.config = {{"station", "CFG"}, {"api-port", "4100"}, {"tx-level-dbfs", "-10.5"}};
     st.op = op;
     st.keys = first_start::core_setup().keys;  // the core makes the keys for a new call
+    st.call = first_start::core_setup().call;
     settings::init(st);
     JsonValue v = call({{"cmd", "settings_list"}});
     CHECK(ok(v) && row(v, "max-attempts") && str(*row(v, "max-attempts"), "source") == "operator");
@@ -236,6 +237,12 @@ int main() {
     CHECK(ok(v) && str(v, "value") == "NEW-1" && bl(v, "keys_made") && !str(v, "fingerprint").empty());
     CHECK(fs::exists(db / "NEW-1.id") && bl(v, "restart_needed"));
 
+    // A new call that the message rules refuse is not taken, also with the yes.
+    for (const char* bad : {"ab", "abcdefghij123", "1234"}) {
+        v = call({{"cmd", "settings_set"}, {"key", "station"}, {"value", bad}, {"confirm", "Y"}});
+        CHECK(!ok(v) && str(v, "error").find("3 to 12") != std::string::npos);
+    }
+
     // The whole file read back at the next start.
     skipped.clear();
     op = settings::load_operator(db.string(), &skipped);
@@ -244,6 +251,11 @@ int main() {
     bool has_station = false;
     for (size_t i = 0; i + 1 < ov.size(); ++i) has_station = has_station || (ov[i] == "--station" && ov[i + 1] == "NEW-1");
     CHECK(has_station);
+
+    // A saved file with such a call, from before the rule, is still read.
+    std::ofstream(settings::operator_file(db.string())) << "station = AB\n";
+    skipped.clear();
+    CHECK(settings::load_operator(db.string(), &skipped)["station"] == "AB" && skipped.empty());
 
     fs::remove_all(dir);
     return check::report("test_settings");

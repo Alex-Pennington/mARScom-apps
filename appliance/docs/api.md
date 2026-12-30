@@ -77,6 +77,11 @@ mode: the API port answers only these two calls until the call is given.
 - `setup_station {call}`: sets the call, makes the station's keys and card,
   and starts the station on the same port. Returns `call`, `keys_made`,
   `fingerprint` and `card` (the card text to send). Refused once a call is set.
+  The call is 3 to 12 of A-Z, 0-9 and -, with at least one letter, no - first
+  or last, and not ALL: what the built-in message rules send. This is the
+  program's own rule; it has no quoted source. The SETUP form and a changed
+  `station` setting take the same. A station that has another call, up to 16
+  characters, keeps it and starts. A host with no messages takes 1 to 16.
 
 gale-term shows this as its first-run screen when `setup_needed` is true.
 In setup mode the form calls below also answer, for the SETUP form only.

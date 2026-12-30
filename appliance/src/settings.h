@@ -78,6 +78,8 @@ struct Start {
     // Makes the station keys when the call is changed (first_start.h): the
     // messaging core passes first_start::core_setup().keys; none, none made.
     first_start::KeyMaker keys;
+    // What a changed call must be: core_setup().call; none, as check() takes it.
+    first_start::CallRule call;
 };
 void init(const Start& s);
 

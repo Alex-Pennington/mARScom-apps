@@ -334,7 +334,8 @@ void write_row(JsonWriter& w, const Row& r) {
         auto it = g_started.find(r.key);
         w.field("pending_restart", r.applies == "restart" && it != g_started.end() && it->second != v);
     }
-    if (!r.help.empty()) w.field("help", r.help);
+    if (r.key == "station" && g_start.call.takes) w.field("help", "This station's call: " + g_start.call.words + ".");
+    else if (!r.help.empty()) w.field("help", r.help);
     if (!r.warning.empty()) w.field("warning", r.warning);
     w.end_object();
 }
@@ -371,6 +372,14 @@ std::string settings_set(std::map<std::string, std::string>& req, int64_t now, b
     std::string norm, err;
     if (!reset) {
         if (!req.count("value")) return error_reply("value: the new value (settings_list shows each one's range)");
+        // A new call must pass the rule of a new station. Here and not in
+        // check(): that also reads the saved file, where an old call stays.
+        if (r->key == "station" && g_start.call.takes) {
+            std::string call = trim(req["value"]);
+            for (auto& c : call) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            if (call != value("station") && !g_start.call.takes(call))
+                return error_reply("station: a station call: " + g_start.call.words);
+        }
         if (!check(*r, req["value"], &norm, &err)) return error_reply(r->key + ": " + err);
     }
     std::lock_guard<std::mutex> g(g_mu);

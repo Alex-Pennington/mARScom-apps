@@ -1934,6 +1934,8 @@ std::string builtin_advice(const AdviceRequest& req, const Context& ctx) {
     return out;
 }
 
+bool own_call(const std::string& call) { return call != "ALL" && msgform::built_in_rules().call_sign(call); }
+
 }  // namespace compose
 
 // ---------------------------------------------------------------- ACP's forms (msg_form.h)

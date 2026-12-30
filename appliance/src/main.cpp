@@ -706,6 +706,7 @@ int main(int argc, char** argv) {
         st.cli = cli_map;
         st.op = op_map;
         st.keys = first_start::core_setup().keys;
+        st.call = first_start::core_setup().call;
         settings::init(st);
         std::string why;
         if (!records::set_locked(g_lock_kinds, &why)) {
