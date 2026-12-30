@@ -64,7 +64,7 @@ bool settable(const std::string& k) {
 }
 
 const std::set<std::string> kTimeMasks = {"DDHHMM", "HHMM", "YYYYMMDD", "YYYYMMDDHHMM"};
-const std::set<std::string> kChecks = {"station", "designator", "frequency", "hhmm", "date", "fingerprint",
+const std::set<std::string> kChecks = {"own_call", "station", "designator", "frequency", "hhmm", "date", "fingerprint",
                                        "passphrase", "number", "path", "stations"};
 const std::set<std::string> kPrefill = {"book", "channel", "schedule", "template", "card"};
 
@@ -248,7 +248,7 @@ bool fits_time(const std::string& v, const std::string& mask) {
 // A named check. Empty: fine; else the problem, with no value in it.
 std::string run_check(const std::string& check, const std::string& v, const std::map<std::string, std::string>& vals) {
     if (check == "station") {
-        if (!valid_station(v) || is_broadcast(v)) return "a station call: letters, digits and -, up to 12";
+        if (!valid_station(v) || is_broadcast(v)) return "a station call: letters, digits and -, at most 16";
     } else if (check == "stations") {
         auto ws = words(v);
         if (ws.empty()) return "one or more station calls";
@@ -688,7 +688,7 @@ std::vector<std::pair<std::string, std::string>> check_values(const Template& t,
             if (!problems.empty() && problems.back().first == f.key) continue;
         }
         if (!f.check.empty()) {
-            std::string p = run_check(f.check, v, vals);
+            std::string p = f.check == "own_call" && ctx.own_call ? ctx.own_call(v) : run_check(f.check, v, vals);
             if (!p.empty()) bad(p);
         }
     }

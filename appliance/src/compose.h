@@ -76,6 +76,9 @@ struct Template {
 const std::vector<Procedure>& procedures();
 const std::vector<Template>& templates();
 const Procedure* find_procedure(const std::string& id);
+// Whether a station can send its own call in a message: a call sign of the
+// built-in message rules, and not ALL.
+bool own_call(const std::string& call);
 
 // Format eligibility (docs/api.md, Services). The cipher lock applies even
 // when the service lists an enciphered procedure in messages.formats.
