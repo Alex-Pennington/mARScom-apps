@@ -41,6 +41,7 @@
 #include "../src/store.h"
 #include "check.h"
 #include "services_fixture.h"
+#include "order_question.h"
 
 #include <sqlite3.h>
 
