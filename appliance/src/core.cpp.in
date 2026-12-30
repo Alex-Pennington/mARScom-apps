@@ -133,14 +133,16 @@ void Core::write_waiting() {
 // A thread of the core's own (the loop, a modem callback) runs f: what it
 // throws is said and the thread goes on. Nothing thrown may end the process.
 template <class F>
-static void guarded(const char* where, F&& f) {
+static bool guarded(const char* where, F&& f) {
     try {
         f();
+        return true;
     } catch (const std::exception& e) {
         std::cerr << "appliance-core: " << where << " failed, carrying on: " << e.what() << "\n";
     } catch (...) {
         std::cerr << "appliance-core: " << where << " failed, carrying on\n";
     }
+    return false;
 }
 
 // @network admission
