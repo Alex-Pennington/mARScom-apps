@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 
 namespace pna {
 
@@ -206,6 +207,8 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (!known_step(step)) return err(kStepNames);
     const std::string service = for_service(step) ? req["service"] : std::string();
     const std::string channel = keys(step) ? req["channel"] : std::string();
+    // The question begins here: an EMCON ordered from now on voids it.
+    const uint64_t emcon = gk.emcon_period();
     if (keys(step) && service.empty()) return err("give the service the " + step + " step keys in (service)");
     if (ale_answer(step) && service.empty()) return err("give the service the ALE answer is for (service)");
     if (keys(step) && core.emcon()) return err("EMCON is on: no step keys until it is off; nothing sent");
@@ -260,8 +263,13 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     h.item.channel = got_channel;
     h.phrase = phrase;
     h.token = token;
+    h.emcon = emcon;
     int expires_s = 0;
     const std::string id = gk.hold_step(h, sent_at, life, &expires_s);
+    if (id.empty()) {
+        release(gk, step);
+        return err(kEmconSince);
+    }
 
     JsonWriter w;
     w.begin_object().field("ok", true).field("prepare_id", id).field("expires_s", expires_s);
@@ -312,7 +320,19 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         .field("token", h.token)
         .field("phrase", req["answer"])
         .end_object();
+    // Held over the request, so EMCON is not released while it goes out.
+    std::optional<GaleKey::Sending> sending;
+    if (emcon_refuses(h.step) && !sending.emplace(gk, h.emcon).ok()) {
+        release(gk, h.step);
+        return err(kEmconSince);
+    }
     GaleKeyReply r = gk.ask_within(q.str(), keys(h.step) ? kStepKeyMs : kStepActMs);
+    if (ale_answer(h.step) && r.reached && gk.emcon_since(h.emcon)) {
+        // The grant may have reached the controller after EMCON's revoke.
+        gk.revoke("ale", "EMCON on");
+        core.note("step " + h.step + ": EMCON was switched on; the ALE answer is revoked");
+        return err(kEmconSince);
+    }
     if (!r.reached) {
         release(gk, h.step);
         core.note("step " + h.step + " not sent: " + no_frequency(r.reason));

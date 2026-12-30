@@ -432,6 +432,20 @@ int main() {
     v = parsed(AleApi::handle(host, R"({"cmd":"send","to":"X"})"));
     CHECK(!ok_of(v));  // a messaging call: this side does not have it
 
+    // A y to a question from before an EMCON places no call (mARScom-network #26).
+    {
+        auto v = parsed(AleApi::handle(host, R"({"cmd":"ale_call_prepare","service":"amateur","to":"STAB1"})"));
+        CHECK(ok_of(v) && v.get("prepare_id"));
+        const std::string id = v.get("prepare_id") ? v.get("prepare_id")->s : std::string();
+        now += 1;
+        controller->requests.clear();
+        CHECK(ok_of(parsed(AleApi::handle(host, R"({"cmd":"emcon","on":"Y"})"))));
+        release_emcon(host);
+        v = parsed(AleApi::handle(host, R"({"cmd":"ale_call_confirm","prepare_id":")" + id + R"(","confirm":"Y"})"));
+        CHECK(!ok_of(v) && v.get("error") && v.get("error")->s == "EMCON was switched on after this question; ask again");
+        for (auto& r : controller->requests) CHECK(r.find(R"("cmd":"claim")") == std::string::npos);
+    }
+
     // Over the local port.
     const uint16_t port = static_cast<uint16_t>(20000 + getpid() % 20000);
     AleApi api(host, port);
