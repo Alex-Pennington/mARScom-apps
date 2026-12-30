@@ -111,6 +111,7 @@ void Core::record_event(const std::string& msg_id, const std::string& text) {
     if (log_waiting_.size() > kLogWaiting) {
         std::cerr << "appliance-core: log line not stored: " << log_waiting_.front().second << "\n";
         log_waiting_.pop_front();
+        ++store_failed_;
     }
     write_waiting();
 }
@@ -145,23 +146,45 @@ static bool guarded(const char* where, F&& f) {
     return false;
 }
 
+static int64_t steady_s() {
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+std::vector<std::string> Core::store_problems() const {
+    std::vector<std::string> out;
+    const int64_t since = waiting_since_s_;
+    if (since && steady_s() - since >= 5)
+        out.push_back("message store: traffic waits to be written for " + std::to_string(steady_s() - since) + " s");
+    if (const int n = store_failed_)
+        out.push_back("message store: " + std::to_string(n) + " write(s) failed since the start; see the log");
+    return out;
+}
+
 Core::StoreTurn::StoreTurn(Core& core, Turn turn)
     : c(core), lock(core.mu_, std::defer_lock), uncaught(std::uncaught_exceptions()) {
     const auto give_up = std::chrono::steady_clock::now() + kOperatorWait;
     struct Waiting {
         std::atomic<int>* n = nullptr;
+        std::atomic<int64_t>* since = nullptr;
         ~Waiting() {
-            if (n) --*n;
+            if (n && --*n == 0) *since = 0;
         }
     } waiting;
+    traffic = turn == Turn::traffic;
     for (;;) {
         lock.lock();
-        if (c.store_.try_begin()) break;
+        try {
+            if (c.store_.try_begin()) break;
+        } catch (...) {
+            if (traffic) ++c.store_failed_;
+            throw;
+        }
         lock.unlock();
         if (turn == Turn::once) return;
         if (turn == Turn::traffic && !waiting.n) {
             waiting.n = &c.turns_waiting_;
-            ++*waiting.n;
+            waiting.since = &c.waiting_since_s_;
+            if (++*waiting.n == 1) c.waiting_since_s_ = steady_s();
         }
         if (c.stopping_) throw std::runtime_error("the core is stopping: not stored");
         if (turn == Turn::operate && std::chrono::steady_clock::now() >= give_up)
@@ -171,6 +194,8 @@ Core::StoreTurn::StoreTurn(Core& core, Turn turn)
     open = c.in_turn_ = true;
     acks = c.acks_.size();
     after = c.after_.size();
+    if (const int64_t since = c.waiting_since_s_; waiting.n && since && steady_s() - since >= 5)
+        c.log("", "message store: free again; traffic waited " + std::to_string(steady_s() - since) + " s");
 }
 
 void Core::StoreTurn::commit() {
@@ -188,9 +213,11 @@ void Core::StoreTurn::commit() {
 
 Core::StoreTurn::~StoreTurn() noexcept(false) {
     if (!lock.owns_lock()) return;
+    if (traffic && std::uncaught_exceptions() > uncaught) ++c.store_failed_;
     try {
         commit();
     } catch (...) {
+        ++c.store_failed_;
         if (std::uncaught_exceptions() == uncaught) throw;
         return;
     }
@@ -217,7 +244,8 @@ void Core::run_after() {
     }
     std::vector<std::function<Lines()>> after;
     after.swap(after_);
-    for (auto& f : after) guarded("after a store turn", [&] { say(f()); });
+    for (auto& f : after)
+        if (!guarded("after a store turn", [&] { say(f()); })) ++store_failed_;
 }
 
 // @network admission
