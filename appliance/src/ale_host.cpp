@@ -48,6 +48,8 @@ std::string AleHost::emcon_cause() {
 
 void AleHost::emcon_on() {
     std::lock_guard<std::mutex> g(ale_emcon_mu_);
+    // Every y asked before this order is void (gale_key.h).
+    if (GaleKey* gk = gale_key()) gk->drop_for_emcon();
     ale_emcon_.turn_on();
 }
 
@@ -68,7 +70,9 @@ EmconAsk AleHost::emcon_ask() {
 bool AleHost::release_emcon(const std::string& prepare_id, EmconAsk* now) {
     std::lock_guard<std::mutex> g(ale_emcon_mu_);
     EmconAsk a = ale_emcon_facts();
-    if (ale_emcon_.release(prepare_id, a)) return true;
+    // A request confirmed before the EMCON is still going out: not yet.
+    GaleKey* gk = gale_key();
+    if (!(gk && gk->sending()) && ale_emcon_.release(prepare_id, a)) return true;
     if (now) *now = std::move(a);
     return false;
 }

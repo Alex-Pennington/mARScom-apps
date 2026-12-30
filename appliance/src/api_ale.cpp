@@ -209,6 +209,8 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (address.call != AleCall::individual)
         if (std::string why = collective_refusal(address.call, follow_on != req.end(), poll, select); !why.empty())
             return err(why + "; nothing sent");
+    // The question begins here: an EMCON ordered from now on voids it.
+    const uint64_t emcon = gk.emcon_period();
     JsonValue st;
     std::string why;
     if (!read_status(gk, st, &why)) return err(why + "; not prepared");
@@ -255,8 +257,10 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (follow_on != req.end()) h.follow_on = follow_on->second;
     if (amd != req.end()) h.amd = amd->second;
     h.ale_lqa_poll = poll;
+    h.emcon = emcon;
     int expires_s = 0;
     const std::string id = gk.hold_ale_call(h, &expires_s);
+    if (id.empty()) return err(kEmconSince);
     JsonWriter w;
     w.begin_object().field("ok", true).field("prepare_id", id).field("expires_s", expires_s);
     w.begin_object("confirm")
@@ -284,6 +288,7 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     // The core never makes up a Y: confirm goes as the operator gave it.
     if (req["confirm"] != "Y" && req["confirm"] != "y")
         return err("confirm=Y is the operator's y; nothing sent, the dialog is still held");
+    if (gk.dropped_for_emcon(id)) return err(kEmconSince);
     if (core.emcon()) return err("EMCON is on: no ALE call is placed until it is off; nothing sent, still held");
     GaleKey::Held h;
     std::string why;
@@ -306,6 +311,8 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     const AleCall call = ale_address(h.item.to).call;
     if (call != AleCall::individual) q.field("call", ale_call_name(call));
     q.end_object();
+    GaleKey::Sending sending(gk, h.emcon);
+    if (!sending.ok()) return err(kEmconSince);
     GaleKeyReply r = gk.ask_within(q.str(), kAleClaimMs);
     if (!r.reached) {
         core.note("ALE call to " + h.item.to + " not sent: " + no_frequency(r.reason));
@@ -320,6 +327,17 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         return err(refusal(r, "it refused the call, and gave no reason") + "; nothing is keyed");
     }
     const std::string claim = str_of(r.body, "claim");
+    // EMCON ordered while the controller was asked: its claim is given back
+    // before EMCON can be released, so it does not call afterwards.
+    if (gk.emcon_since(h.emcon)) {
+        JsonWriter rel;
+        rel.begin_object().field("cmd", "release").field("claim", claim).end_object();
+        const GaleKeyReply back = gk.ask_within(rel.str(), kAleClaimMs);
+        const bool ended = back.answered && back.ok;
+        core.note("ALE call to " + h.item.to + ": EMCON was switched on; claim " + claim +
+                  (ended ? " released" : " NOT released: " + no_frequency(back.reason)));
+        return err(std::string(kEmconSince) + (ended ? "" : "; the station controller did not end the call: read ale_calls"));
+    }
     const JsonValue* g = member(r.body, "granted");
     const bool granted = g && g->type == JsonValue::Type::Bool && g->b;
     {

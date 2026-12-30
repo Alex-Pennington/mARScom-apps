@@ -49,11 +49,15 @@ std::string short_socket_dir(const std::string& leaf) {
     return {};
 }
 
+const std::string kSince = "EMCON was switched on after this question; ask again";
+
 // The controller's local socket, as GaleKey reaches it.
 class FakeController : public pna::GaleKeyLink {
 public:
     std::map<std::string, std::string> replies;  // by cmd; the default for each is below
     bool answer = true;
+    // Run as a request arrives, before it is answered; set while nothing else is asked.
+    std::function<void(const std::string& cmd)> on_cmd;
     std::atomic<int> hold_step_ms{0};  // a `step` answered only after this long (a key running)
     pna::GaleKeyReply call(const std::string& request) override { return reply(request, 5000); }
     pna::GaleKeyReply call_within(const std::string& request, int timeout_ms) override {
@@ -98,6 +102,7 @@ private:
         pna::JsonValue q;
         pna::parse_json(request, q);
         const std::string cmd = str(q, "cmd");
+        if (on_cmd) on_cmd(cmd);
         {
             std::lock_guard<std::mutex> g(mu);
             got_.push_back(request);
@@ -399,11 +404,17 @@ int main() {
         // EMCON: a step that keys is refused, still held, nothing sent.
         CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"y","confirm":"Y"})"));
-        CHECK(!okv(v) && contains(err_of(v), "EMCON") && gk->held_step(pid) == "bench");
+        CHECK(!okv(v) && err_of(v) == kSince && gk->held_step(pid).empty());
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"first_on_air","service":"amateur"})"));
         CHECK(!okv(v) && contains(err_of(v), "EMCON"));
         release_emcon(*core);
+        v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"y","confirm":"Y"})"));
+        CHECK(!okv(v) && err_of(v) == kSince);
         CHECK(ctl->step_calls() == 0);
+        // Asked again.
+        pid = str(parsed(api(*core, R"({"cmd":"step_prepare","step":"bench","service":"amateur"})")), "prepare_id");
+        clock.add(1);
+        ctl->clear();
         // A wrong answer: refused, the token spent, the claim released, nothing keyed.
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"Y","confirm":"Y"})"));
         CHECK(!okv(v) && contains(err_of(v), "is not y") && contains(err_of(v), "spent"));
@@ -493,14 +504,17 @@ int main() {
         clock.add(1);
         CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + apid + R"(","answer":"ALE ANSWER","confirm":"Y"})"));
-        CHECK(!okv(v) && contains(err_of(v), "EMCON") && gk->held_step(apid) == "ale_answer");
+        CHECK(!okv(v) && err_of(v) == kSince && gk->held_step(apid).empty());
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"ale_answer","service":"amateur"})"));
         CHECK(!okv(v) && contains(err_of(v), "EMCON"));
         release_emcon(*core);
         CHECK(ctl->count("step") == 0);
+        const std::string again = str(parsed(api(*core, R"({"cmd":"step_prepare","step":"ale_answer","service":"amateur"})")),
+                                      "prepare_id");
+        clock.add(1);
         const std::string before = ctl->replies.count("step") ? ctl->replies["step"] : std::string();
         ctl->replies["step"] = R"({"ok":true,"exit":0,"step":"ale_answer"})";
-        r = api(*core, R"({"cmd":"step_confirm","prepare_id":")" + apid + R"(","answer":"ALE ANSWER","confirm":"Y"})");
+        r = api(*core, R"({"cmd":"step_confirm","prepare_id":")" + again + R"(","answer":"ALE ANSWER","confirm":"Y"})");
         v = parsed(r);
         CHECK(okv(v) && str(v, "step") == "ale_answer" && !has(v, "keyed") && !contains(r, kToken));
         CHECK(ctl->last_got() == R"({"cmd":"step","step":"ale_answer","token":")" + kToken + R"(","phrase":"ALE ANSWER"})");
@@ -917,5 +931,58 @@ int main() {
     CHECK(ctl->step_calls() == 0);
 
     core->stop();
+    // ---- EMCON and the steps that key or grant (mARScom-network #26): a y from
+    // before never keys, nor one given at the same moment.
+    {
+        ctl->replies.erase("step_prepare");
+        ctl->replies["step"] = R"({"ok":true,"exit":0,"reason":"","keyed":true})";
+        for (const std::string name : {"bench", "first_on_air", "ale_answer"}) {
+            const std::string prepare = R"({"cmd":"step_prepare","step":")" + name + R"(","service":"amateur"})";
+            const std::string answer = name == "bench" ? "y" : name == "first_on_air" ? "ON AIR" : "ALE ANSWER";
+            auto confirm = [&](const std::string& id) {
+                return parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + id + R"(","answer":")" + answer +
+                                             R"(","confirm":"Y"})"));
+            };
+            auto ask = [&] {
+                const std::string id = str(parsed(api(*core, prepare)), "prepare_id");
+                CHECK(!id.empty());
+                clock.add(1);
+                return id;
+            };
+            // Asked, then EMCON and its release.
+            ctl->clear();
+            std::string id = ask();
+            core->emcon_on();
+            release_emcon(*core);
+            pna::JsonValue v = confirm(id);
+            CHECK(!okv(v) && err_of(v) == kSince && ctl->count("step") == 0);
+            // EMCON while the controller prepares.
+            ctl->on_cmd = [&](const std::string& cmd) {
+                if (cmd != "step_prepare") return;
+                core->emcon_on();
+                release_emcon(*core);
+            };
+            v = parsed(api(*core, prepare));
+            CHECK(!okv(v) && err_of(v) == kSince);
+            ctl->on_cmd = nullptr;
+            // EMCON while the step is at the controller: no release until it answers.
+            id = ask();
+            const int revokes = ctl->count("revoke");
+            ctl->on_cmd = [&](const std::string& cmd) {
+                if (cmd != "step") return;
+                core->emcon_on();
+                CHECK(!core->release_emcon(core->emcon_ask().prepare_id, nullptr) && core->emcon());
+            };
+            v = confirm(id);
+            ctl->on_cmd = nullptr;
+            if (name == "ale_answer") {
+                // EMCON's revoke of every grant, then the answer's own.
+                CHECK(!okv(v) && err_of(v) == kSince && ctl->count("revoke") == revokes + 2);
+            }
+            release_emcon(*core);
+            CHECK(!core->emcon());
+        }
+    }
+
     return check::report("test_steps");
 }
