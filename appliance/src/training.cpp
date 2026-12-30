@@ -93,17 +93,16 @@ std::string addressed_to(const std::string& text, const std::string& call) {
 
 // The practice net control's own messages to the member, in its words.
 const char* kWelcome =
-    "WELCOME TO TRAINING. THIS IS TRAIN-NCS, A PRACTICE NET CONTROL INSIDE YOUR BOX.\n"
-    "NOTHING YOU SEND IN TRAINING GOES ON THE AIR, AND NONE OF IT MIXES WITH YOUR REAL TRAFFIC.\n"
-    "QSL THIS MESSAGE, THEN REPLY TO IT TO PRACTICE A REPLY.";
+    "WELCOME TO TRAINING. THIS IS TRAIN-NCS, A PRACTICE NET CONTROL INSIDE\n"
+    "YOUR BOX.\n"
+    "NOTHING YOU SEND IN TRAINING GOES ON THE AIR, AND NONE OF IT MIXES\n"
+    "WITH YOUR REAL TRAFFIC.\n"
+    "WRITE A REPLY TO IT TO PRACTICE ONE. THE SCREEN CHECKS IT AND DOES\n"
+    "NOT SEND IT.";
 const char* kCheckin =
-    "PRACTICE CHECK-IN. SEND TRAIN-NCS A MESSAGE WITH YOUR STATION STATUS:\n"
-    "POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
-    "IT WILL BE ACKNOWLEDGED LIKE A REAL ONE.";
-const char* kCheckinNoAck =
-    "PRACTICE CHECK-IN. SEND TRAIN-NCS A MESSAGE WITH YOUR STATION STATUS:\n"
-    "POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
-    "THIS SERVICE SENDS NO AUTOMATIC ACKNOWLEDGEMENT, SO NONE COMES BACK.";
+    "PRACTICE CHECK-IN. WRITE TRAIN-NCS A MESSAGE WITH YOUR STATION\n"
+    "STATUS: POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
+    "THE SCREEN CHECKS IT AND DOES NOT SEND IT.";
 const char* kNoSecretOff =
     "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: ENCRYPTION IS OFF\n"
     "FOR THIS SERVICE.";
@@ -111,8 +110,8 @@ const char* kNoSecretForm =
     "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: THIS SERVICE DOES NOT\n"
     "TAKE ONE.";
 const char* kSecretPublished =
-    "THIS MESSAGE CAME ENCIPHERED WITH THE PUBLISHED KEY. EVERYONE HAS THAT\n"
-    "KEY, SO THE ENCIPHERMENT HIDES NOTHING.";
+    "THIS MESSAGE CAME ENCIPHERED WITH THE PUBLISHED KEY. EVERYONE HAS\n"
+    "THAT KEY, SO THE ENCIPHERMENT HIDES NOTHING.";
 const char* kSecret =
     "THIS MESSAGE CAME ENCIPHERED IN YOUR PRACTICE KEY. YOU ARE READING IT\n"
     "BECAUSE THE PRACTICE TAPE SEALED TO YOUR CARD IS LOADED.";
@@ -300,10 +299,7 @@ bool Training::fill(std::string* error) {
         if (key.empty()) return fail(error, "the practice net has no key to encipher with");
     }
     std::string why = send("P", kWelcome, "");
-    // The check-in promises an acknowledgement only where the service's table
-    // gives one, by the core's own rule for it.
-    const bool acks = sv && (sv->acks_traffic() || sv->allows("machine"));
-    if (why.empty()) why = send("R", acks ? kCheckin : kCheckinNoAck, "");
+    if (why.empty()) why = send("R", kCheckin, "");
     if (why.empty())
         why = encipher ? send("R", pub ? kSecretPublished : kSecret, key) : send("R", sv && !sv->encryption ? kNoSecretOff : kNoSecretForm, "");
     if (!why.empty()) return fail(error, "a practice message was not sent: " + why);

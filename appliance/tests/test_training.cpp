@@ -33,6 +33,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <sstream>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -523,7 +524,18 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
                 if (text.find("WELCOME TO TRAINING") != std::string::npos)
                     welcome = true, service = str(m, "service"), welcome_id = str(m, "id");
                 left_out |= text.find("NO ENCIPHERED MESSAGE") != std::string::npos;
-                promised |= text.find("IT WILL BE ACKNOWLEDGED") != std::string::npos;
+                promised |= text.find("ACKNOWLEDGED") != std::string::npos;
+                // The practice net's own lines hold 69 characters at most (a
+                // key tape's parts and a station signature are not its words).
+                if (text.find("PNA TAPE") == std::string::npos) {
+                    std::istringstream lines(text);
+                    for (std::string line; std::getline(lines, line);) {
+                        while (!line.empty() && line.back() == '\r') line.pop_back();
+                        const bool words = !line.empty() && line.front() != '[';
+                        CHECK(!words || line.size() <= 69);
+                        if (words && line.size() > 69) std::cout << "    long line: " << line << "\n";
+                    }
+                }
                 const JsonValue* c = r.get("codress");
                 if (c && c->b && text.find("CAME ENCIPHERED") != std::string::npos) {
                     secret = true;
@@ -538,9 +550,9 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
         CHECK(left_out == !setup.enciphered);
         if (!welcome || secret != setup.enciphered || left_out == setup.enciphered)
             std::cout << "    welcome " << welcome << ", enciphered " << secret << ", says left out " << left_out << "\n";
-        // Where the table gives no acknowledgement, the check-in promises none.
+        // No message promises an acknowledgement; a table without one gives none.
         const bool acked = std::string(setup.name) != "other-file";
-        CHECK(promised == acked);
+        CHECK(!promised);
         answer_as_the_screen_does(core, welcome_id, service, acked);
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
     }
