@@ -25,6 +25,7 @@
 #include <sys/un.h>
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstring>
 #include <ctime>
@@ -360,6 +361,15 @@ static std::string replaced(std::string t, const std::string& from, const std::s
     return t;
 }
 
+// The word stands alone: a practice key tape is thousands of random letters
+// and digits, in groups of 8, and one can hold any 4 letters by chance.
+static bool has_word(const std::string& text, const std::string& word) {
+    const auto joins = [&](size_t i) { return i < text.size() && std::isalnum(static_cast<unsigned char>(text[i])); };
+    for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1))
+        if (!(at > 0 && joins(at - 1)) && !joins(at + word.size())) return true;
+    return false;
+}
+
 static std::string rows_of(Core& core) {
     std::string all;
     for (auto& m : core.list(1000)) all += m.id + ":" + m.state + ";";
@@ -420,7 +430,7 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
                 if (str(m, "direction") != "in") continue;
                 ++inbox;
                 const std::string body = str(m, "body");
-                marked |= body.find("MARS") != std::string::npos || body.find("FOUO") != std::string::npos;
+                marked |= has_word(body, "MARS") || has_word(body, "FOUO");
             }
         if (setup.tables.count("mars")) CHECK(inbox > 50);
         else CHECK(!marked && inbox < 10);
@@ -466,6 +476,8 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
 }
 
 static void every_setup(const fs::path& root) {
+    CHECK(has_word("OF MARS TRAFFIC", "MARS") && has_word("X/FOUO", "FOUO") && has_word("MARS", "MARS"));
+    CHECK(!has_word("AMARSB12 9QFOUO7K", "MARS") && !has_word("AMARSB12 9QFOUO7K", "FOUO"));
     // ARS as it ships: the fixture with the station table's message rules
     // and its encryption off.
     const std::string ars = replaced(table_text("services", "amateur"), "\"encryption\": false,",
