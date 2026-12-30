@@ -106,6 +106,9 @@ const char* kNoSecretOff =
 const char* kNoSecretForm =
     "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: THIS SERVICE DOES NOT\n"
     "TAKE ONE.";
+const char* kSecretPublished =
+    "THIS MESSAGE CAME ENCIPHERED WITH THE PUBLISHED KEY. EVERYONE HAS THAT\n"
+    "KEY, SO THE ENCIPHERMENT HIDES NOTHING.";
 const char* kSecret =
     "THIS MESSAGE CAME ENCIPHERED IN YOUR PRACTICE KEY. YOU ARE READING IT\n"
     "BECAUSE THE PRACTICE TAPE SEALED TO YOUR CARD IS LOADED.";
@@ -282,9 +285,10 @@ bool Training::fill(std::string* error) {
     };
     const int had = from_ncs();
     const bool encipher = sv && compose::format_refusal("ACP127_CODRESS", *sv).empty();
+    const cipher::Published* pub = encipher ? cipher::published_for(sv) : nullptr;
     std::string key;
     if (encipher) {
-        if (const cipher::Published* pub = cipher::published_for(sv))
+        if (pub)
             key = pub->indicator;
         else if (keys::Keyring* kr = ncs_->keyring())
             for (auto& k : kr->for_sending())
@@ -294,7 +298,7 @@ bool Training::fill(std::string* error) {
     std::string why = send("P", kWelcome, "");
     if (why.empty()) why = send("R", kCheckin, "");
     if (why.empty())
-        why = encipher ? send("R", kSecret, key) : send("R", sv && !sv->encryption ? kNoSecretOff : kNoSecretForm, "");
+        why = encipher ? send("R", pub ? kSecretPublished : kSecret, key) : send("R", sv && !sv->encryption ? kNoSecretOff : kNoSecretForm, "");
     if (!why.empty()) return fail(error, "a practice message was not sent: " + why);
     if (!wait_until([&] { return from_ncs() >= had + 3; }, 20000) && from_ncs() == had)
         return fail(error, "the practice messages didn't arrive");

@@ -432,7 +432,13 @@ static void practice_starts(const fs::path& root, const Setup& setup) {
                 if (text.find("WELCOME TO TRAINING") != std::string::npos) welcome = true, service = str(m, "service");
                 left_out |= text.find("NO ENCIPHERED MESSAGE") != std::string::npos;
                 const JsonValue* c = r.get("codress");
-                secret |= c && c->b && text.find("CAME ENCIPHERED") != std::string::npos;
+                if (c && c->b && text.find("CAME ENCIPHERED") != std::string::npos) {
+                    secret = true;
+                    // Under the published key the text says that it hides nothing.
+                    const bool published = !setup.tables.count("mars");
+                    CHECK((text.find("HIDES NOTHING") != std::string::npos) == published);
+                    CHECK((text.find("PRACTICE TAPE") != std::string::npos) == !published);
+                }
             }
         CHECK(welcome);
         CHECK(secret == setup.enciphered);
