@@ -6,7 +6,8 @@ SEE BBS-SETUP BBS-GUARD
 BEGIN_TEXT
 Each rule matches a routing indicator, part of one, or a call with a
 wildcard (UHE*), and names the route, the ALE addresses to call in order,
-the key, a schedule, and whether to compress.
+the key, a schedule, and a compress mark. The station only notes that
+mark: it sends the traffic uncompressed.
 The first rule that matches wins.
 
 Routed traffic keys the radio only while machine mode and routing are

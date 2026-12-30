@@ -1,4 +1,4 @@
-; EN_SHA256 c99f76b231375dbe7c63a37ee0042d0f014c05df16686f4e1759ccc987669c61
+; EN_SHA256 a20403f4250d0a4abc70cd4a10bae6879079d85b4fdcc4f855b63ab85eeae9cc
 ; gale-web: the station's steps (bench, dummy load, PTT line, first on air).
 PAGE GW-STEPS
 TITLE Station steps
@@ -36,8 +36,9 @@ the result when transmission stops. The other steps do not key the radio.
 Under EMCON, no step keys the radio, and the station does not give
 permission for ALE answers.
 
-If the answer is incorrect, the controller rejects it. It does not key the
-radio or write data. Open the step again. If you exit the screen or answer
+If the answer is incorrect, the station rejects it. It does not key the
+radio or write data. The screen lets you type the answer again. If the
+controller rejects the answer, open the step again. If you exit the screen or answer
 No, the controller cancels the step and releases the radio.
 
 The dummy load step stays valid until you clear it or the antenna setup

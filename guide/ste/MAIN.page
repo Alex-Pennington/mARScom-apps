@@ -1,4 +1,4 @@
-; EN_SHA256 d955e3c29b4fff41c30af32274b6a7abd8fd21c38bb61d79dfdea12428de8ec8
+; EN_SHA256 f97ecd0d3a98c2ddea530a1659de07dff838285b8a36e904a80d8e3bc25cbe57
 PAGE MAIN
 TITLE Main screen
 KIND screen
@@ -7,12 +7,13 @@ SEE START TRAINING EMCON
 BEGIN_TEXT
 The top line shows your call and the UTC clock. The help line is near the
 bottom. Below it, the status strip shows queued messages, transmissions,
-failures, link state, EMCON and sends in the last hour. The count includes
-keying events that the controller reports.
+failures, link state, EMCON, the services and counts of messages received
+and sent.
 
 Received lists recent messages and modem decodes. The line for a decode
-shows "no content check". No comparison with the original transmission
-occurred. Click the button for the decode to read it in Message View.
+shows its content check if the station made one. If there was no check, the
+line shows "no content check". Then no comparison with the original
+transmission occurred.
 
 On the new screens, the line also gives the time, waveform (for example
 110A), channel label and size. You can select a Received row with a click
