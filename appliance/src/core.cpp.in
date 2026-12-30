@@ -182,11 +182,13 @@ Core::StoreTurn::StoreTurn(Core& core, Turn turn)
     for (;;) {
         lock.lock();
         try {
-            if (c.store_.try_begin()) break;
+            if (c.ops_) book = c.ops_->try_hold();
+            if ((!c.ops_ || book.owns_lock()) && c.store_.try_begin()) break;
         } catch (...) {
             if (counted) ++c.store_failed_;
             throw;
         }
+        if (book.owns_lock()) book.unlock();
         lock.unlock();
         if (turn == Turn::once) return;
         if (turn == Turn::traffic && !waiting.n) {
@@ -229,7 +231,10 @@ Core::StoreTurn::~StoreTurn() noexcept(false) {
         if (std::uncaught_exceptions() == uncaught) throw;
         return;
     }
-    c.run_after();
+    const bool deferred = !c.after_.empty();
+    if (book.owns_lock()) book.unlock();
+    lock.unlock();
+    if (deferred) c.run_after();
 }
 
 void Core::say(const Lines& lines) {
@@ -238,22 +243,21 @@ void Core::say(const Lines& lines) {
 
 void Core::after_commit(std::function<Lines()> f) {
     after_.push_back(std::move(f));
-    if (!in_turn_) run_after();
 }
 
 void Core::run_after() {
-    if (after_.empty()) return;
-    try {
-        if (!store_.try_begin()) return;
-        store_.commit();
-    } catch (const std::exception& e) {
-        std::cerr << "appliance-core: " << e.what() << "\n";
-        return;
-    }
     std::vector<std::function<Lines()>> after;
-    after.swap(after_);
-    for (auto& f : after)
-        if (!guarded("after a store turn", [&] { say(f()); })) ++store_failed_;
+    {
+        std::lock_guard<std::mutex> g(mu_);
+        after.swap(after_);
+    }
+    for (auto& f : after) {
+        Lines lines;
+        if (!guarded("after a store turn", [&] { lines = f(); })) ++store_failed_;
+        if (lines.empty()) continue;
+        std::lock_guard<std::mutex> g(mu_);
+        guarded("after a store turn", [&] { say(lines); });
+    }
 }
 
 // @network admission

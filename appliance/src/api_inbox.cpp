@@ -1033,7 +1033,7 @@ std::string mark_all(Core& core, Db& db, std::map<std::string, std::string>& req
     const bool all = truthy(req["all"]);
     auto got = list == "pending" ? items(core, db, "in", 0, [&](const Item& it) { return pending_item(it, all); }, 100000)
                                  : items(core, db, "in", 0, error_item, 100000);
-    db.exec("BEGIN");
+    db.exec("BEGIN IMMEDIATE");
     try {
         for (auto& it : got) set_done(db, it.row.m.id, st);
         db.exec("COMMIT");
@@ -1904,7 +1904,7 @@ std::string purge(Core& core, Db& db, std::map<std::string, std::string>& req) {
         for (auto& p : picks) ids.push_back(p.id);
         purged = core.purge(ids, "older than " + std::to_string(days) + " days (in box " + std::to_string(n_in) +
                                      ", out box " + std::to_string(n_out) + "), by the operator");
-        db.exec("BEGIN");
+        db.exec("BEGIN IMMEDIATE");
         try {
             for (auto& id : ids) {
                 Stmt(db.get(), "DELETE FROM inbox_flags WHERE msg_id = ?").bind(1, id).step();
