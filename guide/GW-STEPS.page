@@ -8,7 +8,7 @@ BEGIN_TEXT
 The four steps that bring a new station's transmitter into use, in order:
 the dummy load, the bench key, the PTT line and the first key on air. This
 screen shows the dummy load, first on air and ALE answer. The bench key
-and the PTT line are made on the engineering station. Each step's state is
+and the PTT line are made in mARScom Station Setup. Each step's state is
 shown as the station controller reports it: done or not, why not, how old,
 and which step is next. A step held now shows its service, channel and the
 seconds it has left. No screen shows a frequency or a call.
