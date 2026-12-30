@@ -10,7 +10,7 @@ indicators, addressed to your call. You can read them and write messages.
 In Practice traffic, this screen refuses every send and resend.
 
 While training is on:
- - TRAINING shows on line 2 of every screen.
+ - TRAINING shows in the title bar of every screen, with a band under it.
  - Nothing you do in training goes on the air.
  - Your real station still works, and it can still transmit under
    grants you gave. EMCON and F11 here act on the practice copy only.

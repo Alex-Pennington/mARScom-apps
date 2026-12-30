@@ -8,6 +8,7 @@ IN/OUT is everything received and sent, as it happens, with the time and
 the route. APP is the box's own log. EVENTS finds the history of the
 messages you search for.
 
-The top line counts routes watched, files processed, messages stored, and
-duplicates and purges this session.
+The top line counts, since the core started, messages received, messages
+marked done, duplicates and purges. It also shows the messages stored and
+the number of routing rules.
 END

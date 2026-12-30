@@ -1,4 +1,4 @@
-; EN_SHA256 d8c780a7cbe5f05af43eae6724c365ad669632e3760b4ef6639b591ca6ad21f1
+; EN_SHA256 e263ba9e5e2fbdc6fcd24bfde21262f2790dad412e51821bc294fb16a3f19181
 PAGE BBS-ROUTES
 TITLE Routing rules
 KIND screen
@@ -9,7 +9,8 @@ A rule can match a routing indicator, part of a routing indicator, or a
 call with a wildcard (UHE*). The station uses the first rule that matches.
 
 Each rule gives the route, the ALE addresses in call order, the key and the
-schedule. It also specifies if the station must compress the traffic.
+schedule. It also has a compress mark. The station only records this mark.
+It sends the traffic uncompressed.
 
 Routed traffic can key the radio only if machine mode and routing are both
 on. This screen only shows the ALE addresses. The radio calls them.

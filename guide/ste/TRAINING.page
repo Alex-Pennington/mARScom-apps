@@ -1,4 +1,4 @@
-; EN_SHA256 f5d37d1745de65a9da4f19347b590a14b0add393b88523d44b63c86866c9011b
+; EN_SHA256 3916c62952ca0566692a288f08629c11c6c9c808a8520b5da56c24ecb85d9b96
 PAGE TRAINING
 TITLE Training mode
 KIND topic
@@ -10,8 +10,8 @@ sample traffic for your call. The messages use the ACP format with
 fictitious calls and routing indicators. You can read and write messages.
 In Practice traffic, the screen rejects each send and each resend.
 
-During training, line 2 of each screen shows TRAINING. Nothing that you do
-in training goes on the air.
+During training, the title bar of each screen shows TRAINING, with a band
+below it. Nothing that you do in training goes on the air.
 
 CAUTION
 The real station continues to operate. It can still transmit with
