@@ -1237,15 +1237,20 @@ std::string station_health(AleHost& core) {
         double mt = 0;
         std::string why;
         w.begin_object("health");
-        if (read_json_file(p.health, &h, &mt, &why)) {
-            double age = now - (num(h, "t") ? num(h, "t")->n : mt);
-            std::string state = str(h, "state");
+        const bool have = read_json_file(p.health, &h, &mt, &why);
+        // What the core itself cannot do counts with the health check's problems.
+        const std::vector<std::string> own = core.store_problems();
+        if (have || !own.empty()) {
+            double age = have ? now - (num(h, "t") ? num(h, "t")->n : mt) : 0;
+            std::string state = have ? str(h, "state") : "";
+            if (!own.empty() && (state.empty() || state == "ok")) state = "fault";
             w.field("available", true)
                 .field("state", state.empty() ? "?" : printable(state))
                 .field("age_s", rounded(age))
                 .field("stale", age > kHealthStaleS);
             w.begin_array("problems");
-            if (const JsonValue* pr = h.get("problems"); pr && pr->is_array())
+            for (const auto& x : own) w.field("", x);
+            if (const JsonValue* pr = have ? h.get("problems") : nullptr; pr && pr->is_array())
                 for (auto& x : pr->arr)
                     if (x.type == JsonValue::Type::String) w.field("", printable(x.s));
             w.end_array();

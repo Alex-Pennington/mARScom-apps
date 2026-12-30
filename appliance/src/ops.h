@@ -167,6 +167,9 @@ class ChannelPlan;
 
 class Ops {
 public:
+    // For Core::StoreTurn only (the lock order is written there): the book's
+    // own lock, taken without waiting.
+    std::unique_lock<std::recursive_mutex> try_hold() { return {mu_, std::try_to_lock}; }
     // station: our own call. db_path: the station's SQLite file.
     Ops(std::string station, const std::string& db_path);
     ~Ops();
