@@ -63,6 +63,12 @@ static int num(const JsonValue& v, const char* k) {
     const JsonValue* x = q ? q->get(k) : nullptr;
     return x ? static_cast<int>(x->n) : -1;
 }
+// A count in a status reply; -1 when the reply has none (an error reply, or
+// no reply), so that a check fails and the test does not crash.
+static int count_of(const JsonValue& v, const char* k) {
+    const JsonValue* x = v.get(k);
+    return x ? static_cast<int>(x->n) : -1;
+}
 static std::string modes(const JsonValue& v) {
     const JsonValue* q = v.get("confirm");
     const JsonValue* a = q ? q->get("automatic") : nullptr;
@@ -138,7 +144,7 @@ static void start_and_release(const fs::path& dir) {
         CHECK(yes(s, "emcon") && str(s, "emcon_cause") == "restart");
         id = p.send("ONE");
         settle();
-        CHECK(p.heard() == 0 && call(*p.a, {{"cmd", "status"}}).get("queued")->n == 1);
+        CHECK(p.heard() == 0 && count_of(call(*p.a, {{"cmd", "status"}}), "queued") == 1);
     }
     store_emcon_off(dir / "TEST-EA.db");
     Pair p(dir);
@@ -247,16 +253,27 @@ static JsonValue ask(uint16_t port, Fields kv) {
     parse_json(ask(port, line_of(kv)), v);
     return v;
 }
-static uint16_t free_port() {
-    int fd = ::socket(AF_INET, SOCK_STREAM, 0);
-    sockaddr_in sa{};
-    sa.sin_family = AF_INET;
-    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    ::bind(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa);
-    socklen_t n = sizeof sa;
-    ::getsockname(fd, reinterpret_cast<sockaddr*>(&sa), &n);
-    ::close(fd);
-    return ntohs(sa.sin_port);
+// Two free ports in a row: the pair's A and B (as test_rx_service_link).
+static uint16_t free_port_pair() {
+    for (int tries = 0; tries < 50; ++tries) {
+        int s = ::socket(AF_INET, SOCK_STREAM, 0);
+        sockaddr_in sa{};
+        sa.sin_family = AF_INET;
+        sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        ::bind(s, reinterpret_cast<sockaddr*>(&sa), sizeof sa);
+        socklen_t len = sizeof sa;
+        ::getsockname(s, reinterpret_cast<sockaddr*>(&sa), &len);
+        uint16_t p = ntohs(sa.sin_port);
+        ::close(s);
+        if (p >= 65535) continue;
+        int t = ::socket(AF_INET, SOCK_STREAM, 0);
+        sockaddr_in sb = sa;
+        sb.sin_port = htons(static_cast<uint16_t>(p + 1));
+        bool free = ::bind(t, reinterpret_cast<sockaddr*>(&sb), sizeof sb) == 0;
+        ::close(t);
+        if (free) return p;
+    }
+    return 0;
 }
 static pid_t launch(const std::string& exe, const fs::path& dir, uint16_t port, const std::string& tables) {
     pid_t pid = ::fork();
@@ -276,7 +293,9 @@ static pid_t launch(const std::string& exe, const fs::path& dir, uint16_t port, 
 static void killed(const std::string& exe, const fs::path& dir) {
     fs::create_directories(dir);
     const std::string tables = test_services_dir();
-    const uint16_t port = free_port();
+    const uint16_t port = free_port_pair();
+    CHECK(port != 0);
+    if (!port) return;
     auto up = [&] { return yes(ask(port, {{"cmd", "status"}}), "ok") && yes(ask(port + 1, {{"cmd", "status"}}), "ok"); };
     auto stop = [](pid_t pid) {
         ::kill(pid, SIGKILL);
@@ -298,10 +317,10 @@ static void killed(const std::string& exe, const fs::path& dir) {
     CHECK(wait_for(up, 15000));
     settle();
     JsonValue s = ask(port, {{"cmd", "status"}});
-    CHECK(yes(s, "emcon") && str(s, "emcon_cause") == "restart" && s.get("queued") && s.get("queued")->n == 1);
-    CHECK(ask(port + 1, {{"cmd", "status"}}).get("received")->n == 0);
+    CHECK(yes(s, "emcon") && str(s, "emcon_cause") == "restart" && count_of(s, "queued") == 1);
+    CHECK(count_of(ask(port + 1, {{"cmd", "status"}}), "received") == 0);
     CHECK(release(port));
-    CHECK(wait_for([&] { return ask(port + 1, {{"cmd", "status"}}).get("received")->n == 1; }));
+    CHECK(wait_for([&] { return count_of(ask(port + 1, {{"cmd", "status"}}), "received") == 1; }));
     stop(pid);
 }
 
