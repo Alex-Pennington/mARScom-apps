@@ -1,4 +1,4 @@
-; EN_SHA256 ddbfb8b4e8ba38a3746e04e12589bc57fd6679f8f1c53ec2589e45348a2bf4d7
+; EN_SHA256 57648821b7b75d81a3cfd5fd4d297d3655e4eb90cbeea6c233954c9a9d7bf29f
 ; The first-start walkthrough. guide_start adds the steps, done or not,
 ; from what the station holds.
 PAGE START
@@ -25,8 +25,8 @@ later.
 Only you can select your keymaster. The station, a bundle or a handout
 cannot make this selection for you.
 
-For practice, set training to on. The station loads sample traffic into a
-separate practice store. You can try each screen. No training action causes
+For practice, set training to on. The station loads practice messages into
+a separate practice store. You can try each screen. No training action causes
 a radio transmission. Practice traffic stays separate from real traffic.
 END
 BEGIN_EXAMPLE

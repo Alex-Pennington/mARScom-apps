@@ -221,7 +221,8 @@ void web_checks(AleHost& host, const std::filesystem::path& dir) {
     const fs::path root = dir / "web";
     fs::create_directories(root);
     std::ofstream(root / "index.html") << "<html>screen</html>";
-    const uint16_t port = static_cast<uint16_t>(40000 + getpid() % 20000);
+    // Below 32768: Linux gives the ports from there to any other connection.
+    const uint16_t port = static_cast<uint16_t>(24000 + getpid() % 4000);
     WebServer web(port, root.string(), [&host](const std::string& line) { return AleApi::handle(host, line); });
     CHECK(web.start());
     CHECK(web.root_ok());
@@ -447,7 +448,7 @@ int main() {
     }
 
     // Over the local port.
-    const uint16_t port = static_cast<uint16_t>(20000 + getpid() % 20000);
+    const uint16_t port = static_cast<uint16_t>(28000 + getpid() % 4000);
     AleApi api(host, port);
     CHECK(api.start());
     int fd = tcp_connect("127.0.0.1", port, 2000);

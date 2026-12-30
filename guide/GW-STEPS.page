@@ -8,7 +8,7 @@ BEGIN_TEXT
 The four steps that bring a new station's transmitter into use, in order:
 the dummy load, the bench key, the PTT line and the first key on air. This
 screen shows the dummy load, first on air and ALE answer. The bench key
-and the PTT line are made on the engineering station. Each step's state is
+and the PTT line are made in mARScom Station Setup. Each step's state is
 shown as the station controller reports it: done or not, why not, how old,
 and which step is next. A step held now shows its service, channel and the
 seconds it has left. No screen shows a frequency or a call.
@@ -28,8 +28,9 @@ The bench and first-on-air steps key the radio, on the service and channel
 the screen names; the station controller claims and tunes the radio for
 them, and the answer comes when the key ends. The others key nothing.
 
-A wrong answer is refused: nothing is keyed or written, and the step must be
-opened again. Leaving the screen, or answering No, cancels the step and
+A wrong answer is refused: nothing is keyed or written. The screen lets
+you type it again. If the station itself refuses the answer, the step must
+be opened again. Leaving the screen, or answering No, cancels the step and
 frees the radio. Under EMCON no step keys, and ALE answer is not granted.
 A dummy-load step holds until you clear it or the antenna setup changes,
 not for a set time.

@@ -7,13 +7,19 @@
 //   - has its own store, keys and station book in DB_DIR/CALL.training/,
 //     so nothing in it mixes with the real station's;
 //   - has no radio. Its modem is joined only to a practice net control
-//     (TRAIN-NCS) inside the program, which acknowledges what it is sent;
+//     (TRAIN-NCS) inside the program, which acknowledges what it is sent where
+//     the service's table gives acknowledgements;
 //     nothing it does can key the real radio;
-//   - is filled, the first time, with the sample traffic built into the
-//     program (scrubbed MARS samples: made-up calls and routing indicators),
-//     heard as bare text the way gale-rx hands traffic to the core, a few
-//     messages from the practice net control addressed to it, and a practice
-//     key tape sealed to it, so enciphered traffic opens too.
+//   - has its own address in each service, its call, so the station's
+//     identity files (which name the real station) do not count in it;
+//   - is filled, the first time, with a few messages from the practice net
+//     control addressed to it and a practice key tape sealed to it, so
+//     enciphered traffic opens too. Where the message rules hear them
+//     (msg_form.h), also with the sample traffic built into the program
+//     (scrubbed MARS samples: made-up calls and routing indicators), heard as
+//     bare text the way gale-rx hands traffic to the core.
+//     Where the service takes no enciphered message (encryption off), a
+//     message says so in its place.
 // The real station keeps running underneath: it receives and acknowledges
 // as always.
 #pragma once

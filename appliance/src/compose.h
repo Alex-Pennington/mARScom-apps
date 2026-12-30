@@ -92,6 +92,8 @@ std::vector<std::string> service_template_procedures(const Service& service, con
 // The procedure the template takes in that service's rules when none is picked;
 // "" when they do not have the template.
 std::string service_template_usual(const Service& service, const std::string& template_id);
+// Whether practice mode's sample traffic is that service's (msg_form.h).
+bool hears_samples(const Service& service);
 // Empty if allowed, otherwise a reason naming the format and service.
 std::string format_refusal(const std::string& procedure, const Service& service);
 const Template* find_template(const std::string& id);

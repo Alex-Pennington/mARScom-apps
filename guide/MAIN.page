@@ -7,11 +7,11 @@ BEGIN_TEXT
 The main screen shows the station at a glance: your call and the UTC clock
 on the top line, the help line at the bottom, and below it the status
 strip shows queued messages, transmissions, failures, link state, EMCON,
-and sends in the last hour. The count includes keys the controller reports.
+the services and counts of messages received and sent.
 
-Received lists recent messages and modem decodes. A decode's line says no
-content check: nothing compared it with what was sent. Click its button to
-read it in Message View.
+Received lists recent messages and modem decodes. A decode's line shows
+its content check when the station made one. A line with no check says no
+content check: nothing compared it with what was sent.
 
 The new screens go further. A decode's line gives the time, the waveform
 that decoded it (110A, for one), the channel label it was heard on and its

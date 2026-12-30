@@ -57,6 +57,7 @@ public:
 
     std::string codress_line5(const std::string& dtg, const std::string& indicator) const override;
     std::string seal(const std::string& message) const override;
+    bool hears_samples() const override { return true; }
 };
 
 }  // namespace mars

@@ -56,6 +56,12 @@ bool fail(std::string* error, const std::string& why) {
     if (error) *error = why;
     return false;
 }
+// What a refused call said.
+std::string why_of(const std::string& reply) {
+    JsonValue v;
+    const JsonValue* e = parse_json(reply, v) ? v.get("error") : nullptr;
+    return e && e->type == JsonValue::Type::String && !e->s.empty() ? e->s : "no reason given";
+}
 
 // A sample addressed to this station: the routing indicator it was sent
 // to (the first one on format line 2) becomes the station's call wherever
@@ -87,13 +93,25 @@ std::string addressed_to(const std::string& text, const std::string& call) {
 
 // The practice net control's own messages to the member, in its words.
 const char* kWelcome =
-    "WELCOME TO TRAINING. THIS IS TRAIN-NCS, A PRACTICE NET CONTROL INSIDE YOUR BOX.\n"
-    "NOTHING YOU SEND IN TRAINING GOES ON THE AIR, AND NONE OF IT MIXES WITH YOUR REAL TRAFFIC.\n"
-    "QSL THIS MESSAGE, THEN REPLY TO IT TO PRACTICE A REPLY.";
+    "WELCOME TO TRAINING. THIS IS TRAIN-NCS, A PRACTICE NET CONTROL INSIDE\n"
+    "YOUR BOX.\n"
+    "NOTHING YOU SEND IN TRAINING GOES ON THE AIR, AND NONE OF IT MIXES\n"
+    "WITH YOUR REAL TRAFFIC.\n"
+    "WRITE A REPLY TO THIS MESSAGE TO PRACTICE ONE. THE SCREEN CHECKS IT\n"
+    "AND DOES NOT SEND IT.";
 const char* kCheckin =
-    "PRACTICE CHECK-IN. SEND TRAIN-NCS A MESSAGE WITH YOUR STATION STATUS:\n"
-    "POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
-    "IT WILL BE ACKNOWLEDGED LIKE A REAL ONE.";
+    "PRACTICE CHECK-IN. WRITE TRAIN-NCS A MESSAGE WITH YOUR STATION\n"
+    "STATUS: POWER, ANTENNA, RADIO AND HOW LONG YOU CAN STAY ON THE AIR.\n"
+    "THE SCREEN CHECKS IT AND DOES NOT SEND IT.";
+const char* kNoSecretOff =
+    "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: ENCRYPTION IS OFF\n"
+    "FOR THIS SERVICE.";
+const char* kNoSecretForm =
+    "THERE IS NO ENCIPHERED MESSAGE IN THIS PRACTICE: THIS SERVICE DOES NOT\n"
+    "TAKE ONE.";
+const char* kSecretPublished =
+    "THIS MESSAGE CAME ENCIPHERED WITH THE PUBLISHED KEY. EVERYONE HAS\n"
+    "THAT KEY, SO THE ENCIPHERMENT HIDES NOTHING.";
 const char* kSecret =
     "THIS MESSAGE CAME ENCIPHERED IN YOUR PRACTICE KEY. YOU ARE READING IT\n"
     "BECAUSE THE PRACTICE TAPE SEALED TO YOUR CARD IS LOADED.";
@@ -105,16 +123,22 @@ Training::Training(std::string dir, std::string call, std::shared_ptr<const Serv
 
 Training::~Training() { stop(); }
 
-// The practice net's traffic is ACP 127 plaindress and codress: it goes in
-// the first service that allows both (docs/api.md, Services,
-// "Format eligibility"), never a name in code.
+// The practice net's traffic is ACP 127 plaindress and codress: it goes in a
+// service that allows plaindress (docs/api.md, Services, "Format
+// eligibility"): first one whose rules hear the samples, then one that allows
+// codress too, without which the enciphered message is left out. Never a name
+// in code, and never a changed table.
 std::string Training::practice_service() const {
+    std::string best;
+    int best_rank = -1;
     if (services_)
-        for (const Service* x : services_->all())
-            if (compose::format_refusal("ACP127_PLAINDRESS", *x).empty() &&
-                compose::format_refusal("ACP127_CODRESS", *x).empty())
-                return x->name;
-    return "";
+        for (const Service* x : services_->all()) {
+            if (!compose::format_refusal("ACP127_PLAINDRESS", *x).empty()) continue;
+            const int rank = (compose::hears_samples(*x) ? 2 : 0) +
+                             (compose::format_refusal("ACP127_CODRESS", *x).empty() ? 1 : 0);
+            if (rank > best_rank) best = x->name, best_rank = rank;
+        }
+    return best;
 }
 
 bool Training::make(const std::string& call, std::unique_ptr<Core>& core, LoopbackModem*& modem, std::string* error) {
@@ -125,6 +149,13 @@ bool Training::make(const std::string& call, std::unique_ptr<Core>& core, Loopba
     cfg.send_acks = true;
     cfg.tx_gap_s = 0;
     cfg.loose_quiet_s = 1;
+    // In each service the practice station's address is its own call. The
+    // station's identity files name the real station, and a keypair signs and
+    // seals only in a service whose address is its call.
+    const std::string address = (fs::path(dir_) / (call + ".address")).string();
+    if (!(std::ofstream(address) << call << "\n")) return fail(error, "can't write the practice address");
+    if (services_)
+        for (const Service* x : services_->all()) cfg.own_address_files[x->name] = address;
     auto m = std::make_unique<LoopbackModem>(0);
     modem = m.get();
     core = std::make_unique<Core>(std::move(cfg), std::move(m));
@@ -197,9 +228,10 @@ bool Training::fill(std::string* error) {
     // A practice key tape, sealed to this station and sent over the practice
     // channel, so enciphered traffic opens.
     const std::string svc = practice_service();
-    if (svc.empty()) return fail(error, "no service takes ACP 127 plaindress and codress: the practice net can't send");
+    if (svc.empty())
+        return fail(error, "no service on this station sends an ACP 127 plaindress message, so the practice net can't send");
     const std::string made = call_api(*ncs_, {{"cmd", "net_tape"}, {"net", "TRAINING NET"}, {"members", call_}, {"days", "31"}, {"send", "Y"}, {"service", svc}});
-    if (!reply_ok(made)) return fail(error, "practice key tape not made");
+    if (!reply_ok(made)) return fail(error, "practice key tape not made: " + why_of(made));
     std::string opened;
     wait_until(
         [&] {
@@ -215,7 +247,9 @@ bool Training::fill(std::string* error) {
 
     // The sample traffic, heard as bare text the way gale-rx hands it over.
     played_ = 0;
-    for (auto& [name, text] : training_samples()) {
+    const Service* sv = services_ ? services_->find(svc) : nullptr;
+    static const std::vector<std::pair<std::string, std::string>> none;
+    for (auto& [name, text] : sv && compose::hears_samples(*sv) ? training_samples() : none) {
         std::string t = addressed_to(text, call_);
         if (!t.empty() && t.back() != '\n') t += "\r\n";
         const size_t before = me_->list(5000).size();
@@ -225,7 +259,8 @@ bool Training::fill(std::string* error) {
         ++played_;
     }
 
-    // Three messages to this station: two in the clear, one enciphered.
+    // Three messages to this station: two in the clear, one enciphered, or a
+    // third in the clear that says why there is none. "" when queued, else why not.
     auto send = [&](const char* prec, const std::string& text, const std::string& key) {
         std::map<std::string, std::string> r = {{"cmd", "compose_send"},
                                                 {"service", svc},
@@ -243,7 +278,8 @@ bool Training::fill(std::string* error) {
         w.begin_object();
         for (auto& [k, x] : r) w.field(k, x);
         w.end_object();
-        return reply_ok(ApiServer::handle_call(*ncs_, w.str()));
+        const std::string reply = ApiServer::handle_call(*ncs_, w.str());
+        return reply_ok(reply) ? std::string() : why_of(reply);
     };
     auto from_ncs = [&] {
         int got = 0;
@@ -251,19 +287,24 @@ bool Training::fill(std::string* error) {
         return got;
     };
     const int had = from_ncs();
-    int sent = 0;
-    sent += send("P", kWelcome, "");
-    sent += send("R", kCheckin, "");
+    const bool encipher = sv && compose::format_refusal("ACP127_CODRESS", *sv).empty();
+    const cipher::Published* pub = encipher ? cipher::published_for(sv) : nullptr;
     std::string key;
-    const cipher::Published* pub =
-        cipher::published_for(ncs_->services() ? ncs_->services()->find(svc) : nullptr);
-    if (pub)
-        key = pub->indicator;
-    else if (keys::Keyring* kr = ncs_->keyring())
-        for (auto& k : kr->for_sending())
-            if (k.net == "TRAINING NET") key = k.indicator;
-    if (!key.empty()) sent += send("R", kSecret, key);
-    wait_until([&] { return from_ncs() >= had + sent; }, 20000);
+    if (encipher) {
+        if (pub)
+            key = pub->indicator;
+        else if (keys::Keyring* kr = ncs_->keyring())
+            for (auto& k : kr->for_sending())
+                if (k.net == "TRAINING NET") key = k.indicator;
+        if (key.empty()) return fail(error, "the practice net has no key to encipher with");
+    }
+    std::string why = send("P", kWelcome, "");
+    if (why.empty()) why = send("R", kCheckin, "");
+    if (why.empty())
+        why = encipher ? send("R", pub ? kSecretPublished : kSecret, key) : send("R", sv && !sv->encryption ? kNoSecretOff : kNoSecretForm, "");
+    if (!why.empty()) return fail(error, "a practice message was not sent: " + why);
+    if (!wait_until([&] { return from_ncs() >= had + 3; }, 20000) && from_ncs() == had)
+        return fail(error, "the practice messages didn't arrive");
     return true;
 }
 

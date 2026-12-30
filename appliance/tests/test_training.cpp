@@ -25,12 +25,15 @@
 #include <sys/un.h>
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
+#include <sstream>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -127,9 +130,14 @@ static void toggle_with_others_open(Station& s) {
                 ++calls;
             }
         });
-    auto end = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    // The run ends when the work is done, not after a set time: a slow computer
+    // does less of it in a second. The counts are what 4 s gave on a fast one.
+    // The hour only ends a run that has failed.
+    constexpr int kToggles = 6;
+    constexpr long kCalls = 90000;
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::hours(1);
     int toggles = 0;
-    while (std::chrono::steady_clock::now() < end) {
+    while ((toggles < kToggles || calls < kCalls) && std::chrono::steady_clock::now() < limit) {
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
         if (toggles % 5 == 4) CHECK(ok(call(core, {{"cmd", "training"}, {"reload", "Y"}})));
@@ -138,7 +146,7 @@ static void toggle_with_others_open(Station& s) {
     run = false;
     for (auto& t : others) t.join();
     std::cerr << "  " << toggles << " toggles, " << calls.load() << " calls from other connections\n";
-    CHECK(toggles > 3 && calls.load() > 0 && bad.load() == 0);
+    CHECK(toggles >= kToggles && calls.load() >= kCalls && bad.load() == 0);
     CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
 }
 
@@ -329,6 +337,270 @@ static void real_written_and_scanner(const fs::path& dir) {
     s.far->stop();
 }
 
+// The practice starts on a station set up with any mix of services, and the
+// member can read a known practice message, without a radio
+// (mARScom-apps#64, #52). The practice stations have addresses of their own:
+// the station's identity files name the real station, not them.
+struct Setup {
+    const char* name;
+    std::map<std::string, std::string> tables;  // service name, table text
+    std::string call;
+    std::string own;       // what each identity file holds, "" for no file
+    bool enciphered;       // the exercise has its enciphered message
+};
+
+static std::string table_text(const std::string& dir, const std::string& name) {
+    std::ifstream in(std::string(PNA_SOURCE_DIR) + "/tests/fixtures/" + dir + "/" + name + ".json");
+    const std::string t{std::istreambuf_iterator<char>(in), {}};
+    CHECK(!t.empty());
+    return t;
+}
+static std::string replaced(std::string t, const std::string& from, const std::string& to) {
+    const size_t at = t.find(from);
+    CHECK(at != std::string::npos);
+    if (at != std::string::npos) t.replace(at, from.size(), to);
+    return t;
+}
+
+// The word stands alone: a practice key tape is thousands of random letters
+// and digits, in groups of 8, and one can hold any 4 letters by chance.
+static bool has_word(const std::string& text, const std::string& word) {
+    const auto joins = [&](size_t i) { return i < text.size() && std::isalnum(static_cast<unsigned char>(text[i])); };
+    for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1))
+        if (!(at > 0 && joins(at - 1)) && !joins(at + word.size())) return true;
+    return false;
+}
+
+static std::string rows_of(Core& core) {
+    std::string all;
+    for (auto& m : core.list(1000)) all += m.id + ":" + m.state + ";";
+    return all;
+}
+
+static JsonValue call_of(Core& c, const std::map<std::string, std::string>& req) {
+    JsonWriter w;
+    w.begin_object();
+    for (auto& [k, v] : req) w.field(k, v);
+    w.end_object();
+    JsonValue r;
+    parse_json(ApiServer::handle(c, w.str()), r);
+    return r;
+}
+
+static std::string state_of(Core& core, const std::string& id) {
+    const JsonValue l = call(core, {{"cmd", "list"}, {"limit", "1000"}});
+    if (const JsonValue* a = l.get("messages"))
+        for (auto& m : a->arr)
+            if (str(m, "id") == id) return str(m, "state");
+    return "";
+}
+
+// The member's answer to the welcome, with what gale-web sends (Compose.tsx):
+// the reply draft, the form's defaults, the check, the send; and the service's
+// first payload mode, and the transport when one is picked. Both need the
+// station controller, which practice does not have (nor does this station).
+static void answer_as_the_screen_does(Core& core, const std::string& welcome, const std::string& service,
+                                      bool acked) {
+    std::string mode;
+    const JsonValue l = call(core, {{"cmd", "services_list"}});
+    if (const JsonValue* a = l.get("services"))
+        for (auto& x : a->arr)
+            if (const JsonValue* m = x.get("payload_modes"); str(x, "service") == service && m && !m->arr.empty())
+                mode = m->arr[0].s;
+    const JsonValue d = call(core, {{"cmd", "reply_draft"}, {"id", welcome}});
+    CHECK(ok(d));
+    const std::string tmpl = str(d, "template"), procedure = str(d, "procedure");
+    const JsonValue f = call(core, {{"cmd", "compose_form"}, {"template", tmpl}, {"procedure", procedure},
+                                    {"service", service}});
+    CHECK(ok(f));
+    std::map<std::string, std::string> req = {{"template", tmpl}};
+    if (const JsonValue* a = f.get("fields"))
+        for (auto& x : a->arr) req[str(x, "key")] = str(x, "default");
+    if (const JsonValue* v = d.get("values"))
+        for (auto& [k, x] : v->obj)
+            if (k != "template" && k != "cmd") req[k] = x.s;
+    for (const char* k : {"routing", "to"})
+        if (req.count(k)) req[k] = "TRAIN-NCS";
+    for (const char* k : {"subj", "subject"})  // the welcome has none to answer: the member types one
+        if (req.count(k)) req[k] = "PRACTICE";
+    for (const char* k : {"remarks", "text"})
+        if (req.count(k)) req[k] = "PRACTICE REPLY";
+    if (!procedure.empty()) req["procedure"] = procedure;
+    req["service"] = service;
+    if (!mode.empty()) req["payload_mode"] = mode;
+    for (const char* transport : {"", "arq"}) {
+        if (*transport) req["transport"] = transport;
+        req["cmd"] = "compose_check";
+        const JsonValue chk = call_of(core, req);
+        CHECK(ok(chk) && chk.get("ready") && chk.get("ready")->b);
+        if (!ok(chk)) std::cout << "    check refused: " << str(chk, "error") << "\n";
+        req["cmd"] = "compose_send";
+        const JsonValue sent = call_of(core, req);
+        CHECK(ok(sent));
+        if (!ok(sent)) {
+            std::cout << "    send refused: " << str(sent, "error") << "\n";
+            continue;
+        }
+        // Acknowledged by the practice net control, as the check-in says.
+        std::string state;
+        for (int i = 0; i < 500 && state != "acked"; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            state = state_of(core, str(sent, "id"));
+        }
+        CHECK(state == (acked ? "acked" : "sent"));
+        if (state != (acked ? "acked" : "sent")) std::cout << "    reply state: " << state << "\n";
+    }
+    // And the welcome takes its QSL, which it asks for first.
+    const JsonValue q = call(core, {{"cmd", "qsl"}, {"id", welcome}, {"send", "Y"}});
+    CHECK(ok(q));
+    if (!ok(q)) std::cout << "    qsl refused: " << str(q, "error") << "\n";
+}
+
+static void practice_starts(const fs::path& root, const Setup& setup) {
+    std::cout << "  practice on: " << setup.name << "\n";
+    const fs::path dir = root / setup.name;
+    fs::create_directories(dir);
+    sv::Paths p;
+    p.gale_dir = (dir / "gale").string();
+    sv::set_paths(p);
+    std::vector<std::string> refused;
+    std::shared_ptr<const Services> services = Services::from_texts(setup.tables, &refused);
+    CHECK(refused.empty());
+    std::vector<fs::path> identity;
+    for (const Service* x : services->all()) {
+        if (x->identity_file.empty() || setup.own.empty()) continue;
+        identity.push_back(fs::path(p.gale_dir) / x->identity_file);
+        fs::create_directories(identity.back().parent_path());
+        std::ofstream(identity.back()) << setup.own << "\n";
+    }
+
+    const std::string base = (dir / setup.call).string();
+    auto radio = std::make_unique<LoopbackModem>(0);
+    LoopbackModem far(0);
+    LoopbackModem::connect(*radio, far);
+    std::atomic<size_t> heard{0};
+    far.start({[&heard](const std::string& b) { heard += b.size(); }, nullptr, nullptr, nullptr});
+    CoreConfig cfg{setup.call, base + ".db", 3, 1, true};
+    Core core(cfg, std::move(radio));
+    core.set_services(services);
+    auto kr = std::make_shared<keys::Keyring>(base + ".keys");
+    std::string err;
+    kr->load(&err);
+    core.set_keyring(kr);
+    core.set_ops(std::make_shared<Ops>(setup.call, base + ".db"));
+    auto id = std::make_shared<station::Identity>();
+    CHECK(station::make_identity(setup.call, static_cast<int64_t>(std::time(nullptr)), *id, &err));
+    core.set_identity(id, base + ".id");
+    start_released(core);
+    const std::string before = rows_of(core);
+    // The real station, with no controller, still refuses a transport.
+    CHECK(!ok(call(core, {{"cmd", "compose_check"}, {"template", "FREE_FORM"}, {"to", "STA-X"}, {"transport", "arq"}})));
+
+    const JsonValue on = call(core, {{"cmd", "training"}, {"on", "Y"}});
+    CHECK(ok(on));
+    if (!ok(on)) std::cout << "    refused: " << str(on, "error") << "\n";
+    if (ok(on)) {
+        bool welcome = false, secret = false, left_out = false, promised = false;
+        std::string service, welcome_id;
+        const JsonValue in = call(core, {{"cmd", "list"}, {"limit", "1000"}});
+        // The samples are MARS traffic: a station without MARS hears none, and
+        // nothing in its practice carries an agency's form or marking.
+        size_t inbox = 0;
+        bool marked = false;
+        if (const JsonValue* a = in.get("messages"))
+            for (auto& m : a->arr) {
+                if (str(m, "direction") != "in") continue;
+                ++inbox;
+                const std::string body = str(m, "body");
+                marked |= has_word(body, "MARS") || has_word(body, "FOUO");
+            }
+        if (setup.tables.count("mars")) CHECK(inbox > 50);
+        else CHECK(!marked && inbox < 10);
+        if (const JsonValue* a = in.get("messages"))
+            for (auto& m : a->arr) {
+                if (str(m, "direction") != "in" || str(m, "from") != "TRAIN-NCS") continue;
+                const JsonValue r = call(core, {{"cmd", "parse_traffic"}, {"id", str(m, "id")}});
+                const std::string text = str(r, "text");
+                if (text.find("WELCOME TO TRAINING") != std::string::npos)
+                    welcome = true, service = str(m, "service"), welcome_id = str(m, "id");
+                left_out |= text.find("NO ENCIPHERED MESSAGE") != std::string::npos;
+                promised |= text.find("ACKNOWLEDGED") != std::string::npos;
+                // The practice net's own lines hold 69 characters at most (a
+                // key tape's parts and a station signature are not its words).
+                if (text.find("PNA TAPE") == std::string::npos) {
+                    std::istringstream lines(text);
+                    for (std::string line; std::getline(lines, line);) {
+                        while (!line.empty() && line.back() == '\r') line.pop_back();
+                        const bool words = !line.empty() && line.front() != '[';
+                        CHECK(!words || line.size() <= 69);
+                        if (words && line.size() > 69) std::cout << "    long line: " << line << "\n";
+                    }
+                }
+                const JsonValue* c = r.get("codress");
+                if (c && c->b && text.find("CAME ENCIPHERED") != std::string::npos) {
+                    secret = true;
+                    // Under the published key the text says that it hides nothing.
+                    const bool published = !setup.tables.count("mars");
+                    CHECK((text.find("HIDES NOTHING") != std::string::npos) == published);
+                    CHECK((text.find("PRACTICE TAPE") != std::string::npos) == !published);
+                }
+            }
+        CHECK(welcome);
+        CHECK(secret == setup.enciphered);
+        CHECK(left_out == !setup.enciphered);
+        if (!welcome || secret != setup.enciphered || left_out == setup.enciphered)
+            std::cout << "    welcome " << welcome << ", enciphered " << secret << ", says left out " << left_out << "\n";
+        // No message promises an acknowledgement; a table without one gives none.
+        const bool acked = std::string(setup.name) != "other-file";
+        CHECK(!promised);
+        answer_as_the_screen_does(core, welcome_id, service, acked);
+        CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+    }
+    // The real station is as it was: its store, its radio, its identity files.
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK(rows_of(core) == before);
+    CHECK(heard.load() == 0);
+    for (auto& f : identity) {
+        std::ifstream in(f);
+        CHECK(std::string(std::istreambuf_iterator<char>(in), {}) == setup.own + "\n");
+    }
+    core.stop();
+    far.stop();
+}
+
+static void every_setup(const fs::path& root) {
+    CHECK(has_word("OF MARS TRAFFIC", "MARS") && has_word("X/FOUO", "FOUO") && has_word("MARS", "MARS"));
+    CHECK(!has_word("AMARSB12 9QFOUO7K", "MARS") && !has_word("AMARSB12 9QFOUO7K", "FOUO"));
+    // ARS as it ships: the fixture with the station table's message rules
+    // and its encryption off.
+    const std::string ars = replaced(table_text("services", "amateur"), "\"encryption\": false,",
+                                     "\"encryption\": false,\n    \"module\": \"ars\",");
+    const std::string ars_on = replaced(ars, "\"encryption\": false", "\"encryption\": true");
+    // No identity file, encryption on; with payload modes, so the screen sends one.
+    const std::string mars = replaced(table_text("services", "mars"), "\"waveforms\": [\"110a\"]",
+                                      "\"waveforms\": [\"110a\"], \"payload_modes\": [\"600S\"]");
+    const std::string mars_off = replaced(mars, "\"encryption\": true", "\"encryption\": false");
+    const std::string mars_file = replaced(mars, "\"identity_file\": null", "\"identity_file\": \"mars/own_address.txt\"");
+    const std::string other = table_text("test-services", "ars");  // another file, with its own call pattern
+    const std::string three = "N0C", twelve = "N0CALLN0CALL";
+    for (const Setup& s : std::vector<Setup>{
+             {"ars-own-address", {{"amateur", ars}}, "N0CALL", "TESTZ", false},
+             {"ars-address-is-call", {{"amateur", ars}}, "N0CALL", "N0CALL", false},
+             {"ars-no-address", {{"amateur", ars}}, "N0CALL", "", false},
+             {"ars-encrypting", {{"amateur", ars_on}}, "N0CALL", "TESTZ", true},
+             {"ars-call-of-3", {{"amateur", ars}}, three, three, false},
+             {"ars-call-of-12", {{"amateur", ars_on}}, twelve, "TESTZ", true},
+             {"ars-and-mars", {{"amateur", ars}, {"mars", mars}}, "N0CALL", "TESTZ", true},
+             {"ars-and-mars-encrypting", {{"amateur", ars_on}, {"mars", mars}}, "N0CALL", "TESTZ", true},
+             {"mars", {{"mars", mars}}, "N0CALL", "", true},
+             {"mars-encryption-off", {{"mars", mars_off}}, "N0CALL", "", false},
+             {"mars-identity-file", {{"mars", mars_file}}, "N0CALL", "TESTZ", true},
+             {"mars-call-of-12", {{"mars", mars}}, twelve, "", true},
+             {"other-file", {{"ars", other}}, "N0CALL", "QQRAA1", false},
+         })
+        practice_starts(root, s);
+}
+
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_training_" + std::to_string(::getpid()));
     fs::remove_all(dir);
@@ -352,6 +624,7 @@ int main() {
         fs::create_directories(dir / "w");
         real_written_and_scanner(dir / "w");
     }
+    every_setup(dir / "setups");
     fs::remove_all(dir);
     return check::report("test_training");
 }
