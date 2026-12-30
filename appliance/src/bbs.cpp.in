@@ -450,7 +450,7 @@ bool Engine::set_guard(const std::string& items, std::string* error) {
             return fail(error, "guard list: give calls without -CM (" + t + ")");
         if (seen.insert(u).second) list.push_back(u);
     }
-    exec("BEGIN");
+    exec("BEGIN IMMEDIATE");
     try {
         exec("DELETE FROM bbs_guard");
         int pos = 0;

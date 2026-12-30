@@ -94,6 +94,9 @@ public:
     // changes nothing; *now is the question to ask again.
     virtual bool release_emcon(const std::string& prepare_id, EmconAsk* now);
     // One line for the operator's log.
+    // What the operator is told while the message store does not take a write.
+    // Never waits.
+    virtual std::vector<std::string> store_problems() const { return {}; }
     virtual void note(const std::string& text) = 0;
     // The station's channel labels (channels.h), or null for none.
     virtual ChannelPlan* channel_plan() { return nullptr; }

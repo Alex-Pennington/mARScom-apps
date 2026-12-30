@@ -104,25 +104,159 @@ void Core::log(const std::string& msg_id, const std::string& raw) {
 }
 
 void Core::record_event(const std::string& msg_id, const std::string& text) {
-    // A log line the store can't take (locked past its wait) is lost, said
-    // on stderr: the work that logged it goes on.
+    // A log line never waits for the database: it is kept until the store
+    // takes it, the newest kLogWaiting of them.
+    constexpr size_t kLogWaiting = 1000;
+    log_waiting_.emplace_back(msg_id, text);
+    if (log_waiting_.size() > kLogWaiting) {
+        std::cerr << "appliance-core: log line not stored: " << log_waiting_.front().second << "\n";
+        log_waiting_.pop_front();
+        ++store_failed_;
+    }
+    write_waiting();
+}
+
+void Core::write_waiting() {
+    if (!emcon_unwritten_ && log_waiting_.empty()) return;
     try {
-        store_.log_event(msg_id, text);
+        const bool written = store_.try_atomic([&] {
+            if (emcon_unwritten_) store_.set_flag("emcon", true);
+            for (const auto& [id, text] : log_waiting_) store_.log_event(id, text);
+        });
+        if (!written) return;
+        emcon_unwritten_ = false;
+        log_waiting_.clear();
     } catch (const std::exception& e) {
-        std::cerr << "appliance-core: log line not stored (" << e.what() << "): " << text << "\n";
+        std::cerr << "appliance-core: log lines not stored yet (" << e.what() << ")\n";
     }
 }
 
 // A thread of the core's own (the loop, a modem callback) runs f: what it
 // throws is said and the thread goes on. Nothing thrown may end the process.
 template <class F>
-static void guarded(const char* where, F&& f) {
+static bool guarded(const char* where, F&& f) {
     try {
         f();
+        return true;
     } catch (const std::exception& e) {
         std::cerr << "appliance-core: " << where << " failed, carrying on: " << e.what() << "\n";
     } catch (...) {
         std::cerr << "appliance-core: " << where << " failed, carrying on\n";
+    }
+    return false;
+}
+
+// Set around the callbacks of a modem that gives again what was not stored:
+// whether this try's failures are the modem's to tell, and whether it is a
+// later try of the same bytes.
+static thread_local bool t_modem_tells = false;
+static thread_local bool t_again = false;
+
+static int64_t steady_s() {
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+std::vector<std::string> Core::store_problems() const {
+    std::vector<std::string> out;
+    const int64_t since = waiting_since_s_;
+    if (since && steady_s() - since >= 5)
+        out.push_back("message store: traffic waits to be written for " + std::to_string(steady_s() - since) + " s");
+    if (const int n = store_failed_)
+        out.push_back("message store: " + std::to_string(n) + " write(s) failed since the start; see the log");
+    for (auto& line : modem_->problems()) out.push_back(std::move(line));
+    return out;
+}
+
+Core::StoreTurn::StoreTurn(Core& core, Turn turn)
+    : c(core), lock(core.mu_, std::defer_lock), uncaught(std::uncaught_exceptions()) {
+    const auto give_up = std::chrono::steady_clock::now() + kOperatorWait;
+    struct Waiting {
+        std::atomic<int>* n = nullptr;
+        std::atomic<int64_t>* since = nullptr;
+        ~Waiting() {
+            if (n && --*n == 0) *since = 0;
+        }
+    } waiting;
+    traffic = turn == Turn::traffic;
+    counted = traffic && !t_modem_tells;
+    for (;;) {
+        lock.lock();
+        try {
+            if (c.ops_) book = c.ops_->try_hold();
+            if ((!c.ops_ || book.owns_lock()) && c.store_.try_begin()) break;
+        } catch (...) {
+            if (counted) ++c.store_failed_;
+            throw;
+        }
+        if (book.owns_lock()) book.unlock();
+        lock.unlock();
+        if (turn == Turn::once) return;
+        if (turn == Turn::traffic && !waiting.n) {
+            waiting.n = &c.turns_waiting_;
+            waiting.since = &c.waiting_since_s_;
+            if (++*waiting.n == 1) c.waiting_since_s_ = steady_s();
+        }
+        if (c.stopping_) throw std::runtime_error("the core is stopping: not stored");
+        if (turn == Turn::operate && std::chrono::steady_clock::now() >= give_up)
+            throw std::runtime_error("the message store is busy: nothing was done");
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    open = c.in_turn_ = true;
+    acks = c.acks_.size();
+    after = c.after_.size();
+    if (const int64_t since = c.waiting_since_s_; waiting.n && since && steady_s() - since >= 5)
+        c.log("", "message store: free again; traffic waited " + std::to_string(steady_s() - since) + " s");
+}
+
+void Core::StoreTurn::commit() {
+    if (!open) return;
+    open = c.in_turn_ = false;
+    try {
+        c.store_.commit();
+    } catch (...) {
+        // Nothing of the item is stored: none of its acks goes out.
+        if (c.acks_.size() > acks) c.acks_.erase(c.acks_.begin() + static_cast<long>(acks), c.acks_.end());
+        c.after_.resize(after);
+        throw;
+    }
+}
+
+Core::StoreTurn::~StoreTurn() noexcept(false) {
+    if (!lock.owns_lock()) return;
+    if (counted && std::uncaught_exceptions() > uncaught) ++c.store_failed_;
+    try {
+        commit();
+    } catch (...) {
+        if (!t_modem_tells) ++c.store_failed_;
+        if (std::uncaught_exceptions() == uncaught) throw;
+        return;
+    }
+    const bool deferred = !c.after_.empty();
+    if (book.owns_lock()) book.unlock();
+    lock.unlock();
+    if (deferred) c.run_after();
+}
+
+void Core::say(const Lines& lines) {
+    for (const auto& [id, text] : lines) log(id, text);
+}
+
+void Core::after_commit(std::function<Lines()> f) {
+    after_.push_back(std::move(f));
+}
+
+void Core::run_after() {
+    std::vector<std::function<Lines()>> after;
+    {
+        std::lock_guard<std::mutex> g(mu_);
+        after.swap(after_);
+    }
+    for (auto& f : after) {
+        Lines lines;
+        if (!guarded("after a store turn", [&] { lines = f(); })) ++store_failed_;
+        if (lines.empty()) continue;
+        std::lock_guard<std::mutex> g(mu_);
+        guarded("after a store turn", [&] { say(lines); });
     }
 }
 
@@ -185,7 +319,8 @@ std::string Core::submit_codress(const std::string& to, char prec, const std::st
     if (oc.format.empty()) oc.format = "ACP127_CODRESS";
     std::string id = submit(to, prec, codress, error, oc);
     if (id.empty()) return id;
-    std::lock_guard<std::mutex> g(mu_);
+    // The message is in: no error after this, so this write waits as traffic does.
+    StoreTurn g(*this, Turn::traffic);
     store_.set_clear(id, clear, key);
     log(id, "enciphered with key " + key);
     return id;
@@ -193,7 +328,7 @@ std::string Core::submit_codress(const std::string& to, char prec, const std::st
 
 bool Core::replace_identity(const station::Identity& id, std::string* error) {
     if (!station::save_identity(id_path_, id, error)) return false;
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     if (id_) id_->wipe();
     id_ = std::make_shared<station::Identity>(id);
     log("", "station keys restored from backup: fingerprint " + station::fingerprint(station::card_of(id)));
@@ -213,7 +348,7 @@ std::optional<station::Card> Core::card_for(const std::string& call) {
 bool Core::add_card(const std::string& text, const std::string& source, bool replace, station::Card& card,
                     std::string& what, std::string* error) {
     if (!station::parse_card(text, card, error)) return false;
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     if (id_ && card.station == id_->station) {
         if (error) *error = "that is this station's own card";
         return false;
@@ -250,7 +385,7 @@ std::vector<Store::CardRow> Core::cards() {
 }
 
 bool Core::verify_card(const std::string& call, const std::string& fingerprint, std::string* error) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     auto row = store_.card(call);
     if (!row) {
         if (error) *error = "no card for " + call;
@@ -277,7 +412,7 @@ bool Core::card_verified(const std::string& call) {
 }
 
 bool Core::set_card_keymaster(const std::string& call, bool keymaster, std::string* error) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     auto row = store_.card(call);
     if (!row) {
         if (error) *error = "no card for " + call;
@@ -302,7 +437,7 @@ bool Core::card_keymaster(const std::string& call) {
 bool Core::add_trusted_card(const std::string& text, const std::string& source, bool keymaster, bool replace,
                             station::Card& card, std::string& what, std::string* error) {
     if (!station::parse_card(text, card, error)) return false;
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     if (id_ && card.station == id_->station) {
         what = "own";
         return true;
@@ -334,7 +469,7 @@ bool Core::add_trusted_card(const std::string& text, const std::string& source, 
 bool Core::accept_keymaster(const std::string& call, const std::string& fingerprint, const std::string& how,
                             std::string* error) {
     if (!verify_card(call, fingerprint, error)) return false;
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     store_.set_card_keymaster(call, true);
     store_.clear_keymaster_refused(call);
     log("", "the member accepted " + call + " as a keymaster" + (how.empty() ? "" : " after a check " + how) +
@@ -343,7 +478,7 @@ bool Core::accept_keymaster(const std::string& call, const std::string& fingerpr
 }
 
 bool Core::refuse_keymaster(const std::string& call, std::string* error) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     auto row = store_.card(call);
     if (!row) {
         if (error) *error = "no card for " + call;
@@ -366,12 +501,12 @@ std::string Core::keymaster_choice(const std::string& call, const std::string& f
 }
 
 void Core::put_pending_handout(const Store::PendingHandout& p) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     store_.put_pending_handout(p);
 }
 
 void Core::remove_pending_handout(const std::string& key) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     store_.remove_pending_handout(key);
 }
 
@@ -391,7 +526,7 @@ void Core::note_on(const std::string& msg_id, const std::string& text) {
 }
 
 int Core::purge(const std::vector<std::string>& ids, const std::string& why) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     int n = 0;
     for (auto& id : ids) {
         if (!store_.exists(id)) continue;
@@ -468,18 +603,24 @@ void Core::read_codress(const std::string& id, const std::string& body) {
     }
     store_.set_clear(id, plain, ind);
     // The text above has the message's line endings; keep the bytes too.
-    if (!codress::save_raw(cfg_.db_path, id, raw, &err)) log(id, "the deciphered bytes were not kept: " + err);
+    after_commit([db = cfg_.db_path, id, raw]() mutable {
+        std::string why;
+        Lines lines;
+        if (!codress::save_raw(db, id, raw, &why)) lines.emplace_back(id, "the deciphered bytes were not kept: " + why);
+        crypto::wipe(raw);
+        return lines;
+    });
     crypto::wipe(raw);
     log(id, "deciphered with key " + ind);
 }
 
 int64_t Core::next_counter(const std::string& key, int64_t wrap) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     return store_.next_counter(key, wrap);
 }
 
 std::pair<int, int> Core::next_acp127_serials(const std::string& channel, const std::string& originator) {
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     std::pair<int, int> serials;
     store_.atomic([&] { serials = reserve_serials_locked(channel, originator); });
     return serials;
@@ -548,7 +689,7 @@ void Core::decode_in(const ModemDecode& d) {
     // A capture's radio, when its sidecar names none: the scanner's, from the
     // controller's status (read before mu_).
     const std::string scanner = d.live || !d.radio.empty() ? std::string() : scanner_radio();
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::traffic);
     const std::string sha = d.sha256.empty() ? sha256_hex(d.bytes) : d.sha256;
     const std::string id = "DEC-" + sha.substr(0, 12);
     // Received traffic takes the service of the channel it was heard on: the
@@ -693,7 +834,11 @@ void Core::put_reception(const std::string& sha256, const Reception& r, const st
             const auto m = store_.get(row.msg_id);
             if (!m || m->direction != "in" || m->state == "garbled" || m->world != r.service) continue;
             const std::string svc = call_service(m->src);
-            if (svc.empty() || svc == r.service) ops_->heard(m->src, r.channel, r.service);
+            if (svc.empty() || svc == r.service)
+                after_commit([ops = ops_, src = m->src, ch = r.channel, service = r.service] {
+                    ops->heard(src, ch, service);
+                    return Lines();
+                });
         }
     }
     std::string what = "report " + r.report;
@@ -772,12 +917,22 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
         for (size_t nl; (nl = head.find('\n', used)) != std::string::npos; used = nl + 1) {
             std::string line = head.substr(used, nl - used);
             acp201::Chat c;
-            if (acp201::parse(line, c, nullptr)) plain_chat(line, hearings);
+            try {
+                if (acp201::parse(line, c, nullptr)) plain_chat(line, hearings);
+            } catch (...) {
+                loose_.erase(0, nl + 1);  // given up here: its source has it again, or has none
+                throw;
+            }
         }
         if (best == std::string::npos) {
             if (flush) {
                 acp201::Chat c;
-                if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used), hearings);
+                try {
+                    if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used), hearings);
+                } catch (...) {
+                    loose_.clear();
+                    throw;
+                }
                 loose_.clear();
             } else {
                 loose_.erase(0, used);
@@ -1008,7 +1163,7 @@ bool Core::orderwire(const std::string& to, const std::string& text, std::string
     for (char c : text)
         if (c == '\r' || c == '\n' || static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7E)
             return refuse(error, "orderwire is one line of printable text");
-    std::lock_guard<std::mutex> g(mu_);
+    StoreTurn g(*this, Turn::operate);
     // From this station's address in the orderwire's service, never the
     // station-wide call (submit; docs/api.md, Services, "Each service's
     // address on a send"). Its service: the one named, else the book's for

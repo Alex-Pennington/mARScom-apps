@@ -144,6 +144,8 @@ struct Context {
     std::vector<std::string> only;
     // No local templates (setup mode): built-ins only.
     bool builtin_only = false;
+    // Check "own_call", this station's new call: the problem, or "".
+    std::function<std::string(const std::string&)> own_call;
 };
 
 // Handles form_list, form_get, form_check, form_submit, form_template_get,

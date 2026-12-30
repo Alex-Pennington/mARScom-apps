@@ -5,10 +5,11 @@ SUMMARY The first thing a box out of the can asks: your call. The box then makes
 LEVEL ZERO
 ORDER 10
 ACTION setup_station
-FIELD call Station call(X) required upper max=16 check=station
+FIELD call Station call(X) required upper max=12 check=own_call
 NEXT CARD_SEND BOOK CHANNEL
 BEGIN_HELP
 Station call:
-Your MARS call, as the net knows you (STA-B). Letters, digits and -.
+Your MARS call, as the net knows you (STA-B). 3 to 12 letters, digits and -,
+with at least one letter, no - first or last.
 It can't be changed here once set, so check it before you send.
 END

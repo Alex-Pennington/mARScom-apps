@@ -24,11 +24,15 @@ using namespace rc;
 
 namespace {
 
+const std::string kSince = "EMCON was switched on after this question; ask again";
+
 // The controller's local socket, as GaleKey reaches it.
 class FakeController : public pna::GaleKeyLink {
 public:
     std::map<std::string, std::string> replies;  // by cmd
     bool answer = true;
+    // Run as a request arrives, before it is answered; set while nothing else is asked.
+    std::function<void(const std::string& cmd)> on_cmd;
     pna::GaleKeyReply call(const std::string& request) override { return reply(request, 5000); }
     pna::GaleKeyReply call_within(const std::string& request, int timeout_ms) override {
         return reply(request, timeout_ms);
@@ -70,6 +74,7 @@ private:
         pna::JsonValue q;
         pna::parse_json(request, q);
         const std::string cmd = str(q, "cmd");
+        if (on_cmd) on_cmd(cmd);
         {
             std::lock_guard<std::mutex> g(mu);
             got_.push_back(request);
@@ -311,9 +316,15 @@ int main() {
         // EMCON between the question and the y: refused, still held.
         CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
         v = parsed(confirm(*core, pid));
-        CHECK(!okv(v) && contains(err_of(v), "EMCON") && contains(err_of(v), "still held"));
+        CHECK(!okv(v) && err_of(v) == kSince);
         release_emcon(*core);
+        v = parsed(confirm(*core, pid));
+        CHECK(!okv(v) && err_of(v) == kSince);
         CHECK(ctl->acts() == 0);
+        // Asked again.
+        pid = str(parsed(api(*core, R"({"cmd":"ale_call_prepare","service":"amateur","to":"STAB1","follow_on":"data"})")),
+                  "prepare_id");
+        clock.add(1);
     }
 
     // ---- The y places the call: one operator claim with to, on the channel
@@ -767,5 +778,45 @@ int main() {
     CHECK(ctl->acts() == 0);
 
     core->stop();
+    // ---- EMCON at the same moment as a question or its y (mARScom-network #26).
+    {
+        fs::create_directories(s.dir / "race");
+        auto rctl = std::make_shared<FakeController>();
+        rctl->replies = ctl->replies;
+        rctl->replies["status"] = status();
+        rctl->replies["claim"] = R"({"ok":true,"claim":"C-9","granted":true})";
+        rctl->replies["release"] = R"({"ok":true,"released":true})";
+        Clock rclock;
+        auto rcore = make_core(s.dir / "race", "STA-R");
+        auto rgk = std::make_shared<pna::GaleKey>(rctl, (s.dir / "race-outbox").string());
+        rgk->set_clock([&rclock] { return rclock.t.load(); });
+        rcore->set_gale_key(rgk);
+        start_released(*rcore);
+        // While the controller is read for the prepare: no question comes of it.
+        rctl->on_cmd = [&](const std::string& cmd) {
+            if (cmd != "status") return;
+            rcore->emcon_on();
+            release_emcon(*rcore);
+        };
+        pna::JsonValue v = parsed(prepare(*rcore));
+        CHECK(!okv(v) && err_of(v) == kSince && rgk->held() == 0);
+        rctl->on_cmd = nullptr;
+        // While the claim is at the controller: not released until it answers, and the claim is given back.
+        const std::string id = str(parsed(prepare(*rcore)), "prepare_id");
+        CHECK(!id.empty());
+        rclock.add(1);
+        rctl->on_cmd = [&](const std::string& cmd) {
+            if (cmd != "claim") return;
+            rcore->emcon_on();
+            CHECK(!rcore->release_emcon(rcore->emcon_ask().prepare_id, nullptr) && rcore->emcon());
+        };
+        v = parsed(confirm(*rcore, id));
+        CHECK(!okv(v) && err_of(v) == kSince);
+        CHECK(rctl->count("release") == 1 && contains(rctl->last("release"), "C-9"));
+        rctl->on_cmd = nullptr;
+        release_emcon(*rcore);
+        rcore->stop();
+    }
+
     return check::report("test_ale_call");
 }

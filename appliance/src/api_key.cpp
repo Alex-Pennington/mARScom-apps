@@ -203,6 +203,7 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         GaleKey::Held h;
         std::string why;
         if (!gk->take(id, h, &why)) return err(why);
+        if (gk->emcon_since(h.emcon)) return err(kEmconSince);
         JsonWriter w;
         if (h.kind == "standing") {
             if (core.emcon()) return err("EMCON is on: standing " + h.mode + " not granted");

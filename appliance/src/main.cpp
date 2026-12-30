@@ -59,7 +59,9 @@ std::mutex g_out_mu;
 void log_line(const std::string& station, const std::string& text) {
     std::time_t t = std::time(nullptr);
     char ts[32];
-    std::strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%SZ", std::gmtime(&t));
+    std::tm tm{};
+    gmtime_r(&t, &tm);  // gmtime has one buffer for all threads
+    std::strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%SZ", &tm);
     std::lock_guard<std::mutex> g(g_out_mu);
     std::cout << ts << " [" << station << "] " << text << std::endl;
 }
@@ -704,6 +706,7 @@ int main(int argc, char** argv) {
         st.cli = cli_map;
         st.op = op_map;
         st.keys = first_start::core_setup().keys;
+        st.call = first_start::core_setup().call;
         settings::init(st);
         std::string why;
         if (!records::set_locked(g_lock_kinds, &why)) {
