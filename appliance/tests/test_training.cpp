@@ -127,9 +127,14 @@ static void toggle_with_others_open(Station& s) {
                 ++calls;
             }
         });
-    auto end = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    // The run ends when the work is done, not after a set time: a slow computer
+    // does less of it in a second. The counts are what 4 s gave on a fast one.
+    // The hour only ends a run that has failed.
+    constexpr int kToggles = 6;
+    constexpr long kCalls = 90000;
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::hours(1);
     int toggles = 0;
-    while (std::chrono::steady_clock::now() < end) {
+    while ((toggles < kToggles || calls < kCalls) && std::chrono::steady_clock::now() < limit) {
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
         CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
         if (toggles % 5 == 4) CHECK(ok(call(core, {{"cmd", "training"}, {"reload", "Y"}})));
@@ -138,7 +143,7 @@ static void toggle_with_others_open(Station& s) {
     run = false;
     for (auto& t : others) t.join();
     std::cerr << "  " << toggles << " toggles, " << calls.load() << " calls from other connections\n";
-    CHECK(toggles > 3 && calls.load() > 0 && bad.load() == 0);
+    CHECK(toggles >= kToggles && calls.load() >= kCalls && bad.load() == 0);
     CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
 }
 
