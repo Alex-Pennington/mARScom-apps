@@ -2,7 +2,7 @@
 
 The application and API host for [mARScom](https://github.com/Alex-Pennington/mARScom). The host serves JSON lines and WebSockets on loopback, runs message workflows and owns the station's persistent application data.
 
-The [Phase 9 verifier](https://github.com/Alex-Pennington/mARScom/blob/main/verify-phase9.sh) exercises this host with Network. Both stations in a zero-airtime `--loopback-pair` wake dispatch when work arrives. A nonzero simulated bit rate keeps scheduled polling. No controller or physical modem mode opts in.
+The [Phase 9 verifier](https://github.com/Alex-Pennington/mARScom/blob/main/history/phases/verify-phase9.sh) exercises this host with Network. Both stations in a zero-airtime `--loopback-pair` wake dispatch when work arrives. A nonzero simulated bit rate keeps scheduled polling. No controller or physical modem mode opts in.
 
 ## Build the appliance
 
@@ -35,7 +35,7 @@ Contracts supplies the command schema and layer checks. Coordinate page changes 
 
 ## Release evidence
 
-The [index verifier](https://github.com/Alex-Pennington/mARScom/blob/main/verify-phase6.sh) checks a disposable assembly against Phase 5. Run it from the index with a fresh destination. Set PHASE6_BUILD=1 to build and exercise the API or PHASE6_FULL=1 to include the simulator and Codec2 replays. The [native results](verification/native.csv), [file and form probe](verification/workflows.json), [voice tests](verification/voice.log), [speech replay](verification/codec2.log) and [Phase 1 comparison](verification/results/comparison.csv) are retained here. The release host uses the original fixture Git metadata for executable comparison. A standalone export may report an unknown build ID.
+The [index verifier](https://github.com/Alex-Pennington/mARScom/blob/main/history/phases/verify-phase6.sh) checks a disposable assembly against Phase 5. Run it from the index with a fresh destination. Set PHASE6_BUILD=1 to build and exercise the API or PHASE6_FULL=1 to include the simulator and Codec2 replays. The [native results](verification/native.csv), [file and form probe](verification/workflows.json), [voice tests](verification/voice.log), [speech replay](verification/codec2.log) and [Phase 1 comparison](verification/results/comparison.csv) are retained here. The release host uses the original fixture Git metadata for executable comparison. A standalone export may report an unknown build ID.
 
 ## Source and license
 
