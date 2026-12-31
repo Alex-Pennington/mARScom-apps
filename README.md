@@ -6,7 +6,7 @@ The [Phase 9 verifier](https://github.com/Alex-Pennington/mARScom/blob/main/veri
 
 ## Build the appliance
 
-Check out [Network 666586f](https://github.com/Alex-Pennington/mARScom-network/tree/666586fe42e57ff54a366a5343c86ec6de0ab712) and [Contracts 53e5229](https://github.com/Alex-Pennington/mARScom-contracts/tree/53e5229) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
+Check out [Network 5dd7804](https://github.com/Alex-Pennington/mARScom-network/tree/5dd780442d6e515113aedff1896aa2554c6048f8) and [Contracts 6bd6223](https://github.com/Alex-Pennington/mARScom-contracts/tree/6bd62231d663e5a65cce01ebe3c49784175f3593) beside this checkout. Use Linux with Python 3.10+, CMake 3.20+, a C++17 compiler, SQLite, OpenSSL 3, Expat and zlib development files. From this checkout, choose a new source directory and run
 
 ```sh
 python3 -B assemble.py ../mARScom-network ../mARScom-contracts ../apps-source
