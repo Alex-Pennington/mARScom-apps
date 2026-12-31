@@ -148,9 +148,9 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         if (!req["service"].empty() && req["service"] != it.service)
             return err("refused: crossing: the request names " + req["service"] + ", and " + it.msg_id + " is " +
                        (it.service.empty() ? std::string("of no service") : "of the " + it.service + " service"));
-        // Before the y question: a missing PTT line step would fail the send.
+        // Before the y question: a step that is not made would fail the send.
         if (gk->controller_link())
-            if (const std::string missing = ptt_step_missing(core, *gk); !missing.empty())
+            if (const std::string missing = key_step_missing(core, *gk); !missing.empty())
                 return err("not keyed: " + missing);
         GaleKey::Prepared p = gk->prepare(it);
         if (!p.ok) return err(p.error);
@@ -246,7 +246,7 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         if (!gk->unchanged(h, &why)) return err(why);
         if (gk->controller_link()) {
             // The step can be cleared between the question and the y.
-            if (const std::string missing = ptt_step_missing(core, *gk); !missing.empty())
+            if (const std::string missing = key_step_missing(core, *gk); !missing.empty())
                 return err("not keyed: " + missing + "; " + h.item.burst + " stays written");
             // Just before the submit, status.send_channel again: if the radio
             // moved, nothing is sent and the y is asked again on the new channel.

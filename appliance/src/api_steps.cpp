@@ -412,17 +412,24 @@ bool is_step_call(const std::string& cmd) {
     return cmd == "steps" || cmd == "step_prepare" || cmd == "step_confirm" || cmd == "step_cancel";
 }
 
-std::string ptt_step_missing(AleHost& core, GaleKey& gk) {
+std::string key_step_missing(AleHost& core, GaleKey& gk) {
     GaleKeyReply r = gk.ask_within("{\"cmd\":\"steps\"}", kStepsReadMs);
     if (!r.answered || !r.ok) return "";
-    const JsonValue* row = member(r.body, "ptt_line");
-    if (!row) return "";
-    const JsonValue* applies = member(*row, "applies");
-    if (applies && applies->type == JsonValue::Type::Bool && !applies->b) return "";
-    const JsonValue* ok = member(*row, "ok");
-    if (!ok || ok->type != JsonValue::Type::Bool || ok->b) return "";
-    const std::string why = shown(str_of(*row, "why"), core.station());
-    return why.empty() ? std::string("the PTT line step is not made") : why;
+    // In the order the steps are made: first on air needs the PTT line.
+    struct Needed { const char* step; const char* unnamed; const char* place; };
+    for (const Needed& n : {Needed{"ptt_line", "the PTT line step is not made", ""},
+                            Needed{"first_on_air", "the first on-air key is not recorded",
+                                   ". On the station screen open SETTINGS, then STEPS, and do FIRST ON AIR"}}) {
+        const JsonValue* row = member(r.body, n.step);
+        if (!row) continue;
+        const JsonValue* applies = member(*row, "applies");
+        if (applies && applies->type == JsonValue::Type::Bool && !applies->b) continue;
+        const JsonValue* ok = member(*row, "ok");
+        if (!ok || ok->type != JsonValue::Type::Bool || ok->b) continue;
+        const std::string why = shown(str_of(*row, "why"), core.station());
+        return (why.empty() ? std::string(n.unnamed) : why) + n.place;
+    }
+    return "";
 }
 
 std::optional<std::string> handle_steps(AleHost& core, const std::string& cmd, std::map<std::string, std::string>& req) {

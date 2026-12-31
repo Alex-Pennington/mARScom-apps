@@ -1013,9 +1013,11 @@ int main() {
     }
 
     // ---- With the station-controller link gale-key checks nothing before the
-    // y, so the core asks `steps` itself: a missing PTT line step is said in
-    // place of the y question, and again after the y when it was cleared
-    // meanwhile. Nothing is handed down either time.
+    // y, so the core asks `steps` itself: a step that is not made (PTT line, first
+    // on air) is said in place of the y question, and again after the y when
+    // it was cleared meanwhile. Nothing is handed down either time. The rows
+    // are as greybeard-ale tools/gale_key.py steps() and, for a radio head,
+    // tools/gale_rx.py unit_steps() give them.
     {
         const fs::path dir = s.dir / "ptt";
         fs::create_directories(dir);
@@ -1033,10 +1035,37 @@ int main() {
         CHECK(okv(parsed(api(*own, R"({"cmd":"channel_put","name":"P1","frequency":"5000","service":"mars"})"))));
         auto rx = std::make_shared<FakeController>();
         rx->replies["status"] = R"({"ok":true,"send_channel":{"mars":"P1"}})";
-        const std::string why = "the PTT method in use (rts) has not been confirmed: in mARScom Station Setup";
-        const std::string missing = R"({"ok":true,"ptt_line":{"ok":false,"why":")" + why + R"("}})";
-        const std::string made = R"({"ok":true,"ptt_line":{"ok":true,"why":""}})";
-        rx->replies["steps"] = missing;
+        const std::string no_ptt =
+            "the PTT method in use (rts) has not been confirmed on the dummy-load bench (the bench step, then the "
+            "PTT line step: in mARScom Station Setup, \"Test the transmitter into the dummy load\")";
+        const std::string no_air =
+            "on-air keying is not enabled: the first on-air key is not recorded on this station (the first on-air "
+            "step, on the kiosk)";
+        const std::string air_why =
+            no_air + ". On the station screen open SETTINGS, then STEPS, and do FIRST ON AIR";
+        const std::string ptt_missing =
+            R"x({"ok":true,"exit":0,"ptt":"rts","next":"ptt_line","held":null,"ptt_line":{"ok":false,"why":)x"
+            R"x("the PTT method in use (rts) has not been confirmed on the dummy-load bench (the bench step, then the )x"
+            R"x(PTT line step: in mARScom Station Setup, \"Test the transmitter into the dummy load\")","written":null,)x"
+            R"x("ptt":null,"attested":null},"first_on_air":{"ok":false,"why":"on-air keying is not enabled: the first )x"
+            R"x(on-air key is not recorded on this station (the first on-air step, on the kiosk)","written":null,)x"
+            R"x("attested":null}})x";
+        const std::string air_missing =
+            R"x({"ok":true,"exit":0,"ptt":"rts","next":"first_on_air","held":null,"ptt_line":{"ok":true,"why":"",)x"
+            R"x("written":"2099-12-31T15:00:00Z","ptt":"rts","attested":"agent"},"first_on_air":{"ok":false,"why":)x"
+            R"x("on-air keying is not enabled: the first on-air key is not recorded on this station (the first on-air )x"
+            R"x(step, on the kiosk)","written":null,"attested":null}})x";
+        const std::string made =
+            R"x({"ok":true,"exit":0,"ptt":"rts","next":null,"held":null,"ptt_line":{"ok":true,"why":"",)x"
+            R"x("written":"2099-12-31T15:00:00Z","ptt":"rts","attested":"agent"},"first_on_air":{"ok":true,"why":"",)x"
+            R"x("written":"2099-12-31T15:00:00Z","attested":"agent"}})x";
+        const std::string radio_head =
+            R"x({"ok":true,"ptt":null,"next":null,"held":null,"ptt_line":{"ok":false,"applies":false,"why":)x"
+            R"x("not on the 857Draws unit: its PTT is the Pi's DRAWS hardware line, keyed by draws-send, and no )x"
+            R"x(gale-key keys it","written":null,"ptt":null,"attested":null},"first_on_air":{"ok":false,)x"
+            R"x("applies":false,"why":"not on the 857Draws unit: it is tested on the dummy load only","written":null,)x"
+            R"x("attested":null}})x";
+        rx->replies["steps"] = ptt_missing;
         auto key = std::make_shared<pna::GaleKey>(rx, gc.outbox_dir);
         std::atomic<double> now{1000.0};
         key->set_clock([&now] { return now.load(); });
@@ -1059,21 +1088,32 @@ int main() {
             return parsed(api(*own, R"({"cmd":"key_confirm","prepare_id":")" + pid + R"(","confirm":"Y"})"));
         };
 
+        // The PTT line first, though both are missing.
         pna::JsonValue v = parsed(api(*own, ask));
-        CHECK(!okv(v) && err_of(v) == "not keyed: " + why && !has(v, "prepare_id"));
-
-        rx->replies["steps"] = made;
+        CHECK(!okv(v) && err_of(v) == "not keyed: " + no_ptt && !has(v, "prepare_id"));
+        rx->replies["steps"] = air_missing;
         v = parsed(api(*own, ask));
-        CHECK(okv(v) && !str(v, "prepare_id").empty());
-        rx->replies["steps"] = missing;  // cleared between the question and the y
-        v = y(str(v, "prepare_id"));
-        CHECK(!okv(v) && err_of(v).rfind("not keyed: " + why + "; ", 0) == 0 && contains(err_of(v), "stays written"));
-        CHECK(own->get(id)->state == "written");
+        CHECK(!okv(v) && err_of(v) == "not keyed: " + air_why && !has(v, "prepare_id"));
+        // The step that makes the record is not held back: it goes to the controller.
+        const int steps_prepared = rx->count("step_prepare");
+        v = parsed(api(*own, R"({"cmd":"step_prepare","step":"first_on_air","service":"mars","channel":"P1"})"));
+        CHECK(okv(v) && rx->count("step_prepare") == steps_prepared + 1);
+        CHECK(okv(parsed(api(*own, R"({"cmd":"step_cancel","prepare_id":")" + str(v, "prepare_id") + R"("})"))));
 
-        // A step that does not apply (a radio head), and a controller that
-        // cannot say: the question is asked, and gale-key decides at the key.
-        for (const char* r : {R"({"ok":true,"ptt_line":{"ok":false,"why":"not on this unit","applies":false}})",
-                              R"({"ok":false,"reason":"unknown cmd"})"}) {
+        // Cleared between the question and the y.
+        for (const auto& [reply, why] : {std::pair{ptt_missing, no_ptt}, std::pair{air_missing, air_why}}) {
+            rx->replies["steps"] = made;
+            v = parsed(api(*own, ask));
+            CHECK(okv(v) && !str(v, "prepare_id").empty());
+            rx->replies["steps"] = reply;
+            v = y(str(v, "prepare_id"));
+            CHECK(!okv(v) && err_of(v).rfind("not keyed: " + why + "; ", 0) == 0 && contains(err_of(v), "stays written"));
+            CHECK(own->get(id)->state == "written");
+        }
+
+        // Steps that do not apply (a radio head), and a controller that cannot
+        // say: the question is asked, and gale-key decides at the key.
+        for (const std::string& r : {radio_head, std::string(R"({"ok":false,"reason":"unknown cmd"})")}) {
             rx->replies["steps"] = r;
             v = parsed(api(*own, ask));
             CHECK(okv(v));

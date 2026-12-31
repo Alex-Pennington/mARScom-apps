@@ -3752,13 +3752,15 @@ hides the text. A message's own text is held to the stricter rule of
 prepare holds nothing and returns gale-key's reason.
 
 With the station-controller link gale-key runs no gate before the y, so the
-core asks the controller's `steps` first. When the PTT line step is missing,
+core asks the controller's `steps` first. When the PTT line step or the first
+on-air record is missing (gale-key needs both for every message),
 `key_prepare` is refused with its reason (`not keyed: ...`), and there is no
 y question. `key_confirm` asks again: a step cleared since the question gives
 `not keyed: ...; BURST.wav stays written`, and nothing is handed down. A step
 that does not apply (`applies` false, a radio head) refuses nothing. A
 controller that does not answer `steps` refuses nothing either: gale-key
-still checks at the key. A new `key_prepare` for
+still checks at the key. The steps' own keys (`step_prepare`) are not held
+back by this. A new `key_prepare` for
 the same burst drops the token held before it.
 
 The held token is bound to that exact burst: the WAV's path and sha256 (read
