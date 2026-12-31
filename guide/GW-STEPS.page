@@ -40,4 +40,8 @@ station whose radio keys itself, with no keying service, the dummy-load
 step is still made, and ALE answer where the station supports it. The
 other steps show why they do not apply. In training no step is taken: the
 radio is the real station's.
+
+r starts the round-trip test after one question. It keys both
+radios into their dummy loads. Confirm the dummy load on this screen
+first. The test does not start while one runs already, or in training.
 END
