@@ -319,6 +319,13 @@ std::string Core::submit_codress(const std::string& to, char prec, const std::st
     if (oc.format.empty()) oc.format = "ACP127_CODRESS";
     std::string id = submit(to, prec, codress, error, oc);
     if (id.empty()) return id;
+    if (Batch* b = batch()) {
+        b->writes.push_back([this, id, clear, key] {
+            store_.set_clear(id, clear, key);
+            log(id, "enciphered with key " + key);
+        });
+        return id;
+    }
     // The message is in: no error after this, so this write waits as traffic does.
     StoreTurn g(*this, Turn::traffic);
     store_.set_clear(id, clear, key);
@@ -516,11 +523,20 @@ std::vector<Store::PendingHandout> Core::pending_handouts() {
 }
 
 void Core::note(const std::string& text) {
+    // Once a message is held, told only if it is stored.
+    if (Batch* b = batch(); b && !b->told.empty()) {
+        b->writes.push_back([this, text] { log("", text); });
+        return;
+    }
     std::lock_guard<std::mutex> g(mu_);
     log("", text);
 }
 
 void Core::note_on(const std::string& msg_id, const std::string& text) {
+    if (Batch* b = batch(); b && !b->told.empty()) {
+        b->writes.push_back([this, msg_id, text] { log(msg_id, text); });
+        return;
+    }
     std::lock_guard<std::mutex> g(mu_);
     log(msg_id, text);
 }

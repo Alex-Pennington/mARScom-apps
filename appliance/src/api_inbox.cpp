@@ -1338,10 +1338,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
         for (const std::string& part : air) {
             const std::string one = core.submit_codress(dst, prec, part, body, ind, &err, opts);
-            if (one.empty()) {
-                if (id.empty()) return err_reply(err);
-                return err_reply(err + " (sections were queued before this)");
-            }
+            if (one.empty()) return err_reply(err);
             if (id.empty()) id = one;
         }
     } else {
@@ -1355,6 +1352,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
     core.note_on(r->m.id, "retransmitted by the operator as " + id + " to " + dst +
                               (route.empty() ? "" : " (route " + route + ")") +
                               (compress ? "; compress asked, sent uncompressed" : ""));
+    core.batch_commit();  // stored while the answered y still holds off a release
     CoreStatus s = core.status();
     JsonWriter w;
     w.begin_object().field("ok", true).field("id", r->m.id).field("out_id", id).field("to", dst)
