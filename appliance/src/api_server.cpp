@@ -250,8 +250,7 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
         for (const std::string& part : parts) {
             const std::string id = core.submit(req["to_station"], m.prec, part, &err, options);
             if (id.empty())
-                return error_reply(err + " (" + std::to_string(ids.size()) + " of " + std::to_string(parts.size()) +
-                                   " sections were queued before this)");
+                return error_reply(err);
             ids.push_back(id);
         }
         text = parts[0];
@@ -320,10 +319,7 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     for (const std::string& part : parts) {
         const std::string id = core.submit(req["to_station"], m.prec, part, &err,
                                            SendOpts::in(req["service"], req["radio_channel"], format));
-        if (id.empty())
-            return error_reply(ids.empty() ? err
-                                           : err + " (" + std::to_string(ids.size()) + " of " +
-                                                 std::to_string(parts.size()) + " sections were queued before this)");
+        if (id.empty()) return error_reply(err);
         ids.push_back(id);
     }
     JsonWriter w;
@@ -1595,9 +1591,13 @@ std::vector<std::string> send_in_parts(Core& core, const std::string& to, const 
         if (error) *error = "too long to send in parts (more than 99): put it on a stick";
         return {};
     }
+    const Core::BatchMark none = core.batch_mark();
     for (auto& p : pieces) {
         std::string id = send_block(core, to, p, error, false, service);
-        if (id.empty()) return {};
+        if (id.empty()) {
+            core.batch_drop_since(none);  // all of the block for this station, or none
+            return {};
+        }
         ids.push_back(id);
     }
     return ids;
@@ -2197,21 +2197,27 @@ std::string bundle_cmd(Core& core, const station::Identity& me, const std::strin
                 failed.push_back(st + ": too long to send in parts (more than 99): put it on a stick");
                 continue;
             }
-            total_parts += static_cast<int>(parts.size());
+            // All of a station's parts, or none of them.
+            const Core::BatchMark none = core.batch_mark();
+            std::vector<std::string> ids;
+            for (auto& p : parts) {
+                std::string id = send_block(core, st, p, &err, false, req["service"]);
+                if (id.empty()) {
+                    failed.push_back(st + ": " + err);
+                    core.batch_drop_since(none);
+                    ids.clear();
+                    break;
+                }
+                ids.push_back(id);
+            }
+            if (!ids.empty()) total_parts += static_cast<int>(parts.size());
             w.begin_object()
                 .field("station", st)
                 .field("tag", mine.tag)
                 .field("parts", static_cast<int>(parts.size()))
                 .field("frequencies", freqs);
             w.begin_array("ids");
-            for (auto& p : parts) {
-                std::string id = send_block(core, st, p, &err, false, req["service"]);
-                if (id.empty()) {
-                    failed.push_back(st + ": " + err);
-                    break;
-                }
-                w.field("", id);
-            }
+            for (auto& id : ids) w.field("", id);
             w.end_array().end_object();
         }
         w.end_array();
@@ -3037,6 +3043,10 @@ std::string ApiServer::handle_call(Core& core, const std::string& line) {
     if (!parse_flat_object(line, req) || !kQueueMany.count(req["cmd"])) return answer(core, line);
     Core::Batch batch(core);
     std::string reply = answer(core, line);
+    // An answer that says the call failed leaves nothing behind.
+    JsonValue said;
+    if (parse_json(reply, said))
+        if (const JsonValue* ok = said.get("ok"); ok && !ok->b) core.batch_drop();
     core.batch_commit();
     return reply;
 }
@@ -3211,7 +3221,7 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
             o.payload_mode = payload_mode;
             o.transport = transport;
             std::string id = core.submit(t, prec[0], req["body"], &err, o);
-            if (id.empty()) return ids.empty() ? error_reply(err) : error_reply(err + " (sent to " + std::to_string(ids.size()) + " before this)");
+            if (id.empty()) return error_reply(err);
             ids.push_back(id);
         }
         JsonWriter w;

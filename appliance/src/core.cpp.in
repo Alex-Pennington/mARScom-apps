@@ -523,7 +523,8 @@ std::vector<Store::PendingHandout> Core::pending_handouts() {
 }
 
 void Core::note(const std::string& text) {
-    if (Batch* b = batch()) {  // told only if what it is about is stored
+    // Once a message is held, told only if it is stored.
+    if (Batch* b = batch(); b && !b->told.empty()) {
         b->writes.push_back([this, text] { log("", text); });
         return;
     }
@@ -532,7 +533,7 @@ void Core::note(const std::string& text) {
 }
 
 void Core::note_on(const std::string& msg_id, const std::string& text) {
-    if (Batch* b = batch()) {
+    if (Batch* b = batch(); b && !b->told.empty()) {
         b->writes.push_back([this, msg_id, text] { log(msg_id, text); });
         return;
     }

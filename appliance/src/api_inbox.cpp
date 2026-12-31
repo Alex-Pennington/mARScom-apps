@@ -1338,10 +1338,7 @@ std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& r
         if (!ok) return err_reply(err.empty() ? "no cipher installed" : err);
         for (const std::string& part : air) {
             const std::string one = core.submit_codress(dst, prec, part, body, ind, &err, opts);
-            if (one.empty()) {
-                if (id.empty()) return err_reply(err);
-                return err_reply(err + " (sections were queued before this)");
-            }
+            if (one.empty()) return err_reply(err);
             if (id.empty()) id = one;
         }
     } else {

@@ -742,6 +742,32 @@ greybeard-ale's `tools/services.py` refuses it.
   identity file or word log names its call. The standing grants and their refusals stay as they
   are until stage 5.
 
+## Calls that queue several messages: all or none
+
+These calls can queue more than one message: `compose_send`, `send`,
+`send_acp127`, `send_acp126`, `send_file`, `net_tape`, `tape_seal`,
+`bundle_send`, `parts_resend`, `parts_queue_send`, `net_callup` and
+`retransmit`. What one call queues is stored in one step, at the end of the
+call. Until then it is not in the queue, so it is not counted, released or
+sent. A form that makes one of these calls behaves the same.
+
+- A call answered `ok: false` queued nothing. This holds when the store is
+  busy ("not done: the message store is busy: nothing was done") and when a
+  later message of the call is refused for another reason. Send it again as a
+  whole.
+- A refused `net_tape` also removes the tape it made and the handout files it
+  wrote.
+- A call answered `ok: true` can name what it left out: `no_card`, `failed`,
+  `refused`, or an `error` on a station's entry. What it names as sent is
+  queued.
+  - `net_tape` and `tape_seal`: a station with an `error` has no part of its
+    tape queued.
+  - `bundle_send`: a station in `failed` has no part of its bundle queued.
+  - `parts_resend` and `parts_queue_send`: each part is queued or listed as
+    not sent, and the resend queue changes only for the parts queued.
+  - `compose_send`: a station in `refused` can have other sections of a long
+    message queued; `ids` lists every message queued.
+
 ## compose_templates
 
 `{"cmd":"compose_templates"}` →
