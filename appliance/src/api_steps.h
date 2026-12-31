@@ -11,9 +11,17 @@
 
 namespace pna {
 class AleHost;
+class GaleKey;
 
 // The reply for a step call, or nullopt when `cmd` isn't one.
 std::optional<std::string> handle_steps(AleHost& core, const std::string& cmd, std::map<std::string, std::string>& req);
+
+// Why the station's PTT line step is missing, in the controller's words, which
+// name the place that corrects it. "" when the step is made, does not apply (a
+// radio head) or cannot be read: gale-key still checks it at the key. With the
+// station-controller link, gale-key checks nothing before the y, so the core
+// asks here (api_key.cpp, key_prepare and key_confirm).
+std::string ptt_step_missing(AleHost& core, GaleKey& gk);
 
 // A step call: steps, step_prepare, step_confirm or step_cancel.
 bool is_step_call(const std::string& cmd);

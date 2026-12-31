@@ -8,7 +8,10 @@
 #include "../src/api_key.h"
 #include "../src/api_steps.h"
 #include "../src/gale_key.h"
+#include "../src/greybeard_modem.h"
 #include "../src/net.h"
+#include "../src/ops.h"
+#include "../src/s5066_client.h"
 #include "../src/web_server.h"
 #include "radio_calls_fixture.h"
 #include "emcon_release.h"
@@ -1007,6 +1010,76 @@ int main() {
             release_emcon(*core);
             CHECK(!core->emcon());
         }
+    }
+
+    // ---- With the station-controller link gale-key checks nothing before the
+    // y, so the core asks `steps` itself: a missing PTT line step is said in
+    // place of the y question, and again after the y when it was cleared
+    // meanwhile. Nothing is handed down either time.
+    {
+        const fs::path dir = s.dir / "ptt";
+        fs::create_directories(dir);
+        pna::GreybeardConfig gc;
+        gc.frames_only = true;
+        gc.captures_dir = (dir / "cap").string();
+        gc.work_dir = (dir / "work").string();
+        gc.outbox_dir = (dir / "outbox").string();
+        gc.state_file = (dir / "seen.txt").string();
+        gc.poll_ms = 50;
+        auto own = std::make_unique<pna::Core>(pna::CoreConfig{"STA-A", (dir / "a.db").string(), 3, 1, true},
+                                               std::make_unique<pna::GreybeardModem>(gc));
+        own->set_services(test_services());
+        own->set_ops(std::make_shared<pna::Ops>("STA-A", (dir / "a.db").string()));
+        CHECK(okv(parsed(api(*own, R"({"cmd":"channel_put","name":"P1","frequency":"5000","service":"mars"})"))));
+        auto rx = std::make_shared<FakeController>();
+        rx->replies["status"] = R"({"ok":true,"send_channel":{"mars":"P1"}})";
+        const std::string why = "the PTT method in use (rts) has not been confirmed: in mARScom Station Setup";
+        const std::string missing = R"({"ok":true,"ptt_line":{"ok":false,"why":")" + why + R"("}})";
+        const std::string made = R"({"ok":true,"ptt_line":{"ok":true,"why":""}})";
+        rx->replies["steps"] = missing;
+        auto key = std::make_shared<pna::GaleKey>(rx, gc.outbox_dir);
+        std::atomic<double> now{1000.0};
+        key->set_clock([&now] { return now.load(); });
+        pna::SisLinkConfig sc;
+        sc.dir = (dir / "no-sis").string();
+        auto sis = std::make_shared<pna::SisControllerLink>(sc);
+        sis->add("mars", false);
+        key->set_sis(sis);
+        own->set_gale_key(key);
+        start_released(*own);
+        std::string e;
+        const std::string id = own->submit("STA-B", 'O', "made-up text", &e, pna::SendOpts::in("mars"));
+        CHECK(!id.empty());
+        for (int i = 0; i < 200 && (!own->get(id) || own->get(id)->state != "written"); ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        CHECK(own->get(id) && own->get(id)->state == "written");
+        const std::string ask = R"({"cmd":"key_prepare","msg_id":")" + id + R"("})";
+        auto y = [&](const std::string& pid) {
+            now = now + 2;
+            return parsed(api(*own, R"({"cmd":"key_confirm","prepare_id":")" + pid + R"(","confirm":"Y"})"));
+        };
+
+        pna::JsonValue v = parsed(api(*own, ask));
+        CHECK(!okv(v) && err_of(v) == "not keyed: " + why && !has(v, "prepare_id"));
+
+        rx->replies["steps"] = made;
+        v = parsed(api(*own, ask));
+        CHECK(okv(v) && !str(v, "prepare_id").empty());
+        rx->replies["steps"] = missing;  // cleared between the question and the y
+        v = y(str(v, "prepare_id"));
+        CHECK(!okv(v) && err_of(v).rfind("not keyed: " + why + "; ", 0) == 0 && contains(err_of(v), "stays written"));
+        CHECK(own->get(id)->state == "written");
+
+        // A step that does not apply (a radio head), and a controller that
+        // cannot say: the question is asked, and gale-key decides at the key.
+        for (const char* r : {R"({"ok":true,"ptt_line":{"ok":false,"why":"not on this unit","applies":false}})",
+                              R"({"ok":false,"reason":"unknown cmd"})"}) {
+            rx->replies["steps"] = r;
+            v = parsed(api(*own, ask));
+            CHECK(okv(v));
+            CHECK(okv(parsed(api(*own, R"({"cmd":"key_cancel","prepare_id":")" + str(v, "prepare_id") + R"("})"))));
+        }
+        own->stop();
     }
 
     return check::report("test_steps");
