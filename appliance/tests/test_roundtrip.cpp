@@ -9,6 +9,7 @@
 #include "../src/gale_key.h"
 #include "radio_calls_fixture.h"
 #include "emcon_release.h"
+#include "order_question.h"
 
 #include <sys/stat.h>
 
@@ -250,10 +251,13 @@ int main() {
     }
 
     // ---- Start, refused in order, nothing written.
-    auto start = [&](const std::string& confirm = "Y") {
-        return parsed(api(*core, confirm.empty() ? std::string(R"({"cmd":"roundtrip_start"})")
-                                                 : R"({"cmd":"roundtrip_start","confirm":")" + confirm + "\"}"));
+    // The question as STEPS asks it (none is held in training or under EMCON), then the y.
+    auto question = [&](const std::string& confirm = "Y") {
+        order::Fields f{{"cmd", "roundtrip_start"}};
+        if (!confirm.empty()) f["confirm"] = confirm;
+        return order::asked(*core, f);
     };
+    auto start = [&](const std::string& confirm = "Y") { return parsed(api(*core, order::line(question(confirm)))); };
     auto nothing_written = [&](const std::set<std::string>& before) { return listing(run) == before && !fs::exists(fs::symlink_status(trig)); };
     {
         const auto before = listing(run);
@@ -348,10 +352,40 @@ int main() {
         fs::remove(trig);
     }
 
+    // ---- The y answers a question the core holds.
+    {
+        set_state("inactive");
+        const auto before = listing(run);
+        // A yes with no question.
+        pna::JsonValue v = parsed(api(*core, R"({"cmd":"roundtrip_start","confirm":"Y"})"));
+        T(!okv(v) && err_of(v) == pna::kRoundtripNoQuestion);
+        // A yes from before EMCON: during it, and after the release.
+        const order::Fields old = question();
+        T(old.count("prepare_id"));
+        T(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
+        v = parsed(api(*core, order::line(old)));
+        T(!okv(v) && err_of(v) == pna::kRoundtripEmcon);
+        v = parsed(api(*core, R"({"cmd":"roundtrip_prepare"})"));
+        T(!okv(v) && err_of(v) == pna::kRoundtripEmcon && !has(v, "prepare_id"));
+        release_emcon(*core);
+        v = parsed(api(*core, order::line(old)));
+        T(!okv(v) && err_of(v) == pna::kEmconSince);
+        // The operator's n drops the question.
+        order::Fields held = question();
+        T(okv(parsed(api(*core, R"({"cmd":"key_cancel","prepare_id":")" + held["prepare_id"] + "\"}"))));
+        T(!okv(parsed(api(*core, order::line(held)))));
+        // In training there is no question to hold.
+        T(okv(parsed(api(*core, R"({"cmd":"training","on":"Y"})"))));
+        v = parsed(api(*core, R"({"cmd":"roundtrip_prepare"})"));
+        T(!okv(v) && err_of(v) == pna::kRoundtripTraining);
+        T(okv(parsed(api(*core, R"({"cmd":"training","on":"N"})"))));
+        T(listing(run) == before && !fs::exists(fs::symlink_status(trig)));
+    }
+
     // ---- Success writes the trigger; then the unit is running and a second start is refused.
     {
         set_state("inactive");
-        const std::string raw = api(*core, R"({"cmd":"roundtrip_start","confirm":"Y"})");
+        const std::string raw = api(*core, order::line(question()));
         T(without_store_mode(raw) == R"({"ok":true,"unit":"activating"})");
         pna::JsonValue v;
         // The start wrote the trigger: a plain file, nothing else left in its folder.

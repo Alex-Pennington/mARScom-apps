@@ -1223,12 +1223,40 @@ std::string export_msg(Core& core, Db& db, std::map<std::string, std::string>& r
     return w.str();
 }
 
+// What a retransmit's question names: its y sends exactly this.
+std::string retransmit_binding(std::map<std::string, std::string>& req) {
+    std::string b;
+    for (const char* k : {"id", "to", "ale", "de", "key", "compress", "lines", "prec", "route", "service"})
+        b += req[k] + '\x1f';
+    return b;
+}
+
+std::string retransmit_prepare(Core& core, Db& db, std::map<std::string, std::string>& req) {
+    if (req["id"].empty()) return err_reply("give the message id");
+    if (!row_of(db, req["id"])) return err_reply("no message with that id");
+    if (trim(req["to"]).empty() && trim(req["ale"]).empty())
+        return err_reply("give the station to send to (to, or ale for its ALE address)");
+    GaleKey& q = core.orders();
+    int expires_s = 0;
+    const std::string id = q.hold_order("retransmit", retransmit_binding(req), q.emcon_period(), &expires_s);
+    if (id.empty()) return err_reply(kEmconSince);
+    JsonWriter w;
+    w.begin_object().field("ok", true).field("prepare_id", id).field("expires_s", expires_s).end_object();
+    return w.str();
+}
+
 std::string retransmit(Core& core, Db& db, std::map<std::string, std::string>& req) {
     auto r = row_of(db, req["id"]);
     if (req["id"].empty()) return err_reply("give the message id");
     if (!r) return err_reply("no message with that id");
     if (!truthy(req["confirm"]))
         return err_reply("retransmit keys the radio: send confirm=Y once the operator has said yes");
+    if (req["prepare_id"].empty())
+        return err_reply("retransmit answers a question the core holds: retransmit_prepare first, then its prepare_id");
+    std::string refused;
+    // Lives to the end of the send: EMCON is not released under it.
+    const auto answered = core.answer_order("retransmit", req["prepare_id"], retransmit_binding(req), &refused);
+    if (!answered) return err_reply(refused);
     const std::string de = upper(trim(req["de"]));
     std::string dst = upper(trim(req["ale"]));
     if (dst.empty()) dst = upper(trim(req["to"]));
@@ -2062,6 +2090,7 @@ std::string report_export(Core& core, Db& db, std::map<std::string, std::string>
 
 std::optional<std::string> handle_inbox(Core& core, const std::string& cmd, std::map<std::string, std::string>& req) {
     static const std::set<std::string> calls = {"pending", "mark",   "mark_all", "qsl",    "export", "retransmit",
+                                                "retransmit_prepare",
                                                 "tag",     "correct", "search",  "report", "activity_counters", "purge",
                                                 "reply_draft", "report_export"};
     const bool list_in = cmd == "list" && req.count("dir");
@@ -2076,6 +2105,7 @@ std::optional<std::string> handle_inbox(Core& core, const std::string& cmd, std:
         if (cmd == "mark_all") return mark_all(core, db, req);
         if (cmd == "qsl") return qsl(core, db, req);
         if (cmd == "export") return export_msg(core, db, req);
+        if (cmd == "retransmit_prepare") return retransmit_prepare(core, db, req);
         if (cmd == "retransmit") return retransmit(core, db, req);
         if (cmd == "tag") return tag(core, db, req);
         if (cmd == "correct") return correct(core, db, req);

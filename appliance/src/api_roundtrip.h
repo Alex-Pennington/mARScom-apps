@@ -1,8 +1,9 @@
 // The round-trip test (docs/api.md, "Round-trip test"; Application): the
 // kiosk's STEPS "Run test". roundtrip_status reads the harness's summaries
 // and gale-roundtrip.service's state; roundtrip_start creates the trigger file
-// that greybeard-ale's root path unit watches. The core never runs the test,
-// needs no sudo and passes nothing to the unit.
+// that greybeard-ale's root path unit watches, on the y of the question
+// roundtrip_prepare holds. The core never runs the test, needs no sudo and
+// passes nothing to the unit.
 #pragma once
 
 #include <map>
@@ -24,7 +25,7 @@ struct RoundtripConfig {
 void set_roundtrip_config(const RoundtripConfig& c);
 RoundtripConfig roundtrip_config();
 
-// A round-trip call: roundtrip_status or roundtrip_start.
+// A round-trip call: roundtrip_status, roundtrip_prepare or roundtrip_start.
 bool is_roundtrip_call(const std::string& cmd);
 
 // The reply for a round-trip call, or nullopt when `cmd` isn't one. In
@@ -37,6 +38,8 @@ constexpr const char* kRoundtripNoConfirm = "confirm=Y is the operator's y: noth
 constexpr const char* kRoundtripTraining =
     "training: the round-trip test keys the real radios and is not run in practice";
 constexpr const char* kRoundtripEmcon = "EMCON is on: nothing keys";
+constexpr const char* kRoundtripNoQuestion =
+    "roundtrip_start answers a question the core holds: roundtrip_prepare first, then its prepare_id";
 constexpr const char* kRoundtripNotConfirmed =
     "the dummy load is not confirmed on this station: confirm it on STEPS (Dummy load confirmed, Enter) first";
 constexpr const char* kRoundtripRunning = "a round-trip test is already running";

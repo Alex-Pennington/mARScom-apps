@@ -17,6 +17,7 @@
 #include "../src/station.h"
 #include "../src/station_view.h"
 #include "check.h"
+#include "order_question.h"
 #include "services_fixture.h"
 
 #include <poll.h>
@@ -56,6 +57,7 @@ static JsonValue call(Core& c, std::initializer_list<std::pair<std::string, std:
     parse_json(ApiServer::handle(c, line_of(kv)), v);
     return v;
 }
+static JsonValue resend(Core& c, order::Fields f) { return order::reply(c, order::asked(c, f)); }
 static bool ok(const JsonValue& v) {
     const JsonValue* o = v.get("ok");
     return o && o->type == JsonValue::Type::Bool && o->b;
@@ -246,7 +248,7 @@ static void resend_in_training(Station& s) {
     CHECK(!ids.empty());
     int tried = 0;
     for (size_t i = 0; i < ids.size() && i < 3; ++i) {
-        JsonValue r = call(core, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", ids[i]}, {"to", "STA-X"}, {"confirm", "Y"}});
+        JsonValue r = resend(core, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", ids[i]}, {"to", "STA-X"}, {"confirm", "Y"}});
         CHECK(str(r, "store_mode") == "training");
         tried += ok(r);
     }
