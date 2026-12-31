@@ -53,9 +53,21 @@ static const pna::JsonValue& row(const pna::JsonValue& v, const std::string& rad
     return none;
 }
 
+// True when a number in the text starts with these digits. Digits inside a longer number do not count: a clock value
+// such as 17987102xx holds 7102 for some seconds, and the test then failed by the time of day.
+static bool starts_number(const std::string& s, const std::string& digits) {
+    for (size_t at = s.find(digits); at != std::string::npos; at = s.find(digits, at + 1))
+        if (at == 0 || ((s[at - 1] < '0' || s[at - 1] > '9') && s[at - 1] != '.')) return true;
+    return false;
+}
 // No number that looks like a dial (kHz with a decimal, or Hz) in the reply.
 static bool no_dial(const std::string& r) {
-    return !contains(r, "14109") && !contains(r, "7102") && !contains(r, "khz") && !contains(r, "Hz");
+    return !starts_number(r, "14109") && !starts_number(r, "7102") && !contains(r, "khz") && !contains(r, "Hz");
+}
+
+static void test_no_dial_and_the_clock() {
+    CHECK(no_dial(R"({"at":1798710250})") && no_dial(R"({"at":1798710250.7102})"));
+    CHECK(!no_dial(R"({"dial":7102.5})") && !no_dial(R"({"dial":7102500})") && !no_dial(R"({"dial":"14109"})"));
 }
 
 // tx_state (docs/api.md): on, off or unread, from the controller's cpu_activity.
@@ -146,6 +158,7 @@ static void test_tx_state() {
 }
 
 int main() {
+    test_no_dial_and_the_clock();
     test_tx_state();
     Scratch s("pna_receivers_status");
     auto core = make_core(s.dir);
