@@ -1,4 +1,4 @@
-; EN_SHA256 665bb469df33eafe292bd78ad3383e7b6941fdc4a0353a83661517fad9ab27f1
+; EN_SHA256 4643892a97b147b85d12e4ae50d188146fc6bedaf5ec37faf1fd08d105c80649
 PAGE TUNER
 TITLE The antenna tuner
 KIND topic
@@ -25,6 +25,13 @@ radio keys only after the tuner confirms the TX port. After transmission,
 the tuner waits until the radio stops keying and the keying program stops.
 Then it returns to the RX port. If the tuner cannot return to the RX port,
 the receiver can stay on the TX antenna. The log reports this condition.
+
+Press 1 or 2 to select a
+port manually. If that port is not the RX port for the channel, the next
+channel change selects the RX port again. Press s to
+store the relay settings in the tuner memory for the channel. The station asks
+first. The new settings replace the old settings. Nothing goes on the air.
+Practice traffic refuses a store.
 
 CAUTION
 A tune is a transmission. This screen cannot tune a real tuner. It rejects

@@ -1,4 +1,4 @@
-; EN_SHA256 a3b3d7910549f56783ca801ef12dcb936f86d951bfcba08987382e6b18e5f44a
+; EN_SHA256 35d1069fc203841cfdc34ed8fc2e01e36e58f60e38bfc3a2564e421dc0ff9a7b
 PAGE DUTY
 TITLE Duty and station log
 KIND screen
@@ -9,8 +9,15 @@ Check the name of the operator on duty and the start time of the shift. If
 there is a turnover note, read the last note. The log uses UTC.
 
 If no operator is on duty, press o. Enter the operator name. At the end of
-your shift, press f to leave a note for the next operator.
+your shift, press f. This action takes the operator off duty.
+You can add a turnover note for the next operator.
 
 To add a log entry, press a. Select the entry type. Type the text. Press
 Ctrl+Enter to check the entry. Press Esc to close the box.
+
+Each save asks one question. Press y to write the entry. Do
+not type a frequency. Use the channel designator. Only one operator can be
+on duty at a time. If the result is unknown, read the log again. Then
+repeat the entry only if it is necessary. The screen shows the 200 most
+recent entries. Reports shows the earlier entries.
 END

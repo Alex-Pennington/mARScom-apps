@@ -9,9 +9,13 @@ the guide shows the first steps.
 
 Select All pages to find a screen, topic, form or message type.
 Use Up and Down to select a row. Press Enter. Use Page Up and
-Page Down to read a long page.
+Page Down to read a long page. Left and
+Right change the topic. On a page, 1-9
+opens a numbered See also page.
 
 In Station setup, press E to edit a page that permits changes.
 Press Ctrl+Enter to review the change or Esc to close the editor.
 On the page, R asks you to restore the built-in text.
+A page with no built-in text is removed. A page changed in training is
+changed for the real station too.
 END

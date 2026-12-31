@@ -12,8 +12,17 @@ the roster with commas. Press Ctrl+Enter.
 Use Up and Down to select an open net. Press i. Enter the
 station and its traffic count. Press Ctrl+Enter to review the
 check-in. Use j and k to select a station for check-out.
+Then press o to check it out. x closes the
+selected net. Open, check-in, check-out and close each ask first. A note or a
+remark is 80 characters at most. Do not write a frequency in it.
 
 A call-up needs a service. Check the question before you send.
 Both call-ups go to all stations. The lower-case c asks only
 the missing stations to check in.
+If no station is missing, it sends nothing: use C.
+
+A call-up is a transmission. The station writes it to Waiting to send (OUTBOX)
+before it asks, and it goes only on your y. If you answer
+N, it is not deleted: it stays there and waits. Cancel it there
+if it must not go. Practice traffic refuses a call-up.
 END

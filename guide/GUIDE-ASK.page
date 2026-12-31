@@ -34,6 +34,9 @@ to that screen with them outlined and numbered. Esc again clears them.
 network or the help is down. Try again later. "Help cannot answer this
 question" means it refused: ask it in other words.
 
+An error line that starts "not asked" or names a setting is a station
+fault. Trying again does not help. Tell the station manager.
+
 In training, Ask still reads the real station's facts. Your practice
 traffic is not what it sees.
 END

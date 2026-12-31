@@ -1,4 +1,4 @@
-; EN_SHA256 186b8cd2d1d9931dd5d401d9b7d746dd51446209627f97ac14c14ccdb9ea15b8
+; EN_SHA256 fc3ef397b008ae747f31226ad8d34d57dd57210d4a821b6b4a915f13dd0d7da5
 PAGE BBS-SETUP
 TITLE Machine mode
 KIND screen
@@ -17,4 +17,13 @@ message that your station sends.
 
 Accept commands only on enciphered circuits unless your net gives other
 instructions.
+
+If you set machine mode to off, the station does this immediately. It asks
+no question. If you set machine mode to on, the station asks first. Set
+machine mode to on and automatic QSL to on in two separate saves. The
+station refuses both in one save.
+
+P deletes old processed and discarded messages. The station
+counts them first and asks a question. You cannot get the messages back
+after a purge.
 END

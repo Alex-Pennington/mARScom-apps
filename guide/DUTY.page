@@ -8,8 +8,15 @@ Check who is on duty and when the shift started. Read the last
 turnover note if there is one. The log shows times in UTC.
 
 If no one is on duty, press o and enter the operator name. At the
-end of the shift, press f to leave a note for the next operator.
+end of the shift, press f: it takes the operator off duty. You
+can add a turnover note for the next operator.
 
 To add a log entry, press a. Select the type of entry. Type
 the text. Press Ctrl+Enter to review it. Esc closes the box.
+
+Each save asks one question. Press y to write it. Do not
+type a frequency: name the channel by its designator. Only one operator is
+on duty at a time. If the result is unknown, read the log again before you
+repeat the entry. The screen shows the latest 200 entries; Reports has the
+earlier ones.
 END

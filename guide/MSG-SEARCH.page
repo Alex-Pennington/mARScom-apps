@@ -10,4 +10,9 @@ Search by sender, serial, date-time group, recipient or message type.
 The advanced line takes a filter such as
   sender = NCS-A AND (prec = P OR prec = O)
 The line under the results shows the filter in use.
+
+With no Show box ticked, a search leaves out discarded messages: tick
+Discarded to find them. A search shows 200 messages at most: if more match,
+narrow the search. If the station cannot read the filter, the screen says "not
+searched" and gives the reason.
 END

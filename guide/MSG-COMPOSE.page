@@ -22,6 +22,16 @@ the content.
 The rest, such as the route, the service and the key, fold under one line,
 "more, filled in". Alt+M opens that line and closes it again.
 
-Serial numbers are taken only when it is sent, so a message you drop
-leaves no gap.
+The station takes the serial number when you press Ctrl+Enter and the
+message has no errors. It then writes the message to Waiting to send (OUTBOX),
+before it asks for your y. If you answer N, the
+message is not deleted: it stays there with its serial number and waits. Send
+it or cancel it there.
+
+A message that you leave before that takes no serial number, so it leaves no
+gap. It is not kept: the station asks before you leave what you typed.
+
+If To names a station that is not in the station book, pick its service under
+To. If To names stations of two services, send each service its own message.
+Practice traffic refuses the send.
 END

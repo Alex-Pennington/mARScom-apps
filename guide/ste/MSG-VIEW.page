@@ -1,4 +1,4 @@
-; EN_SHA256 4515aba279280aeed74c5ba8b2824fa03f57b8d420961e4c41cab4160133f6e3
+; EN_SHA256 ec430a838c1e465040d135a8881dc8237f3e7bdb252045c48006443718cc1021
 PAGE MSG-VIEW
 TITLE Read a message
 KIND screen
@@ -30,6 +30,8 @@ original Subject. Write the text. Nothing goes out until you send the reply
 from Compose.
 
 Press t to add your own tag. Only this station sees the note.
+A tag is one line with a maximum of 80 characters. Only a received message can
+have a tag. You cannot send a receipt or a reply for a modem decode.
 
 CAUTION
 Only the a key and the K key can transmit from this screen. For each, the
@@ -38,4 +40,18 @@ is No. The a key forwards the message. The K key marks a received message as
 QSL and puts the receipt to the sender in the queue. If the route goes over
 the air, the radio keys when the station sends. While EMCON is on, nothing
 goes out.
+
+The a key opens a panel. Check To. Then press
+Ctrl+Enter. If the message has a corrected copy, the station
+sends the corrected copy.
+
+The station writes the copy or the receipt to Waiting to send (OUTBOX) before
+it asks. If you answer N to a send, the station does not delete
+the copy. The copy stays there and waits for your y. If it
+must not go, cancel it there. If you answer N to the receipt,
+the station cancels the receipt. It also removes the QSL mark.
+
+While EMCON is on, the copy or the receipt waits in Waiting to send (OUTBOX).
+The screen shows it as held. If it must not go, cancel it there. Practice
+traffic refuses both sends.
 END

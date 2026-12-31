@@ -25,11 +25,22 @@ its own field of the message.
 r starts a reply. Compose opens with the sender as To and the original
 Subject; you write the text. Nothing goes out until you send it there.
 
-t adds your own tag to it, a note only this station sees.
+t adds your own tag to it, a note only this station sees. A
+tag is one line of 80 characters at most, on a received message only. A modem
+decode takes no receipt and no reply.
 
 a and K are the only keys on this screen that transmit. Each names the
 route and asks first; the default answer is No. a sends the message on.
+It opens a panel: check To, then press Ctrl+Enter. If the
+message has a corrected copy, the station sends the corrected copy.
 K marks a received message QSL and queues the receipt to its sender. If
 the route is over the air, sending keys the radio. While EMCON is on,
-nothing goes out.
+nothing goes out: the copy or the receipt waits in Waiting to send (OUTBOX),
+marked held. Cancel it there if it must not go.
+
+The station writes the copy or the receipt to Waiting to send (OUTBOX) before
+it asks. If you answer N to a send, the copy is not deleted: it
+stays there and waits for your y. Cancel it there if it must
+not go. If you answer N to the receipt, the receipt is
+cancelled and the QSL mark is cleared. Practice traffic refuses both sends.
 END

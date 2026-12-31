@@ -1,4 +1,4 @@
-; EN_SHA256 d92ae769aae6ae7639ebeead2f859ffbf3e0ee210506af2e2d2b69e071665e4a
+; EN_SHA256 7ab4dbd4f599e5899785b14c3887afce1f2372c094c2607630bacb1772e4d4d8
 PAGE MSG-PENDING
 TITLE Pending
 KIND screen
@@ -11,4 +11,10 @@ shows all incoming messages with format errors. It identifies the errors.
 The station keeps each message with errors exactly as it arrived. Open the
 message to read it. You can often read a garbled line even when the band is
 noisy. Request a repeat if the information is important.
+
+The bottom list also shows a burst that the radio received with damage. Press
+X to mark all messages in the top list as done. Press
+D to discard all messages in the bottom list. For
+each, the station asks first and names the messages. One question marks a
+maximum of 1000 messages. If more messages wait, mark them in parts.
 END

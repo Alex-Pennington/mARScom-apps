@@ -22,6 +22,16 @@ at its own pace, between visits: the screen shows "order pending" until
 it has. Every hold and every recording ends by itself, after 15 minutes at
 most. None of them transmits: the scanner only listens.
 
-When the scanner isn't answering, the screen keeps what it last said, in
-grey, and orders can't be given.
+h holds the window shown for 600 seconds.
+r lets it go. Neither asks. c
+asks first. While the scanner records, scanning stops: calls on the other
+windows are not heard.
+
+A station with no scanner shows only the radio table: nothing there scans,
+holds or records a window.
+
+When the scanner isn't answering, the screen keeps what it last said, in grey.
+An order can then be refused. If the screen says "unknown", the order may have
+reached the scanner: press g to read the screen
+again before you repeat it.
 END

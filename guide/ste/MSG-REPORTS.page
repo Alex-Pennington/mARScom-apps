@@ -1,4 +1,4 @@
-; EN_SHA256 0935bfad0ae459f628a6733485278f73ed5d73cd50c99997f2e9fa93a922086c
+; EN_SHA256 a0a1354ab0893d569efbb09678d5d95b03fe4536eae025bb31f21d026179932a
 PAGE MSG-REPORTS
 TITLE Reports
 KIND screen
@@ -12,9 +12,15 @@ Press 1 to open the station log for the dates you picked.
 Press 3 for COMTRAFICSUM. This summary for the period opens as a draft in
 Compose. Check the draft. Then send it as usual.
 
-COMTRAFSTAT lists outgoing traffic that has not reached its destination.
-This includes messages in the Out Box that still wait for keying (WRITTEN).
+COMTRAFSTAT gives the status at this time. It does not use the days. It lists
+received messages that still need action. It lists outgoing traffic that has
+not reached its destination. This includes messages in the Out Box that still
+wait for keying (WRITTEN). It also gives the number of messages with format
+errors.
 COMTRAFICSUM counts only messages that went on the air as SENT. A message
 in the WRITTEN state does not count as SENT.
 COMTRAFSTAT does not list messages that have no frame ACK.
+
+Set the lines for each page from 10 to 200. Press e to
+export the report on the screen. Make a report first.
 END

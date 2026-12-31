@@ -10,8 +10,13 @@ Compose as a draft: check it, then send it like any message.
 1 opens the station log for the dates you picked.
 3 gives COMTRAFICSUM: a period summary, opened as a draft to send.
 
-COMTRAFSTAT lists outgoing traffic not yet delivered, with messages written
-to the outbox that still wait for the key (WRITTEN). It does not list
-messages with no frame ACK. COMTRAFICSUM counts as
-SENT only what went on the air: a written message not keyed yet is not sent.
+COMTRAFSTAT is the status now: it does not use the days. It lists received
+messages that still need action, and outgoing traffic not yet delivered, with
+messages written to the outbox that still wait for the key (WRITTEN). It gives
+the number of messages with format errors. It does not list messages with no
+frame ACK. COMTRAFICSUM counts as SENT only what went on the air: a written
+message not keyed yet is not sent.
+
+Lines per page is 10 to 200. e exports the report
+shown: make a report first.
 END
