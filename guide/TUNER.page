@@ -20,6 +20,12 @@ the tuner says it is there. After the transmit, once the radio is unkeyed
 and the keying program has stopped, it moves back to the RX port. If it
 can't, the receiver may still be on the TX antenna: the log says so.
 
+1 and 2 select a port by
+hand. If that port is not the channel's RX port, the next channel change puts
+the RX port back. s asks first: it stores the relay
+settings in the tuner memory for the channel and replaces what was there.
+Nothing goes on the air. Practice traffic refuses a store.
+
 A tune is a transmit. This screen cannot tune a real tuner: it refuses
 each tune. A tune is made only as an engineering step, on a steady carrier
 of 25 W or less into the dummy load. EMCON refuses a tune from this screen

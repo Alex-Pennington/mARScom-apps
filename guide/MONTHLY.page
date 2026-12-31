@@ -11,4 +11,7 @@ Use four digits for the year and two for the month.
 Press Enter in the field. Read the report below it. If the screen
 shows an input error, check the digits and the dash. Press Enter
 again after you correct the month.
+
+The month is in UTC. If the screen says that the core is unavailable or
+returned no report, press g again later.
 END

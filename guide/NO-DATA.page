@@ -13,4 +13,7 @@ Messages still work.
 
 Press Enter to continue. This closes the notice. It does not
 restore the drive.
+
+The NO DATA band stays on each screen until the drive is back. When the drive
+is back, this screen says that there is data.
 END

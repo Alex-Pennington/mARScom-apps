@@ -8,6 +8,16 @@ Radio silence and ALE answers come first, because they are the two
 you may need in a hurry. e turns radio silence (EMCON) on or off; a
 turns ALE answers on or off. Each asks first.
 
+After each start of the station, radio silence (EMCON) is on, and this screen
+says so. Nothing is sent until you turn it off. Before it goes off, the
+question shows the messages that wait and the automatic modes that are on.
+Read them. If they change before you answer, the station asks again and radio
+silence stays on.
+
+ALE answers stay on until you turn them off, radio silence (EMCON) goes on, or
+the keying service restarts. Then turn them on again. If no service the box
+works lists ALE answers, the screen says so.
+
 Then the services the box works, and one table of the settings, in the
 order the core lists them. To find one, press / and type part of its
 label; Enter or Esc leaves the box and keeps what you typed, and
@@ -17,6 +27,8 @@ Every setting is yours to change: some take effect at once, some at the
 next start. The picked row says which. A row marked locked is one this
 box refuses; Enter says why. r drops your value, and the default stands
 again.
+A change and a reset each ask first. For some settings you must type the word
+that the question shows, press Enter, then answer y.
 
 What this box runs with, the read-only table of what comes with the
 unit, is on DETAILS.

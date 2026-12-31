@@ -17,9 +17,22 @@ sent, unacknowledged or failed. One on the air now cannot be cancelled.
 One handed to the station controller may still key: check the log
 before using a to send again.
 
-a retries one that failed. A failed one may have gone on the air: check
-the log first. Not one handed to the station controller: wait for its
-result.
+a sends again one that failed, got no frame ACK, was
+cancelled, expired or is held. A failed one may have gone on the air: check
+the log first. Not one handed to the station controller: wait for its result.
+On one that is ready and waits for your y, it only asks for
+that y again.
+
+a and r put the message back
+in the queue before they ask. If you answer N, nothing is sent
+and the message is not deleted: it stays here, ready, and waits for your
+y. One that was held is held again. To stop it, cancel it.
+
+h holds a queued message at once, with no question.
+r asks, then puts a held one back in the queue. If the
+station could not release it now, it does not hold it, and says why.
+
+While radio silence (EMCON) is on, the screen says so and nothing goes.
 
 Held messages are ones you held, or ones waiting for a net slot (as
 resent parts do).

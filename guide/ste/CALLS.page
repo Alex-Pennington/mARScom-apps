@@ -1,4 +1,4 @@
-; EN_SHA256 74758c991fe98634bc8b7d98482e8f070321af4f27bef71eeed85e54c48d68e4
+; EN_SHA256 efde5b603a17d3500fdadf9e9cb8fde2ffb8459491331a234fabda366d2c3b17
 PAGE CALLS
 TITLE Calls heard
 KIND screen
@@ -15,8 +15,12 @@ identifies the destination station. A call-end closes a link. The list
 shows short messages (AMD) with the call that contains them.
 
 If the radio received a call to your address in the last minute, INCOMING
-shows at the top. The station includes your address in own_address.txt. Do
-not enter it here.
+shows at the top. The station addresses are the unit address in
+own_address.txt and the call of each service. Do not enter them here. Set
+the call of a service on This station.
+
+If the screen shows that the unit has no own address, it cannot identify a
+call to your station. Tell the station manager.
 
 The lost samples mark identifies words that the radio decoded across a gap
 in reception. These calls can be incomplete.

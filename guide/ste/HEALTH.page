@@ -1,4 +1,4 @@
-; EN_SHA256 7c535630a57c8ec56afe26212064ba638fdeeef76f6a7106972bc87bef75c0ab
+; EN_SHA256 a2ad1ed8d167b40fdd91ad3be30726551b03b237992b8f30d8e24f7ddf7ef49a
 PAGE HEALTH
 TITLE Station health
 KIND screen
@@ -17,9 +17,13 @@ incorrect.
 Health check
 The unit checks itself every few minutes and lists problems. The engine is
 the decoder. It should have a connection to the radio. The scanner log
-shows if the scanner operates. It shows if the scanner decodes on the
-engine or on this unit. It also gives the number of radio overloads from
-strong signals nearby and the number of restarts.
+shows if the scanner operates. It also gives the number of radio overloads
+from strong signals nearby and the number of restarts. If engineering
+readouts are on, it shows if the scanner decodes on the engine or on this
+unit.
+
+STALE means that the reading is old. The part did not report in time. NOT
+CONNECTED means that the part does not answer. Tell the station manager.
 
 Radio
 If the unit cannot find a radio, the screen gives the reason.

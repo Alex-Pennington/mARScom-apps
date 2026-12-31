@@ -7,6 +7,9 @@ BEGIN_TEXT
 The log shows receive events from all receivers, newest first.
 Check the stream, waveform, quality and result. If a filter hides
 an event, press c. Press g to read the log again.
+s changes the stream filter and
+r the result filter. The line under the list explains
+the check marks. The list keeps 500 lines at most.
 
 Select a row. Press Enter to read the full time and reason.
 A plays the recording if audio is available.

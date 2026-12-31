@@ -10,5 +10,12 @@ to check the text. Then read the question again.
 
 The default answer is No. At the yes or no question, Enter means No.
 To answer Yes, press y once on the keyboard. A click on Yes shows a
-reminder. A paste or a key that you hold down cannot answer Yes.
+reminder. A paste or a key that you hold down cannot answer Yes. Only
+y answers Yes. Any other letter or digit key answers No.
+
+If the question shows a time, answer within it. If the screen changes
+while the question is open, the question is dropped and nothing is done:
+start again. If the station says your y came before the
+question, press y again. The station asks one question at a
+time: answer the first one.
 END

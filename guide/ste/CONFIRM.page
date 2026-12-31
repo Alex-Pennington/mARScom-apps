@@ -1,4 +1,4 @@
-; EN_SHA256 188383894b57888369de27d63bf3ff74659275df82b744cb7f55d46253d29f9b
+; EN_SHA256 c27eda7cb9c0e578157b876aaa3cdc3fb892fe75b5cbddefc10cd1230ff74154
 PAGE CONFIRM
 TITLE Answer a confirmation question
 KIND topic
@@ -12,4 +12,12 @@ the text. Read the question again.
 The default answer is No. At a yes or no question, Enter gives the answer
 No. To answer Yes, press y once on the keyboard. A click on Yes shows a
 reminder. You cannot answer Yes with a paste or a continuous key press.
+Only y gives the answer Yes. All other letter or digit keys
+give the answer No.
+
+If the question shows a time, answer before that time ends. If the screen
+changes during the question, the station drops the question. The station
+does nothing. Start again. If the station shows that your y
+came before the question, press y again. The station asks
+one question at a time. Answer the first question.
 END

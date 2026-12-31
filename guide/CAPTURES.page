@@ -8,11 +8,15 @@ The recordings the radio has made, newest first: when, how long, why it
 recorded (a call, a data burst, a scheduled net, or your order), on which
 channel, and whether a modem decoded anything in it.
 
-A recording still being written shows as open. Decoded messages from
+A recording that is still being written, or was cut off, shows as open.
+It cannot be played. Decoded messages from
 these recordings go to the In Box, marked no content check: the modem's
 quality check passed, but nothing has compared them with what was sent.
 
 Recordings are kept on the box's data store. Select a recording and
-press A to play it through the kiosk's audio output.
-A plays the selected closed recording when its audio is available.
+press A to play it through the kiosk's audio
+output. A plays the selected closed recording when
+its audio is available. t stops the sound. A
+recording plays for at most 15 minutes. The list shows the newest 50
+recordings.
 END
