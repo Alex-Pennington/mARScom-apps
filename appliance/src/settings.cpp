@@ -104,14 +104,6 @@ std::vector<Row> make_table() {
         r.applies = "now";
         t.push_back(r);
     }
-    {
-        Row r = op("cat-ptt", "Keying", "Key by CAT command", "bool", "no",
-                   "Key the radio with a CAT command in place of the PTT line. Off unless you turn it on.");
-        r.gate = "confirm";
-        r.applies = "now";
-        r.warning = "CAT keying goes over the CAT line: a kill switch on the PTT line won't stop it.";
-        t.push_back(r);
-    }
     // ---- Display (design 6.4) ----
     {
         Row r = op("engineering-readouts", "Display", "Engineering readouts", "bool", "no",
@@ -229,7 +221,7 @@ Start g_start;
 std::map<std::string, std::string> g_started;  // each value in force at start
 
 const std::set<std::string>& keying_keys() {
-    static const std::set<std::string> k = {"ptt-line", "cat-ptt", "engineering-readouts", "screen-profile"};
+    static const std::set<std::string> k = {"ptt-line", "engineering-readouts", "screen-profile"};
     return k;
 }
 
@@ -287,7 +279,8 @@ std::string keying_json_locked(int64_t now) {
     w.begin_object().field("version", 1);
     if (ptt.empty()) w.field_null("ptt_line");
     else w.field("ptt_line", ptt);
-    w.field("cat_ptt", value_locked("cat-ptt", nullptr) == "yes")
+    // CAT PTT is retired: the field stays, false, because gale-key reads it.
+    w.field("cat_ptt", false)
         .field("engineering_readouts", value_locked("engineering-readouts", nullptr) == "yes")
         .field("screen_profile", value_locked("screen-profile", nullptr))
         .field("station", value_locked("station", nullptr))
@@ -390,7 +383,7 @@ std::string settings_set(std::map<std::string, std::string>& req, int64_t now, b
     std::string now_v = value_locked(r->key, nullptr);
     // The gate: a change that needs the operator's yes says why, and waits.
     bool confirmed = req["confirm"] == "Y" || req["confirm"] == "true";
-    bool gated = r->gate == "confirm" && now_v != old && (r->key != "cat-ptt" || now_v == "yes");
+    bool gated = r->gate == "confirm" && now_v != old;
     std::vector<std::pair<std::string, std::string>> also;
     if (gated && !confirmed) {
         g_start = before;
@@ -641,6 +634,13 @@ std::map<std::string, std::string> load_operator(const std::string& db_dir, std:
             if (lower(k) == "world" && !find(k)) {
                 k = "services";
                 if (lower(v) == "both") v = join_names(worked_tables());
+            }
+            // "Key by CAT command" is retired. A stored no is dropped silently;
+            // anything else is read as no, and said.
+            if (lower(k) == "cat-ptt" || lower(k) == "cat_ptt") {
+                if (lower(v) != "no" && lower(v) != "off" && skipped)
+                    skipped->push_back("line " + std::to_string(n) + ": " + kCatPttRetired);
+                continue;
             }
             r = find(k);
             if (!r) why = "no setting " + k;

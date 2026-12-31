@@ -15,9 +15,8 @@
 // skipped with a log line, never a reason not to start. Most rows apply at
 // the next start ("applies":"restart"); the services and keying rows apply now.
 //
-// The keying rows (ptt-line, cat-ptt,
-// engineering-readouts, screen-profile) are for gale-key, greybeard-ale's host keying
-// service: the core writes them to the keying file (keying-file, default
+// The keying rows (ptt-line, engineering-readouts, screen-profile) are for
+// gale-key, greybeard-ale's host keying service: the core writes them to the keying file (keying-file, default
 // GALE-DIR/keying.json) whole, at start and on every change, and answers
 // keying_settings with the same object. The core never keys the radio.
 #pragma once
@@ -35,6 +34,11 @@
 namespace pna {
 class Services;
 namespace settings {
+
+// "Key by CAT command" is retired: what the log says of a yes that a station
+// still has, stored, in appliance.conf or on the command line.
+constexpr const char* kCatPttRetired =
+    "cat-ptt is retired: the yes is read as no. The PTT line keys the radio";
 
 struct Row {
     std::string key, group, label;
