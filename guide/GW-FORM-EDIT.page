@@ -9,9 +9,14 @@ in the box on the form. When you leave a field, look for a problem
 beside it. Press F1 for help with this form.
 
 If the form queues traffic, check the service below the fields.
-Select a service if the form asks for one.
+Select a service if the form asks for one. All stations named on one
+form must be of one service: send each service its own form. In training
+a form that queues traffic is refused.
 
 Press Ctrl+Enter. Read the question before you press y. Look below
 the form for the result. If you see a list of next forms, press the
 number of the form you want.
+
+The first Esc checks the form and leaves the field. The
+second goes back to the forms.
 END

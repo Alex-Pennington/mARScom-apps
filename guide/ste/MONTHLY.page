@@ -1,4 +1,4 @@
-; EN_SHA256 b66427dc24796a52bd4ebb394b5567901b6bc9b0a5d8d78eec8d514558ee80e9
+; EN_SHA256 b96bdc1e74586d9d47a3e39a02ce39d29cb43776f875a72b299b99aa855ca250
 PAGE MONTHLY
 TITLE Monthly report
 KIND screen
@@ -12,4 +12,7 @@ for the month.
 Press Enter in the field. Read the report below the field. If the screen
 shows an input error, check the digits and the dash. Correct the month.
 Press Enter again.
+
+The month is in UTC. If the screen shows that the core is unavailable or
+returned no report, wait. Then press g.
 END

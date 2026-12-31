@@ -20,6 +20,14 @@ open, a station heard on that channel is checked in by itself. A station
 heard on another channel, after the sitting ends, or a station of another
 service than the net's is never checked in.
 
+Press a to add a net. Press Enter to change
+the selected one. Press Del to remove it. Each asks one
+question. A net runs 5 to
+1440 minutes; an empty field means 60. Type the start as four digits in
+UTC. Name the channel by its designator, and put no frequency in the note.
+A new net opens by hand until you change it. Removing a net does not close
+a net that is already open.
+
 The schedule names channels, never frequencies. What a label stands for
 is kept in the station's private channel plan.
 END

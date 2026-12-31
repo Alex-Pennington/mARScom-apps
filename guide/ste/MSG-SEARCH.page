@@ -1,4 +1,4 @@
-; EN_SHA256 3d8c97ec30ed725789c61014fb1c6f91cf381df1a96302f8f46a54354679da9e
+; EN_SHA256 598bbcab59449db5b5eac193056054415d8b1a99ecfa2f2daaeba156c620bf0f
 PAGE MSG-SEARCH
 TITLE Search
 KIND screen
@@ -12,4 +12,9 @@ DTGs that start with 18.
 You can enter a filter on the advanced line. For example,
   sender = NCS-A AND (prec = P OR prec = O)
 The line below the results shows the active filter.
+
+If you tick no Show box, the search does not include discarded messages. Tick
+Discarded to find them. A search shows a maximum of 200 messages. If more
+messages match, make the search narrower. If the station cannot read the
+filter, the screen shows "not searched" and the reason.
 END

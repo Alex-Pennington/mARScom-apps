@@ -1,4 +1,4 @@
-; EN_SHA256 0e99faceb712110215c2e03abb8d79752d53cd80097d2db4e65a226d938d721e
+; EN_SHA256 08700c4e8af2d16ce1ddf79cf24a1dc276a524dde56b00bb25504e223211a1cd
 PAGE RX-LOG
 TITLE Modem receive log
 KIND screen
@@ -8,6 +8,9 @@ BEGIN_TEXT
 The log shows reception events from all receivers. The most recent event is
 first. Check the stream, waveform, quality and result. If a filter hides an
 event, press c. Press g to read the log again.
+Press s to change the stream filter. Press
+r to change the result filter. The line below the list
+explains the check marks. The list keeps a maximum of 500 lines.
 
 Select a row. Press Enter to see the full time and reason. Check the
 recording source and channel. If audio is available, press A to play the

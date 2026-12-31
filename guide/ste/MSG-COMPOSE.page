@@ -1,4 +1,4 @@
-; EN_SHA256 06e81b9f570f5ced88d5b14880038a378d0b5556f537625b82d3d07eef2c762a
+; EN_SHA256 173a274213ce0627bfb575e3940b18be9ebdbe46bdf3e40e613d8db9b04df579
 PAGE MSG-COMPOSE
 TITLE Write a message
 KIND screen
@@ -30,6 +30,17 @@ responsible for the content.
 Other rows are under "more, filled in". They include route, service and key.
 Press Alt+M to open that line. Press Alt+M again to close it.
 
-The station assigns a serial number only when it sends the message. If you
-discard a message, there is no gap in the numbers.
+The station assigns the serial number when you press Ctrl+Enter and
+the message has no errors. Then the station writes the message to Waiting to
+send (OUTBOX). It does this before it asks for your y. If you
+answer N, the station does not delete the message. The message
+stays there with its serial number and waits. Send it or cancel it there.
+
+If you leave a message before that, the station assigns no serial number.
+There is no gap in the numbers. The station does not keep the message. It asks
+before you leave the text that you typed.
+
+If To names a station that is not in the station book, select its service
+below To. If To names stations of two services, send one message for each
+service. Practice traffic refuses the send.
 END

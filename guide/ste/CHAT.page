@@ -1,4 +1,4 @@
-; EN_SHA256 f1947258c11dc669673e34f44c1e1033ee75f26759a521e214ed7db8fa0c5e34
+; EN_SHA256 ab32d0ad2dc11332374aa792ed1c3fd0b3468346a3a91c9c463123c4b28c46d5
 PAGE CHAT
 TITLE Chat
 KIND screen
@@ -11,6 +11,11 @@ that station. Enter the destination. Check for the plain link notice.
 If the list shows more than one service, select a service. Type one line of
 printable ASCII text. Press Ctrl+Enter. Check the destination and the text.
 Then press y.
+
+Chat uses only a plain link. If the screen shows that the link is not set
+to plain, the station does not send the line. In training, the station does
+not send a chat line. The destination has a maximum of 16 letters, digits
+or hyphens. The destination cannot be ALL.
 
 The list shows recent messages that you sent and received. Each line gives
 the station, service and text.

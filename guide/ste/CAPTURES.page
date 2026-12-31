@@ -1,4 +1,4 @@
-; EN_SHA256 6cb1b59351d29ce899551422bc3a7ab0bed93bcf13e1647e56f413c01889c708
+; EN_SHA256 9ce033f1213cbd50f0e2c6f1285c34155b185902deec2e60197d265b6131f5ca
 PAGE CAPTURES
 TITLE Recordings
 KIND screen
@@ -10,11 +10,14 @@ duration, channel and reason for the recording. A call, a data burst, a
 scheduled net or your command can start a recording. The entry shows if a
 modem decoded data.
 
-An open recording is still in progress. The In Box shows "no content check"
+An open recording is still in progress, or it is cut off. You cannot play
+an open recording. The In Box shows "no content check"
 for messages that a modem decoded from recordings. These messages passed the
 modem quality check. No comparison with the original transmission occurred.
 
 The station keeps recordings in its data store. Select a closed recording.
-If audio is available, press A to play the recording through the kiosk
-audio output.
+If audio is available, press A to play the
+recording through the kiosk audio output. Press t to
+stop the sound. A recording plays for a maximum of 15 minutes. The list
+shows the 50 most recent recordings.
 END

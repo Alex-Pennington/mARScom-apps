@@ -7,4 +7,14 @@ BEGIN_TEXT
 The guard list holds the calls and routing indicators this station
 delivers for: traffic to them is yours to deliver. The alias map turns a
 collective routing indicator into its member stations.
+
+Press a to add a call or routing indicator. Press
+Enter to change the selected one. Press
+Del to remove it. Press Tab to move to
+the alias map, which has the same actions. Each change asks one question.
+
+Type a call sign without -CM. An entry already on the list is refused. If
+the screen says the guard list changed, it shows the new list: make your
+change again. With an empty guard list, this station delivers only for its
+own call sign.
 END

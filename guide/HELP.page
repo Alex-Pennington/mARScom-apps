@@ -6,6 +6,8 @@ SEE FKEYS GUIDE MAIN
 BEGIN_TEXT
 Press Shift+F1 when you need a key. Look under the name of the
 screen for the actions it offered when you opened this list.
+If the list shows no keys of a screen, go to that screen and press
+Shift+F1 there.
 
 The other tables show common keys, the function keys for this
 layer and the letters to use on the start screen. Look up a state

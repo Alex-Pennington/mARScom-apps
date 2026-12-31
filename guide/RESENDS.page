@@ -15,6 +15,18 @@ air.
 
 WAIT can go now. HELD-EMCON waits for EMCON to lift. HELD-NET waits for
 the next net slot. Repeat requests can go with the rest of the queue.
+
+FLAGGED (Asked again: your call) is a station that asks again after two
+resends. A leaves it: select the row and press
+s to send it once more. DROPPED is a request you dropped.
+d asks first: the dropped parts are not resent to that
+station.
+
+While radio silence (EMCON) is on, a send now is refused before any question.
+w changes when sends go: for the next net slot, the parts
+are held in the outbox until the slot. A station that is not in the station
+book (BOOK) needs its service picked first, in the Service box above the list.
+Practice traffic refuses a send.
 END
 BEGIN_EXAMPLE
 Twenty members ask for parts of last night's tape and bundle. The rows

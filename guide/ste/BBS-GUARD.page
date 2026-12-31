@@ -1,4 +1,4 @@
-; EN_SHA256 4c88aaeee9432295928d01884c7eb82a44dcd0690b3cf813452ca44451b220cd
+; EN_SHA256 d5870b8ee06f6c26698d4fa1ce07e8d554654181c453f52fd59b755569746e5e
 PAGE BBS-GUARD
 TITLE Guard list and aliases
 KIND screen
@@ -9,4 +9,15 @@ The guard list shows calls and routing indicators. Your station must
 deliver traffic for these calls and routing indicators.
 
 The alias map gives the member stations for a collective routing indicator.
+
+Press a to add a call or routing indicator. Press
+Enter to change the selected entry. Press
+Del to remove it. Press Tab to go to
+the alias map. The alias map has the same actions. Each change asks one
+question.
+
+Type a call sign without -CM. The screen refuses an entry that is already
+on the list. If the screen shows that the guard list changed, it shows the
+new list. Make your change again. If the guard list is empty, your station
+delivers only for its own call sign.
 END

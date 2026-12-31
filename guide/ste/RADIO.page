@@ -1,4 +1,4 @@
-; EN_SHA256 3f3e6d32a29f0b988b226146a47b52ac7ec95aa9a12ef2636751c4c2127d83c8
+; EN_SHA256 e032859d7f39fc1d2913fffb1a67ce4e00ac11e62f154eff504f30b7326da675
 PAGE RADIO
 TITLE The scanner
 KIND screen
@@ -25,6 +25,17 @@ between visits to windows. Until then, the screen shows "order pending".
 Each hold and each recording stops automatically within 15 minutes. These
 commands never cause a transmission. The scanner only receives.
 
-If the scanner does not answer, the screen shows its last report in grey.
-You cannot give commands in this condition.
+Press h to hold the window on the screen for 600 seconds.
+Press r to release it. The station does not ask first
+for these two commands. Press c to record. The station
+asks first. While the scanner records, it does not scan. It does not receive
+calls on the other windows.
+
+A station with no scanner shows only the radio table. Nothing there scans,
+holds or records a window.
+
+If the scanner does not answer, the screen shows its last report in grey. The
+station can then refuse a command. If the screen shows "unknown", the scanner
+possibly received the command. Press g to read
+the screen again before you repeat the command.
 END
