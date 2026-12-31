@@ -39,6 +39,8 @@ service's connection. The controller tells the core that size when it
 accepts the connection; it is not always 2048 bytes. The core never
 splits a message on this link.
 
-Under EMCON nothing is handed to the controller. After you turn it off,
-each message still needs your y.
+Under EMCON nothing is handed to the controller. When you turn it off, a
+message that got its y before goes out without a new one. A message
+written and not sent yet still needs its y. The EMCON question lists
+what waits.
 END

@@ -1,4 +1,4 @@
-; EN_SHA256 a1c189a26f1defafacefc2c50befe1766e056cd84169e2ee95eb0aea09ccea8f
+; EN_SHA256 919c27583dc505a9faa1f5ab5e7c9f4bb93c7d2be939eaa25531d109e966e0c4
 PAGE EMCON
 TITLE EMCON: radio silence
 KIND topic
@@ -11,8 +11,14 @@ Reception continues as usual.
 
 While EMCON is on, messages wait in the queue. The station rejects calls,
 tunes and immediate resends. It also rejects the ALE answer step and each
-station step that keys the radio. After you set EMCON to off, answer y for
-each message. Give each automatic permission again.
+station step that keys the radio.
+
+When you set EMCON to off, the station sends again. A message that
+already has your y goes out. It does not ask again. A message that you
+wrote and did not send still needs your y. ACKs, orderwire answers and
+held messages at their net time can go out automatically. The question
+lists the items that wait. Read it before you answer. Give each automatic
+permission again.
 
 Each start of the station sets EMCON to on. This includes a start after a
 power failure and after a new installation. Messages and settings do not
