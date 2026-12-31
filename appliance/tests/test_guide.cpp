@@ -545,10 +545,25 @@ static void check_language(const fs::path& dir) {
     CHECK(str(r, "language") == "en" && str(sub(r, "page"), "text") == "Updated.");
 }
 
+// The cards are generated in mARScom-tutorials from {key:table.action} and {press:Name}; no reader of
+// the cards fills either, so none may stand in a card of the tree.
+static void check_cards() {
+    int pages = 0;
+    for (const auto& e : fs::recursive_directory_iterator(fs::path(PNA_SOURCE_DIR) / "guide")) {
+        if (e.path().extension() != ".page") continue;
+        std::ifstream in(e.path());
+        const std::string card((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        ++pages;
+        CHECK(card.find("{key:") == std::string::npos && card.find("{press:") == std::string::npos);
+    }
+    CHECK(pages >= 90);
+}
+
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_guide_" + std::to_string(::getpid()));
     fs::remove_all(dir);
     fs::create_directories(dir);
+    check_cards();
     check_language(dir / "language");
     check_guide(dir / "g");
     fs::create_directories(dir / "t");

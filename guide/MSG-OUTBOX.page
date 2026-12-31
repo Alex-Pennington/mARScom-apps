@@ -27,10 +27,12 @@ a and r put the message back
 in the queue before they ask. If you answer N, nothing is sent
 and the message is not deleted: it stays here, ready, and waits for your
 y. One that was held is held again. To stop it, cancel it.
+If a standing grant is on, a message that an automatic mode sent can go
+before your y. The question says so.
 
-h holds a queued message at once, with no question.
-r asks, then puts a held one back in the queue. If the
-station could not release it now, it does not hold it, and says why.
+h holds a queued message at once, with no question. If the
+station could not release it now, h does not hold it, and says why.
+r puts a held one back in the queue, then asks.
 
 While radio silence (EMCON) is on, the screen says so and nothing goes.
 

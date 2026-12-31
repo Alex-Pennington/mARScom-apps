@@ -5,7 +5,7 @@ SCREENS EMCON
 SEE MSG-OUTBOX RESENDS
 BEGIN_TEXT
 EMCON stops every transmission from this box. Messages stay queued and
-held ones stay held; nothing is lost. Receiving goes on as normal.
+held ones stay held. EMCON deletes nothing. Receiving goes on as normal.
 
 While EMCON is on, messages wait in the outbox. Calls, tunes, station
 steps that key the radio, the ALE answer step and send-now resends are

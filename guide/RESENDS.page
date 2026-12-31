@@ -14,13 +14,14 @@ shows SENT. SENT means the part is in the outbox, not that it went on the
 air.
 
 WAIT can go now. HELD-EMCON waits for EMCON to lift. HELD-NET waits for
-the next net slot. Repeat requests can go with the rest of the queue.
+the next net slot.
 
-FLAGGED (Asked again: your call) is a station that asks again after two
-resends. A leaves it: select the row and press
-s to send it once more. DROPPED is a request you dropped.
-d asks first: the dropped parts are not resent to that
-station.
+A station can ask again for parts that were sent or dropped. Its new
+request is a new WAIT row, and A sends it with the others. The screen
+does not mark it as a repeat. Read the list before you answer y.
+
+DROPPED is a request you dropped. d asks first: the parts of
+that request are not resent.
 
 While radio silence (EMCON) is on, a send now is refused before any question.
 w changes when sends go: for the next net slot, the parts

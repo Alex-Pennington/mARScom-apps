@@ -1,4 +1,4 @@
-; EN_SHA256 dbd23d47538bac15230af60e45a7fb7562f56a56aa69d73b85f16ddbf6d4fb2b
+; EN_SHA256 4817e9cf6c32be05bb47c069996c94f737520ada03ac48887a909939e0bd8fc6
 PAGE MSG-OUTBOX
 TITLE Out Box
 KIND screen
@@ -35,10 +35,14 @@ the station sends nothing. It does not delete the message. The message stays
 in the Out Box and waits for your y. If the message was held,
 the station holds it again. To stop the message, cancel it.
 
+CAUTION
+A standing permission can be on. Then a message that an automatic mode sent
+can go out before your y. The question tells you this.
+
 Press h to hold a queued message. The station does not ask
-first. Press r to release a held message. The station
-asks first. If the station cannot release a message now, it does not hold it.
-It gives the reason.
+first. If the station cannot release a message now, it does not hold it.
+It gives the reason. Press r to release a held message. The station
+puts the message back in the queue, then asks.
 
 While EMCON is on, the screen tells you. The station sends nothing during this
 time.
