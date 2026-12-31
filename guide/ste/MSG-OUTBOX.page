@@ -1,4 +1,4 @@
-; EN_SHA256 3102198be0971aba49e9696e28477ff57b5ef455e4a348e68f9fe8331a874ccd
+; EN_SHA256 4817e9cf6c32be05bb47c069996c94f737520ada03ac48887a909939e0bd8fc6
 PAGE MSG-OUTBOX
 TITLE Out Box
 KIND screen
@@ -22,9 +22,30 @@ failed message. You cannot cancel a message while it is on the air. If the
 controller has the message, it can still key the radio. Check the log before
 you use a to send again.
 
-Press a to retry a failed message. The radio possibly sent it. Read the log
-first. If the station controller has the message, wait for its result. Do
-not retry it during this time.
+Press a to send a message again. You can do this for
+a failed, unacknowledged, cancelled, expired or held message. The radio
+possibly sent a failed message. Read the log first. If the station controller
+has the message, wait for its result. Do not retry it during this time. If a
+message is ready and waits for your y, the station asks for
+that answer again.
+
+For a and r, the station puts
+the message back in the queue before it asks. If you answer N,
+the station sends nothing. It does not delete the message. The message stays
+in the Out Box and waits for your y. If the message was held,
+the station holds it again. To stop the message, cancel it.
+
+CAUTION
+A standing permission can be on. Then a message that an automatic mode sent
+can go out before your y. The question tells you this.
+
+Press h to hold a queued message. The station does not ask
+first. If the station cannot release a message now, it does not hold it.
+It gives the reason. Press r to release a held message. The station
+puts the message back in the queue, then asks.
+
+While EMCON is on, the screen tells you. The station sends nothing during this
+time.
 
 A held message is one that you held, or one that waits for a net slot.
 Parts for retransmission wait for a net slot.

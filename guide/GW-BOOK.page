@@ -16,4 +16,9 @@ the reason; it is never sent somewhere else instead.
 
 The book can be shown as CSV text, service and all, and CSV text can be
 read back in.
+
+l places an ALE call to the picked station. You pick the channel,
+then the box asks one question. A yes keys the radio. r ends a
+link placed here, after one question; this keys the radio too. No ALE
+call is placed under EMCON or in training.
 END

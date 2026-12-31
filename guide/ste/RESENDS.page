@@ -1,4 +1,4 @@
-; EN_SHA256 58171c44bc3dc5ef0a273b8d027c58563350720acbc940cfda0ddeb1a923fd3e
+; EN_SHA256 cba800f8a9c7ee6de1401d33fbc64411fb9527c594cbb18071c2b830a3c66157
 PAGE RESENDS
 TITLE Resends: missing parts other stations asked for
 KIND screen
@@ -16,8 +16,21 @@ those parts shows SENT. SENT shows that the part is in the Out Box.
 It does not show a transmission.
 
 WAIT means the station can send now. HELD-EMCON waits for the end of EMCON.
-HELD-NET waits for the next net slot. Repeat requests can go with the other
-items in the queue.
+HELD-NET waits for the next net slot.
+
+A station can request parts again after a send or a drop. The new request
+is a new WAIT row. A sends it with the other rows. The screen
+does not mark it as a repeat. Read the list before you answer y.
+
+DROPPED means a request that you dropped. Press d to drop a
+request. The station asks first. It does not send the parts of that
+request.
+
+While EMCON is on, the station refuses an immediate send before it asks. Press
+w to change the time of the sends. For the next net slot,
+the station holds the parts in the Out Box until the slot. If a station is not
+in the station book (BOOK), select its service first. Use the Service box
+above the list. Practice traffic refuses a send.
 END
 BEGIN_EXAMPLE
 Twenty members request parts of the tape and bundle from last night. The

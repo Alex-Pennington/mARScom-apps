@@ -10,4 +10,7 @@ you act on the message.
 
 Where the list offers Undo, press u once to reverse the change.
 The screen tells you if there is nothing to undo.
+
+Undo reverses only your last change: done, discard, tag or corrected copy. A
+QSL mark or an export cannot be undone, and it clears the undo.
 END

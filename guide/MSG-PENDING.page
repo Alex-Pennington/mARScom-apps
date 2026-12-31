@@ -10,4 +10,10 @@ is every message that came in with format errors, with what is wrong.
 A message with errors is kept as it came. Open it to read it anyway: a
 garbled line on a noisy band is often still readable. Ask for a repeat
 when it matters.
+
+The bottom list also shows a burst that was heard damaged.
+X marks all of the top list done.
+D discards all of the bottom list. Each asks first
+and names the messages. One question marks 1000 at most: if more wait, mark
+them in parts.
 END

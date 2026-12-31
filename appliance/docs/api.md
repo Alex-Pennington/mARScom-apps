@@ -742,6 +742,32 @@ greybeard-ale's `tools/services.py` refuses it.
   identity file or word log names its call. The standing grants and their refusals stay as they
   are until stage 5.
 
+## Calls that queue several messages: all or none
+
+These calls can queue more than one message: `compose_send`, `send`,
+`send_acp127`, `send_acp126`, `send_file`, `net_tape`, `tape_seal`,
+`bundle_send`, `parts_resend`, `parts_queue_send`, `net_callup` and
+`retransmit`. What one call queues is stored in one step, at the end of the
+call. Until then it is not in the queue, so it is not counted, released or
+sent. A form that makes one of these calls behaves the same.
+
+- A call answered `ok: false` queued nothing. This holds when the store is
+  busy ("not done: the message store is busy: nothing was done") and when a
+  later message of the call is refused for another reason. Send it again as a
+  whole.
+- A refused `net_tape` also removes the tape it made and the handout files it
+  wrote.
+- A call answered `ok: true` can name what it left out: `no_card`, `failed`,
+  `refused`, or an `error` on a station's entry. What it names as sent is
+  queued.
+  - `net_tape` and `tape_seal`: a station with an `error` has no part of its
+    tape queued.
+  - `bundle_send`: a station in `failed` has no part of its bundle queued.
+  - `parts_resend` and `parts_queue_send`: each part is queued or listed as
+    not sent, and the resend queue changes only for the parts queued.
+  - `compose_send`: a station in `refused` can have other sections of a long
+    message queued; `ids` lists every message queued.
+
 ## compose_templates
 
 `{"cmd":"compose_templates"}` →
@@ -1911,8 +1937,7 @@ the operator edits every other setting, the station call included.
   one in force since start. `group` filters (Station, Services, Keying,
   Display, Traffic, Book); locked rows show only with `all:"Y"`.
 - `settings_set {key, value, confirm?}`: `key` takes `-` or `_`
-  (`ptt_line`). A row with `gate:"confirm"` (station, and
-  cat-ptt when turned on) answers `{ok:false, confirm_needed:true, warning}`
+  (`ptt_line`). A row with `gate:"confirm"` (station) answers `{ok:false, confirm_needed:true, warning}`
   until it is sent again with `confirm:"Y"`. Reply: `{ok, key, value,
   changed, applies, restart_needed, also_set[]?, keys_made?, fingerprint?,
   note?}`. A new station call has its keys made at once (`fingerprint`) and
@@ -1949,7 +1974,7 @@ The new rows (asks 35, 36):
 | `world` | retires: the station has a list of services worked (`services`); read as `services` for one release, and never shown | now |
 | `tx-world` | retires: a send carries its own service (see Services) | now |
 | `ptt-line` | `RTS` or `DTR`; must match switch S1001 in the SCU-17; unset until chosen | now |
-| `cat-ptt` | retires: PTT is the hardware line only, and gale-key refuses to start with it on (greybeard-ale `docs/station-controller.md`) | now |
+| `cat-ptt` | retired, no row: PTT is the hardware line only. A stored yes, or one in appliance.conf or on the command line, is read as no and said in the log. The keying file keeps `cat_ptt`, always false, because gale-key reads it | - |
 | `engineering-readouts` | `yes`/`no`, default `no` | now |
 | `screen-profile` (group Display) | choice `<profile>:<lang>`: `new:en` (default), `new:ste` (Simplified Technical English); selects the screen profile and the language together; a language is added by one entry in the row's choice list in `settings.cpp` | now |
 | `book-auto-add-heard` (group Book, ask 30) | `yes`/`no`, default `no`: stations heard are added to the book, in the service of the channel they were heard on | now |
@@ -3750,7 +3775,18 @@ scanner (reasons, status texts, log lines). An ISO 8601 date-time in that text
 is not a frequency: it is shown as given, and a frequency beside it still
 hides the text. A message's own text is held to the stricter rule of
 `compose`: a time with a fraction there is still refused. A refused
-prepare holds nothing and returns gale-key's reason. A new `key_prepare` for
+prepare holds nothing and returns gale-key's reason.
+
+With the station-controller link gale-key runs no gate before the y, so the
+core asks the controller's `steps` first. When the PTT line step or the first
+on-air record is missing (gale-key needs both for every message),
+`key_prepare` is refused with its reason (`not keyed: ...`), and there is no
+y question. `key_confirm` asks again: a step cleared since the question gives
+`not keyed: ...; BURST.wav stays written`, and nothing is handed down. A step
+that does not apply (`applies` false, a radio head) refuses nothing. A
+controller that does not answer `steps` refuses nothing either: gale-key
+still checks at the key. The steps' own keys (`step_prepare`) are not held
+back by this. A new `key_prepare` for
 the same burst drops the token held before it.
 
 The held token is bound to that exact burst: the WAV's path and sha256 (read

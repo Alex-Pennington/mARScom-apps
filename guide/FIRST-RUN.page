@@ -5,11 +5,15 @@ SCREENS FIRST-RUN
 SEE START GW-STATION CONFIRM
 BEGIN_TEXT
 This screen opens when the station has no call. Enter the station
-call. Press Enter. Correct any problems that the form shows.
+call. Press Enter. Correct any problems that the form shows. A call
+has at most 16 letters, digits or hyphens. It cannot be ALL.
 
 Read the call in the question. You cannot change it here after you
 set it. If it is wrong, press Esc and correct it. If it is correct,
 press y on the keyboard.
+
+If the result is unknown, wait. The title bar shows the call when it is
+set.
 
 The station makes its keys and card. When the station starts,
 check the call and fingerprint on the Station screen.

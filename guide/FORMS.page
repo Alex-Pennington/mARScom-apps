@@ -10,4 +10,9 @@ to fill it in. First start has its own screen.
 To change the template itself, press E. Edit the text. Press
 Ctrl+Enter to review the change or Esc to close the editor.
 Read the question. Press y only if you want the change.
+
+A changed template takes effect at once, for everyone who fills in the
+form at this station. Before a changed form runs, the station asks you to
+type the form's ID. R puts the selected form's template
+back as built; it asks first. It removes a form that is not built in.
 END

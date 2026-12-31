@@ -59,10 +59,12 @@ int main() {
     // ---- the table: every config key is a row; host plumbing is locked ------
     for (const char* k : {"db-dir", "api-port", "web-port", "link-socket", "tx-cmd", "gale-dir", "keying-file"})
         CHECK(settings::find(k) && settings::find(k)->cls == "locked");
-    for (const char* k : {"station", "tx-mode", "services", "ptt_line", "cat_ptt", "engineering_readouts",
+    for (const char* k : {"station", "tx-mode", "services", "ptt_line", "engineering_readouts",
                           "no-acks", "max-attempts", "handling", "raw-rx-log"})
         CHECK(settings::find(k) && settings::find(k)->cls == "operator");
     CHECK(settings::find("ptt_line")->key == "ptt-line" && !settings::find("frequency"));
+    // "Key by CAT command" is retired: no row.
+    CHECK(!settings::find("cat-ptt") && !settings::find("cat_ptt"));
     // tx-world retired (greybeard-ale #18 v2.2): a send carries its own service.
     CHECK(!settings::find("tx-world") && !settings::find("tx_world"));
     // world retired (stage 2): the station has a list of services worked.
@@ -80,7 +82,6 @@ int main() {
     std::string n, e;
     CHECK(settings::check(*settings::find("ptt-line"), "rts", &n, &e) && n == "RTS");
     CHECK(!settings::check(*settings::find("ptt-line"), "VOX", &n, &e));  // never VOX
-    CHECK(settings::check(*settings::find("cat-ptt"), "on", &n, &e) && n == "yes");
     CHECK(!settings::check(*settings::find("max-attempts"), "0", &n, &e) && !settings::check(*settings::find("max-attempts"), "x", &n, &e));
     CHECK(settings::check(*settings::find("handling"), "5, 30,180,0", &n, &e) && n == "5,30,180,0");
     CHECK(!settings::check(*settings::find("handling"), "5,30", &n, &e));
@@ -142,7 +143,7 @@ int main() {
           str(*row(v, "services"), "default") == "amateur mars" && str(*row(v, "services"), "group") == "Services");
     CHECK(row(v, "services")->get("choices") && row(v, "services")->get("choices")->arr.size() == 2);
     CHECK(!row(v, "world") && !row(v, "tx-world"));
-    CHECK(str(*row(v, "cat-ptt"), "value") == "no" && str(*row(v, "engineering-readouts"), "value") == "no");
+    CHECK(!row(v, "cat-ptt") && str(*row(v, "engineering-readouts"), "value") == "no");
     // screen-profile: one Display row for profile and language (greybeard-ale #166).
     CHECK(row(v, "screen-profile") && str(*row(v, "screen-profile"), "value") == "new:en" &&
           str(*row(v, "screen-profile"), "default") == "new:en" && str(*row(v, "screen-profile"), "group") == "Display" &&
@@ -170,7 +171,7 @@ int main() {
           str(*row(v, "tx-level-dbfs"), "class") == "locked");
     CHECK(row(v, "api-port") && str(*row(v, "api-port"), "class") == "locked");
     v = call({{"cmd", "settings_list"}, {"group", "keying"}});
-    CHECK(v.get("settings") && v.get("settings")->arr.size() == 2);
+    CHECK(v.get("settings") && v.get("settings")->arr.size() == 1);
 
     // Host plumbing can't be set from the kiosk.
     v = call({{"cmd", "settings_set"}, {"key", "db-dir"}, {"value", "/tmp"}});
@@ -196,14 +197,10 @@ int main() {
     CHECK(parse_json(slurp(gale / "keying.json"), k) && str(k, "ptt_line") == "DTR" && !bl(k, "cat_ptt"));
     CHECK(!k.get("world") && !k.get("tx_world") && str(k, "station") == "CFG");
 
-    // cat-ptt on: the kill-switch warning, and the operator's yes.
-    v = call({{"cmd", "settings_set"}, {"key", "cat_ptt"}, {"value", "yes"}});
-    CHECK(!ok(v) && bl(v, "confirm_needed") && str(v, "warning").find("kill switch") != std::string::npos);
-    CHECK(settings::value("cat-ptt") == "no");
+    // CAT PTT is retired: nothing sets it, with or without the operator's yes.
     v = call({{"cmd", "settings_set"}, {"key", "cat_ptt"}, {"value", "yes"}, {"confirm", "Y"}});
-    CHECK(ok(v) && settings::value("cat-ptt") == "yes");
-    CHECK(parse_json(slurp(gale / "keying.json"), k) && bl(k, "cat_ptt"));
-    CHECK(ok(call({{"cmd", "settings_set"}, {"key", "cat_ptt"}, {"value", "no"}})));  // off needs no yes
+    CHECK(!ok(v) && str(v, "error") == "key: no setting cat_ptt (settings_list)");
+    CHECK(parse_json(slurp(gale / "keying.json"), k) && !bl(k, "cat_ptt"));
 
     // services: applies now, no yes; said to the controller; no world file.
     v = call({{"cmd", "settings_set"}, {"key", "services"}, {"value", "MARS"}});
@@ -256,6 +253,37 @@ int main() {
     std::ofstream(settings::operator_file(db.string())) << "station = AB\n";
     skipped.clear();
     CHECK(settings::load_operator(db.string(), &skipped)["station"] == "AB" && skipped.empty());
+
+    // A station updated with a stored yes: read as no and said, the keying file
+    // says false at the start, and the PTT line stands, so the station can send.
+    // A stored no says nothing. A yes in appliance.conf is not read either.
+    {
+        const fs::path old_db = dir / "db-cat", old_gale = dir / "gale-cat";
+        fs::create_directories(old_db);
+        fs::create_directories(old_gale);
+        std::ofstream(old_gale / "keying.json") << R"({"version":1,"ptt_line":"RTS","cat_ptt":true})";
+        for (const char* stored : {"yes", "no"}) {
+            std::ofstream(settings::operator_file(old_db.string()))
+                << "ptt-line = \"RTS\"\ncat-ptt = \"" << stored << "\"\n";
+            std::vector<std::string> said;
+            settings::Start was;
+            was.db_dir = old_db.string();
+            was.gale_dir = old_gale.string();
+            was.config = {{"station", "CFG"}, {"cat-ptt", "yes"}};
+            was.op = settings::load_operator(old_db.string(), &said);
+            CHECK(was.op.size() == 1 && was.op["ptt-line"] == "RTS");
+            if (std::string(stored) == "yes")
+                CHECK(said.size() == 1 && said[0] == std::string("line 2: ") + settings::kCatPttRetired);
+            else
+                CHECK(said.empty());
+            settings::init(was);
+            std::string why;
+            CHECK(settings::write_keying(1, &why));
+            JsonValue after;
+            CHECK(parse_json(slurp(old_gale / "keying.json"), after) && str(after, "ptt_line") == "RTS" &&
+                  after.get("cat_ptt") && !bl(after, "cat_ptt"));
+        }
+    }
 
     fs::remove_all(dir);
     return check::report("test_settings");

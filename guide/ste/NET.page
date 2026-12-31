@@ -1,4 +1,4 @@
-; EN_SHA256 8be5a6620b5a467b9de1f7da72260a0c59cb7518aed67886a87e65f76bc154b0
+; EN_SHA256 0e5164f7050aedad334e8849a2918696bf0005f57e4468c54be1e1bb3a92c20c
 PAGE NET
 TITLE Nets and check-ins
 KIND screen
@@ -14,8 +14,21 @@ roster with commas between stations. Press Ctrl+Enter.
 Use Up and Down to select an open net. Press i. Enter the station and its
 traffic count. Press Ctrl+Enter to check the check-in. Use j and k to
 select a station for check-out.
+Then press o to check out the station. Press x
+to close the selected net. The station asks first for open, check-in,
+check-out and close. A note or a remark has a maximum of 80 characters. Do not
+write a frequency in a note or a remark.
 
 A call-up requires a service. Check the question before you send. Both
 call-ups go to all stations. The lower-case c requests check-in only from
 the missing stations.
+If no station is missing, this call-up sends nothing. Use
+C.
+
+CAUTION
+A call-up is a transmission. The station writes the call-up to Waiting to send
+(OUTBOX) before it asks. The call-up goes only after you answer
+y. If you answer N, the station does not delete
+the call-up. The call-up stays there and waits. If it must not go, cancel it
+there. Practice traffic refuses a call-up.
 END

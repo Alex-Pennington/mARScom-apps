@@ -1,4 +1,4 @@
-; EN_SHA256 c51a80aa198db7dcf6d2de47c7709b6a96384368b227e16c65f8f805313eb497
+; EN_SHA256 79118f260ac8c41be001a8369e1ed438499168302b68f6610cf3fee80bf7c5cd
 ; gale-web: the station's steps (bench, dummy load, PTT line, first on air).
 PAGE GW-STEPS
 TITLE Station steps
@@ -30,6 +30,10 @@ time.
 ALE answer. Type ALE ANSWER. The station can then answer ALE calls.
 
 CAUTION
+For First on air, the radio must be on a dummy load or on its antenna. On
+an antenna, you are responsible for a free channel that you are permitted
+to use.
+
 Bench and First on air key the radio on the service and channel on the
 screen. The controller claims and tunes the radio for these steps. You get
 the result when transmission stops. The other steps do not key the radio.
@@ -49,4 +53,9 @@ without a keying service, you can still do the dummy load step. You can
 also do ALE answer if the station supports it. The screen gives the reason
 why each other step does not apply. Training permits no steps because
 the radio belongs to the real station.
+
+r starts the round-trip test. The station asks one question
+first. The test keys the two radios into their dummy loads. Confirm the
+dummy load on this screen first. The test does not start while a test is
+in progress. It does not start in training.
 END

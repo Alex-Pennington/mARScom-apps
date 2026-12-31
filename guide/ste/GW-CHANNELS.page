@@ -1,4 +1,4 @@
-; EN_SHA256 390075aede775e73d3339e4268404f9be629281011530a6469259826ed9c3d91
+; EN_SHA256 441b72a09039c76d941127c318e18b818abedaf863efab4f9125443e6c49eaae
 ; gale-web: the channel plan, by label, beside the channel table of record.
 PAGE GW-CHANNELS
 TITLE Channels
@@ -25,7 +25,15 @@ The line above the list gives the time of the last table read. If the table
 does not show, the line gives the reason. For example, there is no table of
 record, or the controller does not answer.
 
-Press r to reload. The controller reads the table again. The unit updates
+Press a to add a channel. Press Enter to
+change the selected channel. Press Del to remove it. Each
+action asks one question. For a new channel, type its designator when the
+question asks for it. A designator has 1 to 12 letters, digits or hyphens.
+It must have a minimum of one letter. Each channel must have a service. The
+unit refuses a designator that is already in the plan.
+
+Press r to reload. The unit asks one question first. The
+controller reads the table again. The unit updates
 its labels. If the table gives a different service for a channel, the unit
 uses that service. The unit keeps and identifies channels that it loaded
 from the table but that the table no longer contains.

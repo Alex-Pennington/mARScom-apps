@@ -1,4 +1,4 @@
-; EN_SHA256 45c2722dc1bcce61a1ffe30870db0111bbb60b828ff37ea3590f69bc8a6e016e
+; EN_SHA256 1354594666b878e76b843e3f7737e23e1258b9b57b0ed31a08669bc8699a19ca
 PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
@@ -38,6 +38,10 @@ network or the help service is unavailable. Try again later.
 
 "Help cannot answer this question" means the agent refused the question.
 Use different words to ask the question.
+
+An error line that starts with "not asked" or gives the name of a setting
+is a station fault. Another try does not correct it. Tell the station
+manager.
 
 In training, Ask still reads data about the real station. It does not see
 your practice traffic.

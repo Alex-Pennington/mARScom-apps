@@ -1,4 +1,4 @@
-; EN_SHA256 22f149dc901664aefc9ccd89676278d5c12fd1365ef0b152b3e14867edf20cd3
+; EN_SHA256 37fd3b9f7b1d49053168fe985583ff69719522c7e2fc59f501e9da9930ca0321
 ; gale-web: this station.
 PAGE GW-STATION
 TITLE This station
@@ -6,14 +6,22 @@ KIND screen
 SCREENS GW-STATION STATION
 SEE KEYS GW-BOOK START
 BEGIN_TEXT
-This screen shows your station call, fingerprint and the card that contains
-them. You can read the fingerprint to your keymaster by voice. You can
-also show it to your keymaster in person.
+This screen shows your station call and fingerprint. It does not show the
+card that contains them. You can read the fingerprint to your keymaster by
+voice. You can also show it to your keymaster in person.
 The keymaster uses the fingerprint to verify that the card is yours.
 
 Some services key the radio with their own calls. Set the calls that this
 station answers for each such service here. Each service keeps its calls in
-a separate file. Services never share calls.
+a separate file. Services never share calls. A service without a call
+shows LISTEN ONLY. The station never keys the radio in that service. Press
+a to set its call.
+
+The screen also shows the settings of this station. Press
+Enter to change the selected setting. Each change asks its
+own question. For a new call sign, type the call sign again when the
+question asks for it. You cannot change a locked setting. The screen gives
+the reason.
 
 Practice (training) checks the calls you enter. It never changes them. The
 calls belong to the entire unit. They do not belong to the practice

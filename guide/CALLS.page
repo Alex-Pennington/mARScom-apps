@@ -13,8 +13,12 @@ names the station it wants. A call-end closes a link. Short messages sent
 inside a call (AMD) are shown with it.
 
 A call to your own address heard in the last minute shows at the top as
-INCOMING. Your own address comes with the box (own_address.txt); it isn't
-typed here.
+INCOMING. The station's own addresses are the box address
+(own_address.txt) and each service's call. They aren't typed here: set a
+service's call on This station.
+
+If the screen says there is no own address on this box, it cannot mark a
+call to this station. Tell the station manager.
 
 Words marked with lost samples were decoded across a gap in what the radio
 heard: their calls may be incomplete.

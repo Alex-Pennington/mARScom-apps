@@ -1,4 +1,4 @@
-; EN_SHA256 d8e8150a2aeb055efb138aad89116419a52f24f5f42717641fc5f975d8ea3bcb
+; EN_SHA256 3c78cf63e810459a0ea8aff14a6ae3215d8fafa3962f0a034f7b9651f35f35b8
 ; gale-web: the station book.
 PAGE GW-BOOK
 TITLE Station book
@@ -19,4 +19,10 @@ reason. It never sends the message to a different destination.
 
 You can show the book as CSV text and import CSV text. The text includes
 the service for each entry.
+
+l starts an ALE call to the station that you picked. Pick the
+channel. Then the station asks one question. If you answer yes, the
+station keys the radio. r stops a link that you started here. The
+station asks one question, and then it keys the radio. The station starts
+no ALE call under EMCON or in training.
 END

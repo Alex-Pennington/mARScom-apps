@@ -1,4 +1,4 @@
-; EN_SHA256 5c9c6ceda54a6d4bbf6f86037aea9a19e07caeb8a7a90618390af0b6ecb13a98
+; EN_SHA256 7d90e7344818c63426db8ce712e55df99f414aa394daf9b2fd764d78293303ad
 PAGE SETTINGS
 TITLE Settings
 KIND screen
@@ -8,6 +8,16 @@ BEGIN_TEXT
 Radio silence and ALE answers come first for quick access. Press e to set
 radio silence (EMCON) to on or off. Press a to set ALE answers to on or
 off. Each action requires confirmation first.
+
+After each start of the station, radio silence (EMCON) is on. The screen tells
+you this. The station sends nothing until you set EMCON to off. Before EMCON
+goes off, the question shows the messages that wait. It also shows the
+automatic modes that are on. Read them. If they change before you answer, the
+station asks again. EMCON stays on.
+
+ALE answers stay on until you set them to off. They also go off when EMCON
+goes on or the keying service starts again. Then set them to on again. If no
+service of this station lists ALE answers, the screen tells you.
 
 The screen then lists the services of this station. One table shows the
 settings in the order from the core.
@@ -20,6 +30,9 @@ You can change settings here. The selected row shows when a change takes
 effect, immediately or at the next start. The station rejects a change to a
 row with the locked mark. Press Enter to see the reason. Press r to remove
 your value. The station restores the default.
+The station asks first for a change and for a reset. For some settings, type
+the word that the question shows. Press Enter. Then answer
+y.
 
 DETAILS has a read-only table that shows what the unit includes.
 END

@@ -15,4 +15,11 @@ Box and in Activity.
 
 Accept commands only on enciphered circuits unless your net says
 otherwise.
+
+Turning machine mode off takes effect at once, with no question. Turning
+it on asks first. Turn machine mode on and automatic QSL on in two
+separate saves: the box refuses both in one save.
+
+P deletes old processed and discarded messages. It counts them
+first and asks. A purge cannot be undone.
 END

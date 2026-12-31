@@ -1,4 +1,4 @@
-; EN_SHA256 abbefc897cd972251599eb0b629e79c112da8ec0d3924d6cb7029798c75fc28f
+; EN_SHA256 840f0ae7f5131145cc9fa9b32a33df1027bab2556c37dd5173d3b5b75367f98c
 PAGE FORMS
 TITLE Forms and templates
 KIND screen
@@ -12,4 +12,10 @@ To change the template, press E. Edit the text. Press Ctrl+Enter to check
 the change. To close the editor instead, press Esc.
 
 Read the question. Press y only if you want the change.
+
+A changed template applies immediately. It applies to all persons who
+complete the form at this station. Before a changed form runs, the station
+asks you to type the form ID. Press R to restore the
+built-in template of the selected form. The station asks a question first.
+This action removes a form that is not built in.
 END
