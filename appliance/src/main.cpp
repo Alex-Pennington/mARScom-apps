@@ -708,6 +708,10 @@ int main(int argc, char** argv) {
         st.keys = first_start::core_setup().keys;
         st.call = first_start::core_setup().call;
         settings::init(st);
+        // A stored yes is said by load_operator.
+        for (const auto* m : {&config_map, &cli_map})
+            if (auto c = m->find("cat-ptt"); c != m->end() && c->second != "no" && c->second != "off")
+                std::cerr << settings::kCatPttRetired << "\n";
         std::string why;
         if (!records::set_locked(g_lock_kinds, &why)) {
             std::cerr << why << "\n";

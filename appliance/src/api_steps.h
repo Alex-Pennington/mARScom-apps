@@ -11,9 +11,20 @@
 
 namespace pna {
 class AleHost;
+class GaleKey;
 
 // The reply for a step call, or nullopt when `cmd` isn't one.
 std::optional<std::string> handle_steps(AleHost& core, const std::string& cmd, std::map<std::string, std::string>& req);
+
+// Why gale-key would refuse a message's key for a step that is not made: the
+// PTT line step, then the first on-air record, in the controller's words with
+// the place that corrects it. Every message key needs both (greybeard-ale
+// tools/gale_key.py plan, kind air). "" when both are made, do not apply (a
+// radio head) or cannot be read: gale-key still checks at the key. With the
+// station-controller link gale-key checks nothing before the y, so the core
+// asks here (api_key.cpp, key_prepare and key_confirm). A step's own key
+// (step_prepare) never asks here.
+std::string key_step_missing(AleHost& core, GaleKey& gk);
 
 // A step call: steps, step_prepare, step_confirm or step_cancel.
 bool is_step_call(const std::string& cmd);

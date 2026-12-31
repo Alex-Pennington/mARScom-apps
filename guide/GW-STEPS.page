@@ -24,6 +24,10 @@ screen, within the question's life (at most 120 s).
   First on air  type ON AIR       keys the radio on air, the first time
   ALE answer    type ALE ANSWER   lets the station answer ALE calls
 
+For first on air the radio is on a dummy load, or on its antenna. On an
+antenna, you are responsible for a free channel that you are permitted to
+use.
+
 The bench and first-on-air steps key the radio, on the service and channel
 the screen names; the station controller claims and tunes the radio for
 them, and the answer comes when the key ends. The others key nothing.
