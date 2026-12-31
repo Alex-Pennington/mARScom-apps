@@ -26,7 +26,7 @@ constexpr const char* kStepsTraining = "training: the station's steps are not ta
 // and a tune bounded at 9 s, ORDER_TIMEOUT_S 150 s for a key.
 constexpr int kStepsReadMs = 5000;       // `steps`, read only
 constexpr int kStepPrepareMs = 45000;    // `step_prepare`: claim, tune, gale-key's prepare
-constexpr int kStepActMs = 45000;        // `step` for dummy_load, dummy_load_clear, ptt_line, ale_answer: gale-key and the approver
+constexpr int kStepActMs = 45000;        // `step` for dummy_load, dummy_load_clear, ptt_line, ptt_line_clear, ale_answer: gale-key and the approver
 constexpr int kStepKeyMs = 160000;       // `step` for bench, first_on_air: answered when the key ends
 constexpr int kStepCancelMs = 5000;      // `step_cancel`
 }  // namespace pna
