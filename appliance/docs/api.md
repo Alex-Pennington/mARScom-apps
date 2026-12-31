@@ -285,7 +285,7 @@ controller.
 
 The round-trip test (Round-trip test, below) keys the real radios. In training `roundtrip_status`
 answers as it does outside training, from the real station's files and unit, and writes nothing.
-`roundtrip_start` is refused, "training: the round-trip test keys the real radios and is not run in
+`roundtrip_prepare` and `roundtrip_start` are refused, "training: the round-trip test keys the real radios and is not run in
 practice", and nothing is written.
 
 ## status
@@ -3089,7 +3089,7 @@ changed. Each mark is written to the message's own events. Training mode
 answers these calls from the practice store.
 
 Principle 5: nothing here keys the radio by itself. `retransmit` needs
-`confirm=Y`, and `qsl` queues a receipt only with `send=Y`. Both go into the
+`confirm=Y` and the `prepare_id` of the question the core holds, and `qsl` queues a receipt only with `send=Y`. Both go into the
 ordinary queue, so EMCON holds them and they show in the outbox. A discarded
 message is no longer held for the BBS (QRU never lists it).
 
@@ -3408,8 +3408,22 @@ carries the channel's label. The times are upper bounds until plan D5
 
 ### retransmit (T in MSG-VIEW)
 
-`{"cmd":"retransmit","id","to","ale"?,"de"?,"key"?,"compress"?,"lines"?,"prec"?,"route"?,"confirm":"Y"}`
+`{"cmd":"retransmit_prepare","id","to","ale"?,"de"?,"key"?,"compress"?,"lines"?,"prec"?,"route"?}`
+→ `{"ok":true,"prepare_id","expires_s"}`, then
+`{"cmd":"retransmit",` the same fields `,"prepare_id","confirm":"Y"}`
 → `{"ok":true,"out_id","to","key","route","route_note","emcon"?,"compress"?}`
+
+**The core holds the question.** `retransmit_prepare` sends nothing. The screen
+calls it when it asks, and `retransmit` answers it. The rules are those of the
+other y questions (Keying, below): taken once; not sooner than 0.5 s; at most
+120 s; only on the connection that asked; `key_cancel` drops it. A newer
+`retransmit_prepare` on the connection replaces it. `retransmit` is refused,
+and nothing is queued, with no `prepare_id`; with one the core does not hold
+("no such y dialog held (cancelled, used or expired): open it again"); when a
+field differs from the question's ("that question named something else: ask
+again"); and when EMCON was switched on after the question, also after the
+release ("EMCON was switched on after this question; ask again"). A question
+asked while EMCON is on is taken: the message waits in the outbox.
 
 Refused without `confirm=Y`: the screen sends it only after the operator's
 `y` on the confirm panel. Goes to `ale` if given, else `to`. `de` must be
@@ -3936,9 +3950,9 @@ a send waits or was refused, from the controller's `status`. `station` is
 there only when the controller answered.
 
 
-## Steps: the dummy-load, bench, PTT and first on-air steps, and the dummy-load clear (Network management)
+## Steps: the dummy-load, bench, PTT and first on-air steps, and the two clears (Network management)
 
-The station's four steps, and the clear of the dummy-load confirmation, are on the kiosk's step screen (greybeard-ale `docs/gale-tx.md`, "The
+The station's four steps, and the clear of the dummy-load confirmation and of the PTT line step, are steps of the kiosk's step screen (greybeard-ale `docs/gale-tx.md`, "The
 steps on the screen"; `docs/station-controller.md`, "Local requests: the steps"). The chain is
 kiosk, core, station controller, gale-key, root approver, and each takes a step only from the one
 before. The core passes each step on and holds only its prepare's token. It never takes a step by
@@ -3966,14 +3980,20 @@ Every step call answers the controller in one shape, as channels_reload does:
 | `dummy_load_clear` | nothing | not sent | the controller's |
 | `bench` | the dummy load | required | `y` |
 | `ptt_line` | nothing | not sent | `IT KEYED` |
+| `ptt_line_clear` | nothing | not sent | the controller's |
 | `first_on_air` | on air | required | `ON AIR` |
 | `ale_answer` | nothing | required | `ALE ANSWER` |
 
 The dummy-load confirmation holds until the operator clears it or the antenna setup changes; it does
 not expire by time (greybeard-ale `ROADMAP.md` section 4.1 rule 8). `dummy_load_clear` is the
-operator's clear of it, and the API takes it as a fifth step name (`ale_answer`, below, is the sixth). It is a step of its own: it keys nothing, has no service, and has its own
+operator's clear of it, and the API takes it as a fifth step name (`ale_answer` and `ptt_line_clear`, below, are the others). It is a step of its own: it keys nothing, has no service, and has its own
 question, typed answer and token, all from the controller, as `dummy_load`'s are. The core passes it
 on as it passes `dummy_load`, and never clears the confirmation by itself.
+
+`ptt_line_clear` takes back the PTT line step, for both lines: the station then keys nothing on a
+PTT line until the step is made again. It keys nothing, has no service and is taken under EMCON. Its
+question, typed answer and token are the controller's. Station Setup sends it when the person does
+not confirm the radio's TX light. The core never sends it by itself.
 
 `ale_answer` is the sixth step: the operator's grant of the ALE answer, the standing mode `ale`
 (standing_prepare, standing_off, above), given through the steps walk the way the dummy load is
@@ -4037,8 +4057,8 @@ it never outlives gale-key's token. A new prepare of the same step drops the tok
 `dummy_load` and `dummy_load_clear` are two steps: each prepare holds its own token, neither drops
 the other's, and neither's typed answer confirms the other.
 
-Refused, with nothing sent: a step not one of the six (`dummy_load`, `dummy_load_clear`, `bench`,
-`ptt_line`, `first_on_air`, `ale_answer`); `bench`, `first_on_air` or `ale_answer` with no
+Refused, with nothing sent: a step not one of the seven (`dummy_load`, `dummy_load_clear`, `bench`,
+`ptt_line`, `ptt_line_clear`, `first_on_air`, `ale_answer`); `bench`, `first_on_air` or `ale_answer` with no
 `service`; a step that keys, or `ale_answer`, under EMCON; any `item_*` field; no controller socket set. Refused by the controller, as
 "the station controller: <reason>": "a step is under way", "the radio is not free (...)", a table's refusal, and every
 gate gale-key runs. A summary naming another step, service or channel than the one asked for, a
@@ -4053,6 +4073,7 @@ send, through the gate key_confirm uses. The core sends
 
     dummy_load, ptt_line: {"ok":true,"step":"dummy_load","marker":{"name":"DUMMY_LOAD_CONFIRMED","written":"...Z"}}
     dummy_load_clear:     {"ok":true,"step":"dummy_load_clear"}, and marker when the controller gives one
+    ptt_line_clear:       {"ok":true,"step":"ptt_line_clear"}
     ale_answer:           {"ok":true,"step":"ale_answer"}, and marker when the controller gives one
     bench, first_on_air:  {"ok":true,"step":"bench","exit":0,"reason":"","keyed":true,"keyed_s":5.4,"unkey":"sent"}
 
@@ -4329,7 +4350,7 @@ nothing is sent.
 In training every ALE call is refused, "training: no ALE call is placed in practice", and nothing
 is sent.
 
-## Round-trip test: roundtrip_status, roundtrip_start (Application)
+## Round-trip test: roundtrip_status, roundtrip_prepare, roundtrip_start (Application)
 
 The kiosk's STEPS entry "Run test" runs greybeard-ale's round-trip test, `gale-roundtrip.service`
 (greybeard-ale ROADMAP.md stage 3 item 10, section 4.1 rules 4 and 9). The test keys both radios
@@ -4375,7 +4396,12 @@ Two host settings (appliance.conf, or the command line) say where the files are:
 
 ### roundtrip_start
 
-`{"cmd":"roundtrip_start","confirm":"Y"}` → `{"ok":true,"unit":"activating"}`
+`{"cmd":"roundtrip_prepare"}` → `{"ok":true,"prepare_id","expires_s"}`, then
+`{"cmd":"roundtrip_start","prepare_id","confirm":"Y"}` → `{"ok":true,"unit":"activating"}`
+
+`roundtrip_prepare` starts nothing: the core holds the question while the screen
+asks it, under the rules of `retransmit_prepare` (In box, above). It is refused
+in training and under EMCON, with the words below, and holds nothing then.
 
 The core creates the trigger file. It writes a new file in the trigger's directory and renames it
 onto the trigger path. It answers at once and does not wait for the unit. The screen follows the
@@ -4387,13 +4413,18 @@ It is refused, and nothing is written, in this order:
 1. without `confirm` of `Y`: "confirm=Y is the operator's y: nothing is started";
 2. in training: "training: the round-trip test keys the real radios and is not run in practice";
 3. under EMCON: "EMCON is on: nothing keys";
-4. when the station's steps (`steps`, above) do not give `dummy_load.ok` true: "the dummy load
+4. without `prepare_id`: "roundtrip_start answers a question the core holds: roundtrip_prepare
+   first, then its prepare_id";
+5. when the question is not held, or EMCON was switched on after it, also after the release
+   ("EMCON was switched on after this question; ask again"). The question is spent here: after
+   any later refusal the screen asks again;
+6. when the station's steps (`steps`, above) do not give `dummy_load.ok` true: "the dummy load
    is not confirmed on this station: confirm it on STEPS (Dummy load confirmed, Enter) first".
    When the steps can't be read (no controller socket, or the controller refuses or does not
    answer), the refusal is "the dummy load's confirmation can't be read: WHY";
-5. when `unit` is `activating` or `active`: "a round-trip test is already running". When
+7. when `unit` is `activating` or `active`: "a round-trip test is already running". When
    systemd does not answer, the refusal is "the round-trip unit's state can't be read: WHY";
-6. when the trigger's directory does not exist (a station with no round-trip unit, such as Har):
+8. when the trigger's directory does not exist (a station with no round-trip unit, such as Har):
    "this station has no round-trip unit".
 
 A symbolic link, or anything but a plain file, at the trigger path is refused, and nothing is

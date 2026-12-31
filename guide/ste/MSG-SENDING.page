@@ -1,4 +1,4 @@
-; EN_SHA256 eced0f283557278ad42ff585407a0ba648d7c668b22d5bd4a2d73aed3dc64a39
+; EN_SHA256 8d6d743734b6bfdcac61d1e99ffc57417e53eb765aba8dbd65feaa834eafdb81
 PAGE MSG-SENDING
 TITLE How the station sends a message
 KIND topic
@@ -44,6 +44,8 @@ controller gives the core this limit when it accepts the connection. The
 limit is not always 2048 bytes. The core never divides a message on this
 link.
 
-While EMCON is on, the controller gets no message. After you set EMCON to
-off, answer y for each message.
+While EMCON is on, the controller gets no message. When you set EMCON to
+off, a message that already has your y goes out. It does not ask again. A
+message that you wrote and did not send still needs your y. The EMCON
+question lists the items that wait.
 END

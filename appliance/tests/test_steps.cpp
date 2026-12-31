@@ -139,6 +139,7 @@ public:
         const std::string phrase = step == "dummy_load"         ? "DUMMY LOAD"
                                    : step == "dummy_load_clear" ? "CLEAR"
                                    : step == "ptt_line"         ? "IT KEYED"
+                                   : step == "ptt_line_clear"   ? "CLEAR"
                                    : step == "bench"            ? "y"
                                    : step == "ale_answer"       ? "ALE ANSWER"
                                                                 : "ON AIR";
@@ -326,14 +327,14 @@ int main() {
         v = parsed(api(*core, R"({"cmd":"step_confirm","answer":"y","confirm":"Y"})"));
         CHECK(!okv(v) && contains(err_of(v), "prepare_id"));
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"tune"})"));
-        CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, first_on_air or ale_answer");
+        CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, ptt_line_clear, first_on_air or ale_answer");
         // Near the clear's name is still not a step.
         for (const char* q : {R"({"cmd":"step_prepare","step":"dummy_load_clearx"})",
                               R"({"cmd":"step_prepare","step":"DUMMY_LOAD_CLEAR"})",
                               R"({"cmd":"step_prepare","step":"clear"})", R"({"cmd":"step_prepare","step":"dummy_load_"})",
                               R"({"cmd":"step_prepare"})"}) {
             v = parsed(api(*core, q));
-            CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, first_on_air or ale_answer");
+            CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, ptt_line_clear, first_on_air or ale_answer");
         }
         v = parsed(api(*core, R"({"cmd":"step_prepare","step":"bench"})"));
         CHECK(!okv(v) && contains(err_of(v), "(service)"));
@@ -349,7 +350,7 @@ int main() {
                               R"({"cmd":"step_prepare","step":"ALE_ANSWER","service":"amateur"})",
                               R"({"cmd":"step_prepare","step":"ale_answerx","service":"amateur"})"}) {
             v = parsed(api(*core, q));
-            CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, first_on_air or ale_answer");
+            CHECK(!okv(v) && err_of(v) == "step is dummy_load, dummy_load_clear, bench, ptt_line, ptt_line_clear, first_on_air or ale_answer");
         }
         CHECK(ctl->step_calls() == 0);
     }
@@ -592,6 +593,30 @@ int main() {
         v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"it keyed","confirm":"Y"})"));
         CHECK(!okv(v) && contains(err_of(v), "is not IT KEYED"));
         CHECK(ctl->count("step") == 0 && ctl->count("step_cancel") == 0 && gk->held_step(pid).empty());
+        ctl->replies.erase("step");
+    }
+
+    // ---- ptt_line_clear: takes back the PTT line step. It keys nothing, has no
+    // service, and EMCON does not stop it.
+    ctl->clear();
+    {
+        std::string r = api(*core, R"({"cmd":"step_prepare","step":"ptt_line_clear","service":"amateur","channel":"PRAC-TWO"})");
+        pna::JsonValue v = parsed(r);
+        pid = str(v, "prepare_id");
+        const pna::JsonValue& c = sub(v, "confirm");
+        CHECK(okv(v) && str(c, "step") == "ptt_line_clear" && str(c, "phrase") == "CLEAR");
+        CHECK(!has(c, "service") && !has(c, "channel"));
+        CHECK(ctl->last_got() == R"({"cmd":"step_prepare","step":"ptt_line_clear"})");
+        CHECK(ctl->last_timeout() == pna::kStepPrepareMs && gk->held_step(pid) == "ptt_line_clear");
+        CHECK(okv(parsed(api(*core, R"({"cmd":"emcon","on":"Y"})"))));
+        clock.add(1);
+        ctl->replies["step"] = R"({"ok":true,"step":"ptt_line_clear"})";
+        v = parsed(api(*core, R"({"cmd":"step_confirm","prepare_id":")" + pid + R"(","answer":"CLEAR","confirm":"Y"})"));
+        CHECK(okv(v) && str(v, "step") == "ptt_line_clear" && !has(v, "marker") && !has(v, "keyed"));
+        CHECK(ctl->last_got() ==
+              R"({"cmd":"step","step":"ptt_line_clear","token":")" + kToken + R"(","phrase":"CLEAR"})");
+        CHECK(ctl->last_timeout() == pna::kStepActMs && ctl->count("step_cancel") == 0);
+        release_emcon(*core);
         ctl->replies.erase("step");
     }
 

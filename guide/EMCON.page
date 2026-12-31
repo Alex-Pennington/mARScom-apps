@@ -9,8 +9,11 @@ held ones stay held; nothing is lost. Receiving goes on as normal.
 
 While EMCON is on, messages wait in the outbox. Calls, tunes, station
 steps that key the radio, the ALE answer step and send-now resends are
-refused. After you turn it off, each message still needs your y, and you
-must turn automatic modes on again.
+refused. When you turn it off, sends go out again: a message that got
+its y before goes out without a new one. A message written and not
+sent yet still needs its y. ACKs, orderwire answers and held messages
+at their net time can go by themselves. The question lists what waits:
+read it before you answer. You must turn automatic modes on again.
 
 Each start of the station is in EMCON: after a power cut, a restart or
 a new installation. Messages and settings stay as they were.

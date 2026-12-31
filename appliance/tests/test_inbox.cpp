@@ -12,6 +12,7 @@
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
 #include "check.h"
+#include "order_question.h"
 #include "services_fixture.h"
 
 #include <sqlite3.h>
@@ -67,6 +68,7 @@ static JsonValue call(Core& c, std::initializer_list<std::pair<std::string, std:
     parse_json(ApiServer::handle(c, line), out);
     return out;
 }
+static JsonValue resend(Core& c, order::Fields f) { return order::reply(c, order::asked(c, f)); }
 static bool ok(const JsonValue& v) {
     const JsonValue* o = v.get("ok");
     return o && o->type == JsonValue::Type::Bool && o->b;
@@ -302,33 +304,33 @@ int main() {
     CHECK(!ok(call(a, {{"cmd", "export"}, {"id", "NOPE-2"}})));
 
     // ---- retransmit: confirm=Y, sends as itself, lines, our key, EMCON ----
-    CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}})));
-    CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"de", "AAR1XX"}, {"confirm", "Y"}})));
-    CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"confirm", "Y"}})));
-    JsonValue rt = call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s22}, {"to", "AAR9AA"}, {"confirm", "Y"}});
+    CHECK(!ok(resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}})));
+    CHECK(!ok(resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"de", "AAR1XX"}, {"confirm", "Y"}})));
+    CHECK(!ok(resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"confirm", "Y"}})));
+    JsonValue rt = resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s22}, {"to", "AAR9AA"}, {"confirm", "Y"}});
     CHECK(ok(rt) && !str(rt, "out_id").empty());
     CHECK(!str(rt, "route").empty());
     {
         auto m = a.get(str(rt, "out_id"));
         CHECK(m && m->body.find("CORRECTED") != std::string::npos);  // the corrected copy goes
     }
-    JsonValue rl = call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"lines", "1-2"}, {"confirm", "Y"}});
+    JsonValue rl = resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"lines", "1-2"}, {"confirm", "Y"}});
     CHECK(ok(rl));
     {
         auto m = a.get(str(rl, "out_id"));
         CHECK(m && m->body.rfind("VZCZC", 0) == 0 && m->body.find("BT") == std::string::npos);
     }
-    CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"lines", "9-99"}, {"confirm", "Y"}})));
-    JsonValue rk = call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s22}, {"to", "AAR9AA"}, {"key", "PRACTICE NET"}, {"confirm", "Y"}});
+    CHECK(!ok(resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"lines", "9-99"}, {"confirm", "Y"}})));
+    JsonValue rk = resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s22}, {"to", "AAR9AA"}, {"key", "PRACTICE NET"}, {"confirm", "Y"}});
     CHECK(ok(rk) && !str(rk, "key").empty());
     if (!ok(rk)) std::cout << "retransmit with key: " << str(rk, "error") << "\n";
     {
         auto m = a.get(str(rk, "out_id"));
         CHECK(m && codress::is_codress(m->body));
     }
-    CHECK(!ok(call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"key", "NO SUCH NET"}, {"confirm", "Y"}})));
+    CHECK(!ok(resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"key", "NO SUCH NET"}, {"confirm", "Y"}})));
     a.emcon_on();
-    JsonValue re = call(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"confirm", "Y"}});
+    JsonValue re = resend(a, {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21}, {"to", "AAR9AA"}, {"confirm", "Y"}});
     CHECK(ok(re) && !str(re, "emcon").empty());
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
     {
@@ -336,6 +338,57 @@ int main() {
         CHECK(m && m->state == "queued");  // EMCON holds it
     }
     release_emcon(a);
+    // ---- retransmit's y: the question the core holds --------------------
+    {
+        const order::Fields send = {{"cmd", "retransmit"}, {"service", "mars"}, {"id", s21},
+                                    {"to", "AAR9AA"},      {"confirm", "Y"}};
+        const int before = static_cast<int>(a.list(1000).size());
+        // A yes with no question, and with one the core never held.
+        JsonValue v = order::reply(a, send);
+        CHECK(!ok(v) && str(v, "error").find("retransmit_prepare first") != std::string::npos);
+        order::Fields made_up = send;
+        made_up["prepare_id"] = "OQ-0000000000000000";
+        CHECK(!ok(order::reply(a, made_up)));
+        // A yes from before EMCON, during it and after the release.
+        const order::Fields old = order::asked(a, send);
+        CHECK(old.count("prepare_id"));
+        a.emcon_on();
+        v = order::reply(a, old);
+        CHECK(!ok(v) && str(v, "error") == kEmconSince);
+        release_emcon(a);
+        v = order::reply(a, old);
+        CHECK(!ok(v) && str(v, "error") == kEmconSince);
+        // A yes for something the question did not name.
+        order::Fields other = order::asked(a, send);
+        other["to"] = "AAR8ZZ";
+        v = order::reply(a, other);
+        CHECK(!ok(v) && str(v, "error").find("named something else") != std::string::npos);
+        // key_confirm does not take it; the operator's n drops it.
+        order::Fields held = order::asked(a, send);
+        v = order::reply(a, {{"cmd", "key_confirm"}, {"prepare_id", held["prepare_id"]}, {"confirm", "Y"}});
+        CHECK(!ok(v));
+        a.orders().cancel(held["prepare_id"]);
+        CHECK(!ok(order::reply(a, held)));
+        CHECK(static_cast<int>(a.list(1000).size()) == before);  // none of these sent
+        // The normal path, and its question is spent.
+        const order::Fields good = order::asked(a, send);
+        v = order::reply(a, good);
+        CHECK(ok(v) && !str(v, "out_id").empty());
+        CHECK(!ok(order::reply(a, good)));
+        // EMCON is not released while a confirmed order is still going out.
+        GaleKey& q = a.orders();
+        const std::string id = q.hold_order("retransmit", "x", q.emcon_period(), nullptr);
+        order::read_it();
+        std::string why;
+        auto sending = a.answer_order("retransmit", id, "x", &why);
+        CHECK(sending != nullptr);
+        a.emcon_on();
+        const EmconAsk ask = a.emcon_ask();
+        CHECK(!a.release_emcon(ask.prepare_id, nullptr) && a.emcon());
+        sending.reset();
+        release_emcon(a);
+        CHECK(!a.emcon());
+    }
     g = call(a, {{"cmd", "get"}, {"id", s21}});
     bool logged = false;
     for (auto& ev : g.get("events")->arr)
