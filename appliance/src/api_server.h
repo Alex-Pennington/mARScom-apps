@@ -35,6 +35,7 @@ public:
     static std::string handle_call(Core& core, const std::string& line);
 
 private:
+    static std::string answer(Core& core, const std::string& line);  // handle_call, the batch apart
     Core& core_;
     LineServer server_;  // the transport (line_server.h)
 };

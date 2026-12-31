@@ -406,6 +406,7 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         }
         const std::string& msg = ids[0];
         const std::string& text = parts[0];
+        core.batch_commit();  // the net log says sent only what is stored
         ops->log_add("net",
                      "call-up sent on " + n->id + " to " +
                          (who == "all" ? "the whole roster" : std::to_string(called.size()) + " not checked in"),
