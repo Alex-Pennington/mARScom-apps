@@ -207,6 +207,119 @@ static void setup_calls(const fs::path& dir) {
     CHECK(ok(r) && !yes(r, "setup_needed") && str(r, "call") == "STA-B");
 }
 
+// ---------------------------------------------------------------- the setup port
+
+// A client of the setup port that never waits without an end.
+struct Peer {
+    int fd = -1;
+    std::string buf;
+    explicit Peer(uint16_t port) {
+        wait_for([&] { return (fd = tcp_connect("127.0.0.1", port, 1000)) >= 0; });
+    }
+    ~Peer() { drop(); }
+    Peer(const Peer&) = delete;
+    void drop() { close_fd(fd); }
+    // The next reply line, or "" when none comes in `ms`.
+    std::string line(int ms) {
+        auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+        size_t nl;
+        while ((nl = buf.find('\n')) == std::string::npos) {
+            if (std::chrono::steady_clock::now() >= end) return "";
+            int r = wait_readable(fd, 50);
+            if (r < 0 || (r == 1 && read_some(fd, buf) <= 0)) return "";
+        }
+        std::string out = buf.substr(0, nl);
+        buf.erase(0, nl + 1);
+        return out;
+    }
+    std::string ask(const std::string& req, int ms = 5000) {
+        if (!send_all(fd, req + "\n")) return "";
+        return line(ms);
+    }
+    // True when the port closes this connection within `ms`.
+    bool closed(int ms) {
+        auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+        while (std::chrono::steady_clock::now() < end)
+            if (wait_readable(fd, 50) == 1 && read_some(fd, buf) <= 0) return true;
+        return false;
+    }
+};
+
+static const std::string kStatus = R"({"cmd":"setup_status"})";
+
+static void setup_port(const fs::path& dir) {
+    fs::path d = dir / "port";
+    const uint16_t port = free_port();
+    std::atomic<bool> stop{false}, done{false};
+    bool opened = false;
+    std::string call;
+    std::thread server([&] {
+        call = first_start::serve(d.string(), port, &stop, &opened);
+        done = true;
+    });
+    {
+        // A asks every 2 seconds and stays; B is answered all the same.
+        Peer a(port);
+        CHECK(ok(parse(a.ask(kStatus))));
+        std::atomic<bool> enough{false};
+        std::thread busy([&] {
+            while (!enough) {
+                a.ask(kStatus);
+                for (int i = 0; i < 40 && !enough; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+        });
+        Peer b(port);
+        CHECK(ok(parse(b.ask(kStatus, 5000))));
+        enough = true;
+        busy.join();
+    }
+    {
+        // A client that sends and never reads holds up nobody.
+        Peer deaf(port);
+        std::string many;
+        for (int i = 0; i < 2000; ++i) many += kStatus + "\n";
+        std::thread flood([fd = deaf.fd, many] {
+            for (int i = 0; i < 100; ++i)
+                if (::send(fd, many.data(), many.size(), MSG_NOSIGNAL | MSG_DONTWAIT) < 0)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        });
+        flood.join();
+        Peer b(port);
+        CHECK(ok(parse(b.ask(kStatus, 5000))));
+    }
+    {
+        // A silent client is dropped.
+        Peer quiet(port);
+        CHECK(ok(parse(quiet.ask(kStatus))));
+        CHECK(quiet.closed(14000));
+    }
+    {
+        // Every place taken: one more gets in, and the one idle longest goes.
+        std::vector<std::unique_ptr<Peer>> held;
+        for (size_t i = 0; i < first_start::kSetupClients; ++i) {
+            held.push_back(std::make_unique<Peer>(port));
+            CHECK(ok(parse(held.back()->ask(kStatus))));
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        Peer more(port);
+        CHECK(ok(parse(more.ask(kStatus, 5000))));
+        CHECK(held.front()->closed(2000));
+        CHECK(ok(parse(held.back()->ask(kStatus))));
+    }
+    {
+        // The call is set once: one reply, then the port closes and returns it.
+        Peer idle(port), a(port);
+        const std::string set = R"({"cmd":"setup_station","call":"STA-B"})";
+        JsonValue r = parse(a.ask(set + "\n" + set, 10000));
+        CHECK(ok(r) && str(r, "call") == "STA-B" && !str(r, "card").empty());
+        CHECK(a.line(3000).empty());
+        CHECK(wait_for([&] { return done.load(); }, 5000));
+    }
+    stop = true;
+    server.join();
+    CHECK(opened && call == "STA-B");
+}
+
 // ---------------------------------------------------------------- the real service
 
 static void first_start_service(const fs::path& dir) {
@@ -398,6 +511,7 @@ int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_firststart_" + std::to_string(::getpid()));
     fs::remove_all(dir);
     setup_calls(dir);
+    setup_port(dir);
     first_start_service(dir);
     hand_entered_into_bundle(dir);
     fs::remove_all(dir);

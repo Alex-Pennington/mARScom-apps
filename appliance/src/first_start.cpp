@@ -6,6 +6,7 @@
 #include "net.h"
 
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -13,7 +14,9 @@
 #include <fstream>
 #include <sstream>
 #include <thread>
+#include <vector>
 
+#include <poll.h>
 #include <sys/socket.h>
 
 namespace pna {
@@ -30,6 +33,27 @@ std::string error_reply(const std::string& why) {
 std::string str_of(const JsonValue& v, const char* k) {
     const JsonValue* x = v.get(k);
     return x && x->type == JsonValue::Type::String ? x->s : "";
+}
+
+// A setup client and what it still has to say or to take.
+struct Client {
+    int fd;
+    std::string in, out;
+    std::chrono::steady_clock::time_point last;  // connected, or a request or part of a reply moved
+};
+constexpr std::chrono::seconds kIdle{10};
+constexpr size_t kLineLimit = 65536;
+
+// Sends what the socket takes now, never waiting. False when the client is gone.
+bool send_some(Client& c) {
+    while (!c.out.empty()) {
+        ssize_t n = ::send(c.fd, c.out.data(), c.out.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return errno == EAGAIN || errno == EWOULDBLOCK;
+        c.out.erase(0, static_cast<size_t>(n));
+        c.last = std::chrono::steady_clock::now();
+    }
+    return true;
 }
 
 }  // namespace
@@ -119,28 +143,73 @@ std::string serve(const Setup& setup, const std::string& db_dir, uint16_t port, 
     int lfd = tcp_listen_local(port);
     if (opened) *opened = lfd >= 0;
     if (lfd < 0) return "";
+    // One thread, one request at a time, and no client waits for another: a
+    // client is read only when it has no request or reply waiting.
     std::string call;
+    std::vector<Client> clients;
     while (call.empty() && !(stop && *stop)) {
-        if (wait_readable(lfd, 200) != 1) continue;
-        int fd = ::accept(lfd, nullptr, nullptr);
-        if (fd < 0) continue;
-        std::string buf;
-        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-        while (call.empty() && std::chrono::steady_clock::now() < until && !(stop && *stop)) {
-            size_t nl;
-            while ((nl = buf.find('\n')) != std::string::npos) {
-                std::string line = buf.substr(0, nl);
-                buf.erase(0, nl + 1);
-                if (line.find_first_not_of(" \r\t") == std::string::npos) continue;
-                std::string reply = handle(setup, db_dir, static_cast<int64_t>(std::time(nullptr)), line, &call);
-                send_all(fd, reply + "\n");
-                until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        std::vector<pollfd> p{{lfd, POLLIN, 0}};
+        bool waiting = false;  // a request is here already
+        for (const Client& c : clients) {
+            short events = POLLIN;
+            if (!c.out.empty()) {
+                events = POLLOUT;
+            } else if (c.in.find('\n') != std::string::npos) {
+                events = 0;
+                waiting = true;
             }
-            int r = wait_readable(fd, 200);
-            if (r < 0) break;
-            if (r == 1 && read_some(fd, buf) <= 0) break;
+            p.push_back({c.fd, events, 0});
         }
-        close_fd(fd);
+        if (::poll(p.data(), p.size(), waiting ? 0 : 200) < 0) continue;
+        std::vector<Client> kept;
+        for (size_t i = 0; i < clients.size(); ++i) {
+            Client& c = clients[i];
+            bool alive = true;
+            if (call.empty() && !(stop && *stop)) {
+                if (p[i + 1].events == POLLIN && p[i + 1].revents) alive = read_some(c.fd, c.in) > 0;
+                size_t nl;
+                while (alive && c.out.empty() && (nl = c.in.find('\n')) != std::string::npos) {
+                    std::string line = c.in.substr(0, nl);
+                    c.in.erase(0, nl + 1);
+                    if (line.find_first_not_of(" \r\t") == std::string::npos) continue;
+                    c.out = handle(setup, db_dir, static_cast<int64_t>(std::time(nullptr)), line, &call) + "\n";
+                    c.last = std::chrono::steady_clock::now();
+                }
+                if (alive) alive = send_some(c);
+                if (alive && c.in.size() > kLineLimit && c.in.find('\n') == std::string::npos) {
+                    c.out += error_reply("request too long") + "\n";
+                    send_some(c);
+                    alive = false;
+                }
+                if (std::chrono::steady_clock::now() - c.last >= kIdle) alive = false;
+            }
+            // The reply that says the call is set goes out before the port closes.
+            if (alive) kept.push_back(std::move(c));
+            else close_fd(c.fd);
+        }
+        clients.swap(kept);
+        if (call.empty() && (p[0].revents & POLLIN)) {
+            int fd = ::accept(lfd, nullptr, nullptr);
+            if (fd < 0) continue;
+            if (clients.size() >= kSetupClients) {
+                // A new client always gets in: the one idle longest makes room.
+                size_t old = 0;
+                for (size_t i = 1; i < clients.size(); ++i)
+                    if (clients[i].last < clients[old].last) old = i;
+                close_fd(clients[old].fd);
+                clients.erase(clients.begin() + static_cast<std::ptrdiff_t>(old));
+            }
+            clients.push_back({fd, "", "", std::chrono::steady_clock::now()});
+        }
+    }
+    const auto until = std::chrono::steady_clock::now() + kIdle;
+    for (Client& c : clients) {
+        while (!call.empty() && !c.out.empty() && std::chrono::steady_clock::now() < until && !(stop && *stop)) {
+            pollfd p{c.fd, POLLOUT, 0};
+            ::poll(&p, 1, 200);
+            if (!send_some(c)) break;
+        }
+        close_fd(c.fd);
     }
     close_fd(lfd);
     return call;

@@ -13,6 +13,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -67,6 +68,9 @@ struct Setup {
 std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, const std::string& line,
                    std::string* call_set);
 
+// The most clients setup mode holds at once; one more takes the place of the
+// one idle longest.
+constexpr size_t kSetupClients = 8;
 // Serves setup mode on 127.0.0.1:port until a call is set (returned) or
 // *stop turns true (returns ""). False in *opened when the port can't open.
 std::string serve(const Setup& setup, const std::string& db_dir, uint16_t port, const std::atomic<bool>* stop,
