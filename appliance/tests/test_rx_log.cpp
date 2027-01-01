@@ -30,7 +30,7 @@ int main() {
 
     // No folder: not available, never an error.
     pna::JsonValue v = parsed(api(*core, R"({"cmd":"rx_log"})"));
-    CHECK(okv(v) && has(v, "available") && !bl(v, "available") && contains(str(v, "why"), "modem-rx"));
+    CHECK(okv(v) && has(v, "available") && !bl(v, "available") && str(v, "why") == "no receive log yet: no receiver has written one on this station");
     CHECK(sub(v, "lines").arr.empty());
     v = parsed(api(*core, R"({"cmd":"rx_log","ref":"20991230T000000Z#110A.1"})"));
     CHECK(okv(v) && !bl(v, "available"));

@@ -2511,9 +2511,9 @@ std::string rx_log(AleHost& core, std::map<std::string, std::string>& req) {
     const bool by_ref = req.count("ref") && !req["ref"].empty();
     JsonWriter w;
     if (!any_there && !(radio_there && !by_ref)) {
-        std::string where;
-        for (auto& f : folders) where += (where.empty() ? "" : ", ") + f.dir;
-        w.begin_object().field("ok", true).field("available", false).field("why", "no modem-rx folder at " + where);
+        // No folder yet: whatever the receiver is, it has written no log.
+        w.begin_object().field("ok", true).field("available", false)
+            .field("why", "no receive log yet: no receiver has written one on this station");
         if (by_ref) w.field("ref", printable(req["ref"]));
         w.begin_array("lines").end_array();
         write_store(w, p);
