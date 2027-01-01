@@ -61,7 +61,7 @@ public:
     bool answer = true;
     // Run as a request arrives, before it is answered; set while nothing else is asked.
     std::function<void(const std::string& cmd)> on_cmd;
-    std::atomic<int> hold_step_ms{0};  // a `step` answered only after this long (a key running)
+    std::atomic<bool> hold_step{false};  // a `step` is answered only when this is off again (a key running)
     pna::GaleKeyReply call(const std::string& request) override { return reply(request, 5000); }
     pna::GaleKeyReply call_within(const std::string& request, int timeout_ms) override {
         return reply(request, timeout_ms);
@@ -113,7 +113,9 @@ private:
         }
         pna::GaleKeyReply r;
         r.reached = true;
-        if (cmd == "step" && hold_step_ms > 0) std::this_thread::sleep_for(std::chrono::milliseconds(hold_step_ms.load()));
+        // The test lets the key end; the 30 s limit is only for a failure.
+        for (int i = 0; cmd == "step" && hold_step && i < 3000; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         if (!answer) {
             r.reason = "the controller didn't answer within " + std::to_string(timeout_ms) + " ms";
             return r;
@@ -892,24 +894,27 @@ int main() {
             ws_send(other, R"({"cmd":"step_confirm","prepare_id":")" + sp + R"(","answer":"y","confirm":"Y","rid":9})");
             v = parsed(ws_read(other, 3000));
             CHECK(!okv(v) && contains(err_of(v), "another connection") && gk->held_step(sp) == "bench");
-            ctl->hold_step_ms = 3000;
+            ctl->hold_step = true;
             ctl->replies["steps"] = R"({"ok":true,"ptt":"rts","next":"ptt_line","held":null})";
             ctl->replies["step"] = R"({"ok":true,"exit":0,"reason":"","keyed":true,"keyed_s":5.0,"unkey":"sent"})";
-            const auto t0 = std::chrono::steady_clock::now();
+            // Each wait is for what comes, not for a time: a slow disk write
+            // delays it, and the 20 s limit is only for a failure.
+            const int steps_before = ctl->count("step");
             ws_send(w, R"({"cmd":"step_confirm","prepare_id":")" + sp + R"(","answer":"y","confirm":"Y","rid":2})");
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            for (int i = 0; i < 2000 && ctl->count("step") == steps_before; ++i)
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            CHECK(ctl->count("step") == steps_before + 1);  // the key runs
             ws_send(w, R"({"cmd":"steps","rid":3})");
             ws_send(w, R"({"cmd":"status","rid":4})");
-            pna::JsonValue a = parsed(ws_read(w, 2000));
-            pna::JsonValue b = parsed(ws_read(w, 2000));
-            const double polled = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            pna::JsonValue a = parsed(ws_read(w, 20000));
+            pna::JsonValue b = parsed(ws_read(w, 20000));
+            // Answered while the key ran, not after it: it runs until this test ends it.
             CHECK(nm(a, "rid") == 3 && okv(a) && has(a, "steps"));
             CHECK(nm(b, "rid") == 4 && okv(b));
-            CHECK(polled < 2.5);  // answered while the key ran, not after it
-            pna::JsonValue c = parsed(ws_read(w, 6000));
-            const double keyed = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            CHECK(nm(c, "rid") == 2 && okv(c) && bl(c, "keyed") && keyed >= 2.9);
-            ctl->hold_step_ms = 0;
+            CHECK(ws_read(w, 500).empty());  // no reply for the step while the key runs
+            ctl->hold_step = false;
+            pna::JsonValue c = parsed(ws_read(w, 20000));
+            CHECK(nm(c, "rid") == 2 && okv(c) && bl(c, "keyed"));
             ctl->replies.erase("step");
             ctl->replies.erase("steps");
             // dummy_load_clear on the WebSocket, by rid: bound to the socket that prepared it.
