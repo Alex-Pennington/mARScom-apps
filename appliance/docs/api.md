@@ -2939,10 +2939,17 @@ of EMCON: it has no radio, and its lessons send.
   `"<id> has been handed to the station controller; wait for its result"`. A
   requeue then would key the same message twice. When the result comes back
   (keyed, refused, or unknown) the message moves on and `requeue` works.
-- `cancel` of such a message is allowed, and is the way out when no result
-  comes. It cannot stop a key already under way. The log says the message had
-  been handed to the station controller: check it before requeueing a
-  cancelled one.
+- `cancel` of such a message cannot stop a key already under way, so it is
+  refused while the result can still come (300 s from the hand-down, and from
+  a start of the core that finds it handed down): `"<id> is already with the
+  transmitter and can be on the air. Wait for its result. If no result comes in
+  5 minutes, cancel it again."` The message stays `written` and its result
+  decides its state (`sent` when it keyed, `failed` when it did not).
+- After that time `cancel` is allowed, and is the way out when no result
+  comes. The log says that the message may have been transmitted: check it
+  before requeueing a cancelled one. A result that comes later and says keyed
+  sets it to `sent`; one that says it is not known sets it to `failed`,
+  "result unknown". To stop a transmission, use EMCON.
 - After a `release` or a `requeue` the message is the operator's own, even
   when it was an automatic send (machine, routing, auto-QSL): no standing
   grant keys its new burst, only `key_prepare` and the operator's y.
@@ -3852,7 +3859,8 @@ makes every check above again. Until it keys, the y is still void on EMCON,
 or `hold` of the message. A `cancel` or `hold` that comes while the y waits
 voids it before it waits for the store itself, also when it is then refused
 (`hold` takes only `queued` traffic): its `ok` is never followed by a key from
-that y. The close of the
+that y. A `cancel` that comes after the y took the burst is refused (see
+"hold, release, cancel, requeue"). The close of the
 connection does not void it: a y that the operator already answered stays good
 for the 1 s wait. An unanswered question is still void on a close. A second
 `key_confirm` of the same dialog is refused. After 1 s the call is refused with
