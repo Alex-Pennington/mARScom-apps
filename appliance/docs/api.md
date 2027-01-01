@@ -1149,13 +1149,17 @@ Times are UTC unix seconds.
 
 - `book_put` `{name, kind, call, ri, ale, members, note}`: add or replace one
   entry. `kind` is `station` (default) or `collective` (needs `members`). A
-  station's `call` defaults to its name. `note` is 80 characters at most. The
-  book has no field for a person's name, phone or address.
+  station's `call` defaults to its name. A new call is one that the message
+  rules take (3 to 12 of A-Z, 0-9 and -, at least one letter, no - first or
+  last, not ALL); a shorter one is taken only with an `ale` address, or when
+  the entry has it already. `note` is 80 characters at most. The book has no
+  field for a person's name, phone or address.
 - `book_import` `{csv, source}`: CSV with a header row using the columns name,
   kind, call, ri, ale, members, note. Other columns are left out and listed in
   `dropped_columns`. Rows that don't check out are listed in `errors` with their
   line number. Returns `imported`, the number of rows taken.
 - `book_export` returns `csv` in the same layout. `book_list` returns `entries`.
+  Each entry has `messages`: false when no message can go to its call.
 - `book_get {name}` finds an entry by its name, call, RI or ALE address.
 - `book_remove {name}` deletes one entry.
 - `book_resolve {to}`: `to` is one name or a comma list. It returns `stations`
