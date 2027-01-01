@@ -28,13 +28,16 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <mutex>
 #include <sstream>
+#include <stdexcept>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -152,10 +155,88 @@ static void toggle_with_others_open(Station& s) {
     CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
 }
 
+// Training must not be turned off under a call that is still on the practice
+// station. The order of the two threads is set by the test hook, not by luck:
+// one call is held where it has its station and has not used it yet, until the
+// turn-off either waits for it (right) or returns without it (the fault).
+namespace held {
+std::mutex mu;
+std::condition_variable cv;
+thread_local bool hold_this_thread = false;
+bool in_call = false, off_waits = false, off_returned = false, off_too_soon = false;
+
+void hook(const char* where) {
+    std::unique_lock<std::mutex> l(mu);
+    if (std::string(where) == "wait") {
+        off_waits = true;
+        cv.notify_all();
+        return;
+    }
+    if (!hold_this_thread) return;
+    in_call = true;
+    cv.notify_all();
+    // The 20 s only ends a run that has failed.
+    cv.wait_for(l, std::chrono::seconds(20), [] { return off_waits || off_returned; });
+    off_too_soon = off_returned;
+    // The practice station is gone: the call must not go on into it.
+    if (off_too_soon) throw std::runtime_error("the practice station was torn down under this call");
+}
+}  // namespace held
+
+static void off_waits_for_a_running_call(Station& s) {
+    Core& core = *s.core;
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
+    ApiServer::training_hook = held::hook;
+    JsonValue answered;
+    std::thread caller([&] {
+        held::hold_this_thread = true;
+        answered = call(core, {{"cmd", "status"}});
+    });
+    {
+        std::unique_lock<std::mutex> l(held::mu);
+        CHECK(held::cv.wait_for(l, std::chrono::seconds(20), [] { return held::in_call; }));
+    }
+    JsonValue off = call(core, {{"cmd", "training"}, {"on", "N"}});
+    {
+        std::lock_guard<std::mutex> l(held::mu);
+        held::off_returned = true;
+        held::cv.notify_all();
+    }
+    caller.join();
+    ApiServer::training_hook = nullptr;
+    CHECK(held::off_waits);
+    CHECK(!held::off_too_soon);
+    CHECK(ok(off));
+    CHECK(ok(answered) && answered.get("training") && answered.get("training")->b);
+}
+
 static std::string str(const JsonValue& v, const char* k) {
     const JsonValue* x = v.get(k);
     return x && x->type == JsonValue::Type::String ? x->s : std::string();
 }
+
+// A practice store that an earlier program filled says so, until a reload.
+static void old_samples(Station& s, const fs::path& dir) {
+    Core& core = *s.core;
+    auto old = [&] {
+        const JsonValue r = call(core, {{"cmd", "training_status"}});
+        const JsonValue* x = r.get("samples_old");
+        CHECK(ok(r) && x && x->type == JsonValue::Type::Bool);
+        return x && x->b;
+    };
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
+    CHECK(!old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+    // The marker of an earlier program: the count alone.
+    CHECK(fs::exists(dir / "STA-T.training" / "filled"));
+    std::ofstream(dir / "STA-T.training" / "filled") << "3\n";
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
+    CHECK(old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"reload", "Y"}})));
+    CHECK(!old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+}
+
 
 // Every reply names its store; a front end that expected the other store is
 // refused and nothing is done (phoenix_nest_mars#3, per-connection training).
@@ -616,9 +697,11 @@ int main() {
         Station s;
         make_station(dir, s);
         toggle_with_others_open(s);
+        off_waits_for_a_running_call(s);
         store_mode(s);
         stamp_not_passed_on(s);
         resend_in_training(s);
+        old_samples(s, dir);
         s.core->stop();
         s.far->stop();
     }

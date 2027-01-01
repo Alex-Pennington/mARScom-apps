@@ -30,6 +30,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
+#include <sqlite3.h>
 #include <ctime>
 #include <iostream>
 #include <filesystem>
@@ -216,6 +217,49 @@ static void import_documents(Box& b) {
 }
 
 // ---------------------------------------------------------------- the format
+
+// A database error in the middle of a load stores nothing of it; an entry that
+// fails a check is reported, and the rest is stored.
+static void all_or_none(const fs::path& dir) {
+    fs::create_directories(dir);
+    const std::string db = (dir / "bundle.db").string();
+    Ops ops("STA-A", db);
+    bundle::Bundle b;
+    for (auto* name : {"STA-B", "STA-C", "BAD!"}) {
+        BookEntry e;
+        e.name = e.call = name;
+        e.kind = "station";
+        b.book.push_back(e);
+    }
+    Channel c;
+    c.name = "P1";
+    b.channels.push_back(c);
+    NetSchedule s;
+    s.name = "NET ONE";
+    s.days = "DAILY";
+    s.start = 60;
+    s.minutes = 60;
+    b.schedules.push_back(s);
+
+    sqlite3* other = nullptr;
+    CHECK(sqlite3_open(db.c_str(), &other) == SQLITE_OK);
+    CHECK(sqlite3_exec(other, "CREATE TRIGGER stop BEFORE INSERT ON schedules BEGIN SELECT RAISE(ABORT, 'stop'); END",
+                       nullptr, nullptr, nullptr) == SQLITE_OK);
+    bool threw = false;
+    try {
+        bundle::apply(b, ops, "test", "mars");
+    } catch (const std::exception&) {
+        threw = true;
+    }
+    CHECK(threw);
+    CHECK(ops.book_list().empty() && ops.sched_list().empty() && !ops.channels().get("P1"));
+
+    CHECK(sqlite3_exec(other, "DROP TRIGGER stop", nullptr, nullptr, nullptr) == SQLITE_OK);
+    sqlite3_close(other);
+    const auto a = bundle::apply(b, ops, "test", "mars");
+    CHECK(a.book_added == 2 && a.schedules_added == 1 && a.channels_updated == 1 && a.problems.size() == 1);
+    CHECK(ops.book_list().size() == 2 && ops.sched_list().size() == 1 && ops.channels().get("P1").has_value());
+}
 
 static void format_checks(const fs::path& dir) {
     g_now = static_cast<int64_t>(std::time(nullptr));
@@ -762,6 +806,7 @@ static void stale_box(const fs::path& dir) {
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_groundzero_" + std::to_string(::getpid()));
     fs::remove_all(dir);
+    all_or_none(dir / "all-or-none");
     format_checks(dir);
     three_empty_boxes(dir);
     sealed_frequencies(dir);

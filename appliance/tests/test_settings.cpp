@@ -276,7 +276,12 @@ int main() {
                 CHECK(said.size() == 1 && said[0] == std::string("line 2: ") + settings::kCatPttRetired);
             else
                 CHECK(said.empty());
+            was.cat_ptt_yes = std::string(stored) == "yes";
             settings::init(was);
+            // The PTT line's row tells the operator of the old yes.
+            const JsonValue list = call({{"cmd", "settings_list"}});
+            const JsonValue* ptt = row(list, "ptt-line");
+            CHECK(ptt && str(*ptt, "warning") == (was.cat_ptt_yes ? std::string(settings::kCatPttNotice) : ""));
             std::string why;
             CHECK(settings::write_keying(1, &why));
             JsonValue after;

@@ -79,6 +79,10 @@ const Procedure* find_procedure(const std::string& id);
 // Whether a station can send its own call in a message: a call sign of the
 // built-in message rules, and not ALL.
 bool own_call(const std::string& call);
+// Why no message goes to a station of the book, and what to do about it: its
+// call is one that the message rules do not take (kept for ALE calls).
+std::string call_problem(const std::string& name, const std::string& call);
+std::string call_repair(const std::string& name);
 
 // Format eligibility (docs/api.md, Services). The cipher lock applies even
 // when the service lists an enciphered procedure in messages.formats.
@@ -131,6 +135,9 @@ struct Context {
     // send to goes, and a plain name with no routing indicator on a TO, INFO
     // or FM line: check() fills in the call and the routing indicator.
     std::function<std::optional<BookHit>(const std::string&)> lookup;
+    // The book's station, as {name, call}, when no message can go to this
+    // destination (Ops::message_blocked); empty when one can.
+    std::function<std::optional<std::pair<std::string, std::string>>(const std::string&)> blocked;
     // The codress keys this station may send with now ("QXR01" and its net),
     // from its keyring (keys.h). None: codress can't be sent.
     struct Key {

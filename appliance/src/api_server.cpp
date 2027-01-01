@@ -439,6 +439,11 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             h.unknown = why.unknown;
             return h;
         };
+        c.blocked = [ops](const std::string& to) -> std::optional<std::pair<std::string, std::string>> {
+            auto e = ops->message_blocked(to);
+            if (!e) return std::nullopt;
+            return std::make_pair(e->name, e->call);
+        };
     }
     return c;
 }
@@ -2916,6 +2921,7 @@ bool retire_training(const Core& core, std::shared_ptr<Training>& t, int wait_ms
             *err = "a call on another connection is still running in training: try again";
             return false;
         }
+        if (ApiServer::training_hook) ApiServer::training_hook("wait");
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     t.reset();  // the last reference: ~Training stops the practice stations
@@ -2965,6 +2971,7 @@ void write_training(JsonWriter& w, Core& core, const std::shared_ptr<Training>& 
     w.field("on", t != nullptr)
         .field("since", static_cast<long long>(t ? t->since() : 0))
         .field("samples", t ? t->samples_played() : 0)
+        .field("samples_old", t && t->samples_old())
         .field("practice_station", std::string(Training::kNcs));
     // The real station's traffic, so the operator knows what waits outside.
     CoreStatus s = core.status();
@@ -2986,6 +2993,8 @@ ApiServer::ApiServer(Core& core, uint16_t port)
 ApiServer::~ApiServer() { stop(); }
 
 bool ApiServer::start() { return server_.start(); }
+
+void (*ApiServer::training_hook)(const char* where) = nullptr;
 
 void ApiServer::stop() { server_.stop(); }
 
@@ -3126,6 +3135,7 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         return w.str();
     }
     if (auto t = training_for(core)) {
+        if (training_hook) training_hook("call");
         // The guide speaks of training while it is on.
         if (cmd.rfind("guide_", 0) == 0 || cmd == "help_ask")
             if (auto r = handle_guide(core, cmd, req, true)) return mark_training(*r);

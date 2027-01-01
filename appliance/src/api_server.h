@@ -34,6 +34,12 @@ public:
     // to itself (forms, the guide, training's own set-up).
     static std::string handle_call(Core& core, const std::string& line);
 
+    // For tests only; null in the program, which never sets it. Called with
+    // "call" where a call answered by the practice station already holds that
+    // station and has not used it yet, and with "wait" where turning training
+    // off or reloading it finds such a call and waits for it.
+    static void (*training_hook)(const char* where);
+
 private:
     static std::string answer(Core& core, const std::string& line);  // handle_call, the batch apart
     Core& core_;

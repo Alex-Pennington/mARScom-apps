@@ -176,6 +176,11 @@ public:
     Ops(const Ops&) = delete;
     Ops& operator=(const Ops&) = delete;
 
+    // Runs `writes` on the book's database as one transaction: all of them, or
+    // none when it throws. It waits for the store's write lock: the caller
+    // holds no lock of the core (Core::StoreTurn).
+    void atomic(const std::function<void()>& writes);
+
     // Tests set the clock; default is the system clock.
     void set_clock(std::function<int64_t()> now);
     // Whether a service has a table. Unset (a bare Ops in a test): any
@@ -193,6 +198,9 @@ public:
     std::optional<BookEntry> book_get(const std::string& name);
     // By name, call, RI or ALE address.
     std::optional<BookEntry> book_find(const std::string& any);
+    // The station of the book for which no message may go to `to` (its call,
+    // or its name written as it is): the message rules do not take its call.
+    std::optional<BookEntry> message_blocked(const std::string& to);
     // Return the original address unless all matching stations share one call.
     std::string unique_station_call(const std::string& address);
     std::vector<BookEntry> book_list();
