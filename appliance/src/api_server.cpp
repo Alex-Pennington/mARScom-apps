@@ -437,6 +437,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             Resolved why;
             h.calls = ops->send_targets(e->name, &why);
             h.unknown = why.unknown;
+            h.unusable = why.unusable;
             return h;
         };
         c.blocked = [ops](const std::string& to) -> std::optional<std::pair<std::string, std::string>> {
@@ -3202,8 +3203,16 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         if (prec.size() != 1) return error_reply("precedence must be Z, O, P or R");
         // A name in the station book goes to the stations it stands for: a
         // collective sends one copy to each.
-        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"]) : std::vector<std::string>{};
+        Resolved why_to;
+        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"], &why_to) : std::vector<std::string>{};
         if (to.empty()) to.push_back(req["to"]);
+        // A member the book doesn't have goes as written: refused before any
+        // copy is queued when no message can go to it.
+        if (!why_to.unusable.empty()) {
+            const auto& bad = why_to.unusable.front();
+            return error_reply("refused: " + compose::member_problem(bad.second, bad.first) + " " +
+                               compose::member_repair(bad.second, bad.first));
+        }
         // payload_mode and transport, checked as compose_send checks them: the transport first.
         const std::string payload_mode = req["payload_mode"], transport = req["transport"];
         if (const auto why = core.transport_refusal(transport); !why.empty()) return error_reply(why);

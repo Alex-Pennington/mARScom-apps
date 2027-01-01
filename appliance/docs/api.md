@@ -927,7 +927,10 @@ With the station book, compose understands its names:
   is empty, the first of the routing indicators or called stations is looked
   up the same way, so CALLS IRONSIDE goes to the call the book gives
   IRONSIDE. A tip says where it goes; a collective member the book doesn't have
-  gets a warning and goes as written.
+  gets a warning and goes as written. One that is no call messages take (3 to 12
+  of A-Z, 0-9 and -, with one letter or more, no - first or last; a routing
+  indicator is such a call) is an error, and nothing is queued: `<collective>
+  lists <member>, which messages do not take.`
 - A short name in To. A field that says who the message is for (`routing`,
   `calls`, `call`) takes the book's name of a station where the heading needs
   a call sign or routing indicator. The call takes the place of the name before
@@ -1181,7 +1184,11 @@ is never added.
 
 `send` uses the book: a station name goes to its call, and a collective sends
 one copy to each member, returned as `ids`. A name the book doesn't have goes as
-written. `send` to `ALL` is a broadcast: every station takes it, none acks it,
+written; a collective's member that the book doesn't have must be a call that
+messages take, or the whole send is refused before a copy is queued:
+`refused: <collective> lists <member>, which messages do not take. In BOOK, add
+<member> with a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more, or
+remove it from <collective>.` `send` to `ALL` is a broadcast: every station takes it, none acks it,
 and it is marked sent once it is on the air. No station may be called ALL.
 
 Optional `payload_mode` selects a data mode from the destination service's

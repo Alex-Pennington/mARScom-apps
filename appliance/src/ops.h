@@ -40,6 +40,9 @@ struct Resolved {
     std::vector<BookEntry> stations;   // in order, each once
     std::vector<std::string> unknown;  // names the book doesn't have
     std::vector<std::string> loops;    // collectives met again inside themselves
+    // Of the unknown names, the collective members that no message can go to
+    // (the message rules do not take them as a call), each {member, collective}.
+    std::vector<std::pair<std::string, std::string>> unusable;
 };
 
 struct CheckIn {

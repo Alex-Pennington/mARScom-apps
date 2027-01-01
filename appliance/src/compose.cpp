@@ -1676,9 +1676,12 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
                       : "From the station book: " + to_hit->name + " is sent to " + r.to_targets[0] + ".",
                   "Nothing to do.");
         }
-        if (!to_hit->unknown.empty())
+        std::vector<std::string> as_written = to_hit->unknown;
+        for (auto& bad : to_hit->unusable)
+            as_written.erase(std::remove(as_written.begin(), as_written.end(), bad.first), as_written.end());
+        if (!as_written.empty())
             c.add("to_station", "warning",
-                  to_hit->name + " lists " + join(to_hit->unknown, ", ") +
+                  to_hit->name + " lists " + join(as_written, ", ") +
                       ", which the station book doesn't have: the copy goes to that name as written.",
                   "Check the spelling, or add it to the station book with its call.");
     } else if (upper(to_station) == "NET" || upper(to_station) == "ALL") {
@@ -1686,6 +1689,16 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         r.to_targets = {"ALL"};
     } else if (!to_station.empty()) {
         r.to_targets = {to_station};
+    }
+    // A collective's member that the book doesn't have goes as written, so it
+    // must be a call that messages take, as a station of the book's must.
+    if (to_hit && !to_hit->unusable.empty()) {
+        const char* key = !trim(val["to_station"]).empty() ? "to_station"
+                          : val.count("routing")           ? "routing"
+                          : val.count("calls")             ? "calls"
+                                                           : "call";
+        const auto& bad = to_hit->unusable.front();
+        c.add(key, "error", member_problem(bad.second, bad.first), member_repair(bad.second, bad.first));
     }
     // The one place where a name has become the calls that the message goes
     // to: a station of the book whose call messages do not take gets none.
@@ -1963,6 +1976,15 @@ std::string call_problem(const std::string& name, const std::string& call) {
 
 std::string call_repair(const std::string& name) {
     return "In BOOK, give " + name + " a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more.";
+}
+
+std::string member_problem(const std::string& collective, const std::string& member) {
+    return collective + " lists " + member + ", which messages do not take.";
+}
+
+std::string member_repair(const std::string& collective, const std::string& member) {
+    return "In BOOK, add " + member + " with a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more, or remove it from " +
+           collective + ".";
 }
 
 }  // namespace compose
