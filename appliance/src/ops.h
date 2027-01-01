@@ -176,6 +176,11 @@ public:
     Ops(const Ops&) = delete;
     Ops& operator=(const Ops&) = delete;
 
+    // Runs `writes` on the book's database as one transaction: all of them, or
+    // none when it throws. It waits for the store's write lock: the caller
+    // holds no lock of the core (Core::StoreTurn).
+    void atomic(const std::function<void()>& writes);
+
     // Tests set the clock; default is the system clock.
     void set_clock(std::function<int64_t()> now);
     // Whether a service has a table. Unset (a bare Ops in a test): any
