@@ -19,6 +19,7 @@
 #include "../src/net.h"
 #include "../src/ops.h"
 #include "../src/station.h"
+#include "../src/web_server.h"
 #include "check.h"
 #include "services_fixture.h"
 
@@ -183,6 +184,9 @@ static void setup_calls(const fs::path& dir) {
     for (auto* good : {"A1B", "ABCDEFGHIJ12", "STA-B"}) CHECK(first_start::core_setup().call.takes(good));
     r = parse(first_start::handle(d.string(), now, R"({"cmd":"setup_status"})", &call));
     CHECK(str(r, "next").find("3 to 12") != std::string::npos);
+    // A byte that is not UTF-8 does not come back as it is (network#16).
+    const std::string back = first_start::handle(d.string(), now, "{\"cmd\":\"setup_station\",\"call\":\"A\xff" "B\"}", &call);
+    CHECK(web::valid_utf8(back) && back.find("\xef\xbf\xbd") != std::string::npos && call.empty());
     std::string saved;
     CHECK(!first_start::saved_call(d.string(), saved));
     // A station that was set up with a call that the rule now refuses keeps it.

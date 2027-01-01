@@ -24,9 +24,31 @@ namespace first_start {
 
 namespace {
 
+// As utf8_text (line_server.h), which this layer may not include: each byte
+// that is not part of a UTF-8 sequence (RFC 3629) becomes U+FFFD.
+std::string utf8_text(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i < text.size();) {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        const size_t len = c < 0x80 ? 1 : c >= 0xc2 && c <= 0xdf ? 2 : c >= 0xe0 && c <= 0xef ? 3
+                           : c >= 0xf0 && c <= 0xf4 ? 4 : 0;
+        const unsigned char lo = c == 0xe0 ? 0xa0 : c == 0xf0 ? 0x90 : 0x80;
+        const unsigned char hi = c == 0xed ? 0x9f : c == 0xf4 ? 0x8f : 0xbf;
+        bool good = len > 0 && len <= text.size() - i;
+        for (size_t k = 1; good && k < len; ++k) {
+            const unsigned char d = static_cast<unsigned char>(text[i + k]);
+            good = d >= (k == 1 ? lo : 0x80) && d <= (k == 1 ? hi : 0xbf);
+        }
+        if (good) out.append(text, i, len);
+        else out += "\xef\xbf\xbd";
+        i += good ? len : 1;
+    }
+    return out;
+}
+
 std::string error_reply(const std::string& why) {
     JsonWriter w;
-    w.begin_object().field("ok", false).field("error", why).end_object();
+    w.begin_object().field("ok", false).field("error", utf8_text(why)).end_object();
     return w.str();
 }
 
@@ -82,7 +104,7 @@ std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, c
     bool set = saved_call(db_dir, have);
     if (setup.extra) {
         const auto run = [&](const std::string& r) { return handle(setup, db_dir, now, r, call_set); };
-        if (auto out = setup.extra(line, cmd, set, run)) return *out;
+        if (auto out = setup.extra(line, cmd, set, run)) return utf8_text(*out);
     }
     if (cmd == "setup_status" || cmd == "status") {
         JsonWriter w;

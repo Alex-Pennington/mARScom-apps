@@ -17,6 +17,34 @@ std::string error_reply(const std::string& why) {
 }
 }  // namespace
 
+std::string utf8_text(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size();) {
+        // RFC 3629, section 4: the length, and the range of the second byte.
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        size_t len = 0;
+        unsigned char lo = 0x80, hi = 0xbf;
+        if (c < 0x80) len = 1;
+        else if (c >= 0xc2 && c <= 0xdf) len = 2;
+        else if (c >= 0xe0 && c <= 0xef) len = 3, lo = c == 0xe0 ? 0xa0 : 0x80, hi = c == 0xed ? 0x9f : 0xbf;
+        else if (c >= 0xf0 && c <= 0xf4) len = 4, lo = c == 0xf0 ? 0x90 : 0x80, hi = c == 0xf4 ? 0x8f : 0xbf;
+        bool good = len > 0 && len <= text.size() - i;
+        for (size_t k = 1; good && k < len; ++k) {
+            const unsigned char d = static_cast<unsigned char>(text[i + k]);
+            good = d >= (k == 1 ? lo : 0x80) && d <= (k == 1 ? hi : 0xbf);
+        }
+        if (good) {
+            out.append(text, i, len);
+            i += len;
+        } else {
+            out += "\xef\xbf\xbd";
+            ++i;
+        }
+    }
+    return out;
+}
+
 LineServer::LineServer(Handler handler, uint16_t port) : handler_(std::move(handler)), port_(port) {}
 
 LineServer::~LineServer() { stop(); }
@@ -137,7 +165,7 @@ void LineServer::client_loop(int fd) {
             std::string line = buf.substr(0, nl);
             buf.erase(0, nl + 1);
             if (line.find_first_not_of(" \r\t") == std::string::npos) continue;
-            if (!send_all(fd, handler_(line) + "\n")) {
+            if (!send_all(fd, utf8_text(handler_(line)) + "\n")) {
                 ok = false;
                 break;
             }
