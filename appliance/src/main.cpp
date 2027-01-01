@@ -707,11 +707,15 @@ int main(int argc, char** argv) {
         st.op = op_map;
         st.keys = first_start::core_setup().keys;
         st.call = first_start::core_setup().call;
-        settings::init(st);
         // A stored yes is said by load_operator.
+        for (auto& why : op_skipped)
+            st.cat_ptt_yes = st.cat_ptt_yes || why.find(settings::kCatPttRetired) != std::string::npos;
         for (const auto* m : {&config_map, &cli_map})
-            if (auto c = m->find("cat-ptt"); c != m->end() && c->second != "no" && c->second != "off")
+            if (auto c = m->find("cat-ptt"); c != m->end() && c->second != "no" && c->second != "off") {
                 std::cerr << settings::kCatPttRetired << "\n";
+                st.cat_ptt_yes = true;
+            }
+        settings::init(st);
         std::string why;
         if (!records::set_locked(g_lock_kinds, &why)) {
             std::cerr << why << "\n";

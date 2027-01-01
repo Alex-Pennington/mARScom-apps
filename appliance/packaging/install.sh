@@ -66,7 +66,7 @@ if [ "$TESTS" = 1 ]; then
     (cd "$BUILD" && ctest --timeout 14400 --output-on-failure >ctest.log 2>&1) || {
         # The failed tests' names and output; the passes are left out.
         grep -v -E '^ *Start +[0-9]+: | Passed +[0-9.]+ sec$' "$BUILD/ctest.log" >&2
-        echo "install.sh: a test failed; nothing was installed. See: (cd $BUILD && ctest --output-on-failure)" >&2
+        echo "install.sh: a test failed; nothing was installed. See: (cd $BUILD && ctest --timeout 14400 --output-on-failure)" >&2
         exit 1
     }
 fi

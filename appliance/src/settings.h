@@ -39,6 +39,9 @@ namespace settings {
 // still has, stored, in appliance.conf or on the command line.
 constexpr const char* kCatPttRetired =
     "cat-ptt is retired: the yes is read as no. The PTT line keys the radio";
+// ... and what the operator reads of it.
+constexpr const char* kCatPttNotice =
+    "The old setting \"Key by CAT command\" is set to yes on this station. It is read as no: the PTT line keys the radio.";
 
 struct Row {
     std::string key, group, label;
@@ -84,6 +87,9 @@ struct Start {
     first_start::KeyMaker keys;
     // What a changed call must be: core_setup().call; none, as check() takes it.
     first_start::CallRule call;
+    // A yes of the retired "Key by CAT command" is on this station: the PTT
+    // line's row tells the operator.
+    bool cat_ptt_yes = false;
 };
 void init(const Start& s);
 

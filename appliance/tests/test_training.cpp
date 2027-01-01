@@ -157,6 +157,29 @@ static std::string str(const JsonValue& v, const char* k) {
     return x && x->type == JsonValue::Type::String ? x->s : std::string();
 }
 
+// A practice store that an earlier program filled says so, until a reload.
+static void old_samples(Station& s, const fs::path& dir) {
+    Core& core = *s.core;
+    auto old = [&] {
+        const JsonValue r = call(core, {{"cmd", "training_status"}});
+        const JsonValue* x = r.get("samples_old");
+        CHECK(ok(r) && x && x->type == JsonValue::Type::Bool);
+        return x && x->b;
+    };
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
+    CHECK(!old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+    // The marker of an earlier program: the count alone.
+    CHECK(fs::exists(dir / "STA-T.training" / "filled"));
+    std::ofstream(dir / "STA-T.training" / "filled") << "3\n";
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "Y"}})));
+    CHECK(old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"reload", "Y"}})));
+    CHECK(!old());
+    CHECK(ok(call(core, {{"cmd", "training"}, {"on", "N"}})));
+}
+
+
 // Every reply names its store; a front end that expected the other store is
 // refused and nothing is done (phoenix_nest_mars#3, per-connection training).
 static void store_mode(Station& s) {
@@ -619,6 +642,7 @@ int main() {
         store_mode(s);
         stamp_not_passed_on(s);
         resend_in_training(s);
+        old_samples(s, dir);
         s.core->stop();
         s.far->stop();
     }

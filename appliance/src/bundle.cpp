@@ -583,27 +583,53 @@ std::string part_body(const std::string& text) { return parts::body(text); }
 
 Applied apply(const Bundle& b, Ops& ops, const std::string& source, const std::string& service) {
     Applied a;
-    for (auto e : b.book) {
-        auto old = ops.book_get(e.name);
-        e.source = source;
-        // A bundle's entries are of its service; one this station keeps for
-        // another service is left as it is.
-        if (old && old->world != service) {
-            a.problems.push_back("book entry " + e.name + ": kept, it is of the " + old->world + " service");
-            continue;
+    // The book and the schedules are in the database: one transaction, so a
+    // database error stores none of them. An entry that fails a check is
+    // reported and skipped. The channel plan is a file of its own: it is
+    // written after the commit.
+    ops.atomic([&] {
+        for (auto e : b.book) {
+            auto old = ops.book_get(e.name);
+            e.source = source;
+            // A bundle's entries are of its service; one this station keeps for
+            // another service is left as it is.
+            if (old && old->world != service) {
+                a.problems.push_back("book entry " + e.name + ": kept, it is of the " + old->world + " service");
+                continue;
+            }
+            e.world = service;
+            std::string err;
+            if (old && same_entry(*old, e)) {
+                ++a.book_same;
+                continue;
+            }
+            if (!ops.book_put(e, &err)) {
+                a.problems.push_back("book entry " + e.name + ": " + err);
+                continue;
+            }
+            ++(old ? a.book_replaced : a.book_added);
         }
-        e.world = service;
-        std::string err;
-        if (old && same_entry(*old, e)) {
-            ++a.book_same;
-            continue;
+        for (auto s : b.schedules) {
+            auto have = ops.sched_get(s.name);
+            if (have) {
+                if (have->days == s.days && have->start == s.start && have->minutes == s.minutes &&
+                    have->roster == s.roster && have->exercise == s.exercise && have->ncs == s.ncs &&
+                    have->note == s.note && have->auto_open == s.auto_open && have->channel == s.channel) {
+                    ++a.schedules_same;
+                    continue;
+                }
+                // The sitting this box last opened stays, so a reload doesn't open it twice.
+                s.last_start = have->last_start;
+                s.last_net = have->last_net;
+            }
+            std::string err;
+            if (!ops.sched_put(s, &err)) {
+                a.problems.push_back("schedule " + s.name + ": " + err);
+                continue;
+            }
+            ++(have ? a.schedules_replaced : a.schedules_added);
         }
-        if (!ops.book_put(e, &err)) {
-            a.problems.push_back("book entry " + e.name + ": " + err);
-            continue;
-        }
-        ++(old ? a.book_replaced : a.book_added);
-    }
+    });
     for (auto& c : b.channels) {
         auto have = ops.channels().get(c.name);
         Channel n;
@@ -622,26 +648,6 @@ Applied apply(const Bundle& b, Ops& ops, const std::string& source, const std::s
         std::string err;
         if (ops.channels().put(n, &err)) ++a.channels_updated;
         else a.problems.push_back("channel " + c.name + ": " + err);
-    }
-    for (auto s : b.schedules) {
-        auto have = ops.sched_get(s.name);
-        if (have) {
-            if (have->days == s.days && have->start == s.start && have->minutes == s.minutes &&
-                have->roster == s.roster && have->exercise == s.exercise && have->ncs == s.ncs &&
-                have->note == s.note && have->auto_open == s.auto_open && have->channel == s.channel) {
-                ++a.schedules_same;
-                continue;
-            }
-            // The sitting this box last opened stays, so a reload doesn't open it twice.
-            s.last_start = have->last_start;
-            s.last_net = have->last_net;
-        }
-        std::string err;
-        if (!ops.sched_put(s, &err)) {
-            a.problems.push_back("schedule " + s.name + ": " + err);
-            continue;
-        }
-        ++(have ? a.schedules_replaced : a.schedules_added);
     }
     return a;
 }

@@ -1040,7 +1040,7 @@ int main() {
             "PTT line step: in mARScom Station Setup, \"Test the transmitter into the dummy load\")";
         const std::string no_air =
             "on-air keying is not enabled: the first on-air key is not recorded on this station (the first on-air "
-            "step, on the kiosk)";
+            "step, on the STEPS screen)";
         const std::string air_why =
             no_air + ". On the station screen open SETTINGS, then STEPS, and do FIRST ON AIR";
         const std::string ptt_missing =
@@ -1048,13 +1048,13 @@ int main() {
             R"x("the PTT method in use (rts) has not been confirmed on the dummy-load bench (the bench step, then the )x"
             R"x(PTT line step: in mARScom Station Setup, \"Test the transmitter into the dummy load\")","written":null,)x"
             R"x("ptt":null,"attested":null},"first_on_air":{"ok":false,"why":"on-air keying is not enabled: the first )x"
-            R"x(on-air key is not recorded on this station (the first on-air step, on the kiosk)","written":null,)x"
+            R"x(on-air key is not recorded on this station (the first on-air step, on the STEPS screen)","written":null,)x"
             R"x("attested":null}})x";
         const std::string air_missing =
             R"x({"ok":true,"exit":0,"ptt":"rts","next":"first_on_air","held":null,"ptt_line":{"ok":true,"why":"",)x"
             R"x("written":"2099-12-31T15:00:00Z","ptt":"rts","attested":"agent"},"first_on_air":{"ok":false,"why":)x"
             R"x("on-air keying is not enabled: the first on-air key is not recorded on this station (the first on-air )x"
-            R"x(step, on the kiosk)","written":null,"attested":null}})x";
+            R"x(step, on the STEPS screen)","written":null,"attested":null}})x";
         const std::string made =
             R"x({"ok":true,"exit":0,"ptt":"rts","next":null,"held":null,"ptt_line":{"ok":true,"why":"",)x"
             R"x("written":"2099-12-31T15:00:00Z","ptt":"rts","attested":"agent"},"first_on_air":{"ok":true,"why":"",)x"

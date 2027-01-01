@@ -286,6 +286,18 @@ void Ops::exec(const char* sql) {
     }
 }
 
+void Ops::atomic(const std::function<void()>& writes) {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    exec("BEGIN IMMEDIATE");
+    try {
+        writes();
+        exec("COMMIT");
+    } catch (...) {
+        if (!sqlite3_get_autocommit(db_)) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
+        throw;
+    }
+}
+
 void Ops::set_clock(std::function<int64_t()> now) {
     std::lock_guard<std::recursive_mutex> g(mu_);
     clock_ = std::move(now);
