@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -117,10 +118,13 @@ public:
         return false;
     }
     // The same checks again, then the burst is marked asked, just before the key goes.
-    virtual bool claim_key(const KeyItem& it, std::string* error) {
+    // take: run when the claim can be made; false (with its error) claims nothing.
+    // kKeyStoreBusy: the store has another writer now, nothing was done.
+    static constexpr const char* kKeyStoreBusy = "the message store is busy";
+    virtual bool claim_key(const KeyItem& it, std::string* error,
+                           const std::function<bool(std::string*)>& take = {}) {
         (void)it;
-        (void)error;
-        return true;
+        return !take || take(error);
     }
     // The controller never got the key: the burst may be asked again.
     virtual void unclaim_key(const KeyItem& it) { (void)it; }

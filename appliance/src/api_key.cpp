@@ -6,7 +6,9 @@
 #include "gale_key.h"
 #include "json.h"
 
+#include <chrono>
 #include <filesystem>
+#include <thread>
 
 namespace pna {
 
@@ -207,10 +209,18 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         if (!is_y(req["confirm"])) return err("confirm=Y is the operator's y; nothing sent, the dialog is still held");
         GaleKey::Held h;
         std::string why;
-        if (!gk->take(id, h, &why)) return err(why);
+        if (!gk->answer(id, h, &why)) return err(why);
+        // However this y ends, its token is spent.
+        struct Spent {
+            GaleKey& gk;
+            const std::string id;
+            ~Spent() { gk.cancel(id, false); }
+        } spent{*gk, id};
         if (gk->emcon_since(h.emcon)) return err(kEmconSince);
         JsonWriter w;
         if (h.kind == "standing") {
+            // It waits for no store: taken at once.
+            if (!gk->answered(id, true, &why)) return err(why);
             if (core.emcon()) return err("EMCON is on: standing " + h.mode + " not granted");
             GaleKeyReply r = gk->grant(h);
             if (r.pending) {
@@ -243,38 +253,47 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         }
         // The very burst the token was prepared for: same WAV, same bytes, and
         // (claim_key) still written, same world and channel, not yet asked.
-        if (!gk->unchanged(h, &why)) return err(why);
-        if (gk->controller_link()) {
-            // The step can be cleared between the question and the y.
-            if (const std::string missing = key_step_missing(core, *gk); !missing.empty())
-                return err("not keyed: " + missing + "; " + h.item.burst + " stays written");
-            // Just before the submit, status.send_channel again: if the radio
-            // moved, nothing is sent and the y is asked again on the new channel.
-            const std::string now = gk->send_channel(h.item.service, &why);
-            if (now.empty()) return err("not keyed: " + why + "; " + h.item.burst + " stays written");
-            if (now != h.item.channel) {
-                KeyItem again = h.item;
-                again.channel = now;
-                GaleKey::Prepared p = gk->prepare(again);
-                if (!p.ok) return err(p.error);
-                w.begin_object()
-                    .field("ok", true)
-                    .field("kind", "air")
-                    .field("msg_id", h.item.msg_id)
-                    .field("burst", h.item.burst)
-                    .field("asked", false)
-                    .field("channel_was", h.item.channel)
-                    .field("channel", now)
-                    .field("prepare_id", p.prepare_id)
-                    .field("expires_s", p.expires_s)
-                    .raw("confirm", p.confirm)
-                    .field("note", "the station controller's channel moved from " + h.item.channel + " to " + now +
-                                       ": nothing sent; ask the y again")
-                    .end_object();
-                return w.str();
+        // A y waits for a busy message store as an operator's other commands
+        // do (Core::kOperatorWait), under the screen's 5 s. No lock is held
+        // between tries, and each try makes every check again.
+        const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        for (;;) {
+            if (!gk->answered(id, false, &why)) return err(why);
+            if (!gk->unchanged(h, &why)) return err(why);
+            if (gk->controller_link()) {
+                // The step can be cleared between the question and the y.
+                if (const std::string missing = key_step_missing(core, *gk); !missing.empty())
+                    return err("not keyed: " + missing + "; " + h.item.burst + " stays written");
+                // Just before the submit, status.send_channel again: if the radio
+                // moved, nothing is sent and the y is asked again on the new channel.
+                const std::string now = gk->send_channel(h.item.service, &why);
+                if (now.empty()) return err("not keyed: " + why + "; " + h.item.burst + " stays written");
+                if (now != h.item.channel) {
+                    KeyItem again = h.item;
+                    again.channel = now;
+                    GaleKey::Prepared p = gk->prepare(again);
+                    if (!p.ok) return err(p.error);
+                    w.begin_object()
+                        .field("ok", true)
+                        .field("kind", "air")
+                        .field("msg_id", h.item.msg_id)
+                        .field("burst", h.item.burst)
+                        .field("asked", false)
+                        .field("channel_was", h.item.channel)
+                        .field("channel", now)
+                        .field("prepare_id", p.prepare_id)
+                        .field("expires_s", p.expires_s)
+                        .raw("confirm", p.confirm)
+                        .field("note", "the station controller's channel moved from " + h.item.channel + " to " + now +
+                                           ": nothing sent; ask the y again")
+                        .end_object();
+                    return w.str();
+                }
             }
+            if (core.claim_key(h.item, &why, [&](std::string* e) { return gk->answered(id, true, e); })) break;
+            if (why != AleHost::kKeyStoreBusy || std::chrono::steady_clock::now() >= give_up) return err(why);
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
-        if (!core.claim_key(h.item, &why)) return err(why);
         GaleKeyReply r = gk->key(h);
         if (!r.reached) {
             core.unclaim_key(h.item);

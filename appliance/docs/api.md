@@ -3835,6 +3835,14 @@ is sent:
 When the controller can't be reached, nothing keys: the call says why, the burst
 stays `written` and may be prepared again.
 
+A y that finds the message store busy waits for it, up to 3 s, as an
+operator's other commands do. No lock is held in that time, and each try makes
+every check above again. Until it keys, the y is still void on EMCON,
+`key_cancel`, a newer `key_prepare` of the burst, `expires_s` and the close of
+its connection. A second `key_confirm` of the same dialog is refused. After
+3 s the call is refused with "the message store is busy", nothing is sent and
+the burst stays `written`.
+
 `{"cmd":"key_cancel","prepare_id":"KP-..."}` → `{"ok":true,"prepare_id":"KP-...","dropped":true}`
 drops a held token (`dropped` false when none was held). Send it when the
 operator answers No or leaves the dialog. Nothing is sent, and the n undoes
