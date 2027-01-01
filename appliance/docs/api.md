@@ -2238,8 +2238,8 @@ doesn't edit it.
   table and the station's `words` log are read, each file once, and a word in
   two logs is counted once. `sources[]` is the logs read, `{service, file}`
   (`service` null for the station's own). `available` is false, with `why`,
-  only when no log could be read; `why` also names a log that could not be
-  read beside ones that could. On a station with no scanner fitted (below)
+  only when no log could be read; `why` also says that a log could not be
+  read beside ones that could (it names no log). On a station with no scanner fitted (below)
   and no log, `why` is "no scanner is fitted: the station controller's radio
   table has no receiver that scans".
 - `scanner {reachable, state, engine, clock, fitted?, why?}` or null. When the

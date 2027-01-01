@@ -786,6 +786,9 @@ int main() {
             fs::rename(gale / "words-20200101.jsonl", gale / "hold2.jsonl.x");
             wh = sub(parsed(api(*core, R"({"cmd":"station_health"})")), "words_last_hour");
             CHECK(bl(wh, "available") && nm(wh, "words") == 3 && contains(str(wh, "why"), "no word log"));
+            // Two logs are missing (the station's and another service's): the
+            // reason stands one time, with no path (web#67).
+            CHECK(str(wh, "why") == "no word log");
             fs::rename(gale / "hold.jsonl.x", gale / "words-20991231.jsonl");
             fs::rename(gale / "hold2.jsonl.x", gale / "words-20200101.jsonl");
             fs::remove_all(gale / "amateur");
