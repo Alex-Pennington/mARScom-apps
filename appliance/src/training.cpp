@@ -11,7 +11,6 @@
 #include "loopback_modem.h"
 #include "ops.h"
 #include "received.h"
-#include "sha256.h"
 #include "station.h"
 
 #include <cctype>
@@ -122,7 +121,9 @@ std::string samples_mark() {
     std::string all;
     for (auto& [name, text] : training_samples()) all += name + "\n" + text + "\n";
     for (const char* t : {kWelcome, kCheckin, kNoSecretOff, kNoSecretForm, kSecretPublished, kSecret}) all += t;
-    return sha256_hex(all).substr(0, 16);
+    uint64_t h = 1469598103934665603ULL;  // FNV-1a: a change mark, not a check of anything
+    for (const unsigned char c : all) h = (h ^ c) * 1099511628211ULL;
+    return std::to_string(h);
 }
 
 }  // namespace
