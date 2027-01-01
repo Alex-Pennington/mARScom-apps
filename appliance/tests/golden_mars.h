@@ -458,17 +458,20 @@ void mars_stream_cases(const fs::path& dir) {
     CHECK(core->set_link_format("AAR9AA", "plain", &err));
     core->start();
     release_quietly(*core);
-    auto sent = [&](const std::string& name) {
+    // The `due` sends are waited for, however long the disk takes (60 s is only
+    // for a failure); then what else follows within 2 s.
+    auto sent = [&](const std::string& name, int due) {
         int n = 0;
-        for (std::string out; !(out = tape->next(100)).empty();) {
+        for (std::string out; !(out = tape->next(n < due ? 3000 : 100)).empty();) {
             add("mars/stream.txt", name + " sent " + std::to_string(++n), out);
             keep(name + " sent " + std::to_string(n), out);
         }
+        CHECK(n >= due);
     };
     add("mars/stream.txt", "send_chat",
         ApiServer::handle(*core, json_line({{"cmd", "send_chat"}, {"service", "mars"}, {"to_station", "AAR9AA"},
                                             {"call", "AAR9AA"}, {"station", "AAM497"}, {"text", "OUR CHAT"}})));
-    sent("our chat");
+    sent("our chat", 1);
     const std::string id = acp201::cp_chat_id("AAM497", kNow * 1000 + 123);
     const std::string one = traffic("AAM497", "AAR9AA", 81, "FIRST IN THE BURST");
     const std::string two = traffic("AAM497", "AAR9AA", 82, "SECOND IN THE BURST");
@@ -477,13 +480,13 @@ void mars_stream_cases(const fs::path& dir) {
     const std::string burst = "NOISE BEFORE\r\n" + old + one + chat + "ZCZC\r\n" + two + "ack|" + id + "\r\nnack|" +
                               id + "\r\ncanx|" + id + "\r\nack|NOT-OURS\r\nnoise after\r\n";
     tape->hear(burst);
-    sent("burst");
+    sent("burst", 1);
     // Traffic cut off by the next start, and one cut off at the end.
     tape->hear(one.substr(0, one.size() / 2) + two.substr(0, two.size() - 8) +
                "chat|AAR9AA221200001|AAM497 DE AAR9AA // CUT SHORT");
-    sent("cut off");
+    sent("cut off", 1);
     std::this_thread::sleep_for(std::chrono::seconds(3));
-    sent("after quiet");
+    sent("after quiet", 0);
     core->stop();
     auto rows = core->list(1000);
     std::sort(rows.begin(), rows.end(), [](const Message& a, const Message& b) {
@@ -493,6 +496,18 @@ void mars_stream_cases(const fs::path& dir) {
         add("mars/stream.txt", "row " + m.direction + " " + m.id, row_text(*core, m));
         keep("stream " + m.id, m.body);
     }
+    // The configured quiet time is the one in force: with an hour, cut-off text
+    // is held, where the program's own 5 s would answer. A slow disk can only
+    // delay a send, so it cannot turn this red.
+    auto held_modem = std::make_unique<TapeModem>();
+    TapeModem* held = held_modem.get();
+    auto quiet = mars_core(dir, "quiet", "AAM497", std::move(held_modem), 3600);
+    CHECK(quiet->set_link_format("AAR9AA", "plain", &err));
+    quiet->start();
+    release_quietly(*quiet);
+    held->hear("chat|AAR9AA221200002|AAM497 DE AAR9AA // CUT SHORT");
+    CHECK(held->next(300).empty());  // 6 s
+    quiet->stop();
 }
 
 // ---- the read results ---------------------------------------------------

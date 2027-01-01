@@ -17,6 +17,11 @@
 
 namespace pna {
 
+// `text` with each byte that is not part of a UTF-8 sequence (RFC 3629) made
+// U+FFFD; valid text comes back byte for byte. For a reply on its way out only:
+// what is stored and sent keeps its bytes.
+std::string utf8_text(const std::string& text);
+
 class LineServer {
 public:
     // Takes one request line (no newline) and returns the reply line (no newline).

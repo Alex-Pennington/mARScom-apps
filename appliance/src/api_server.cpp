@@ -3343,7 +3343,15 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
                 if (auto c = core.clear(x.id)) return c->first;
             return x.body;
         };
-        if (!filemsg::find(readable(*m), &present, f, &err)) {
+        // A short file sent with no text has the marking before FILE SIZE on one
+        // line (#47): such a message is read with the marking taken off.
+        auto unmarked = [&] {
+            received::Message alone;
+            std::string why;
+            return received::parse(readable(*m), alone, nullptr) && !alone.sections &&
+                   filemsg::find(received::text_of(alone), &present, f, &why);
+        };
+        if (!filemsg::find(readable(*m), &present, f, &err) && !unmarked()) {
             // A file long enough to go in transmission sections (208.e): read
             // from all of them.
             received::Message one, whole;

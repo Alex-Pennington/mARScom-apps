@@ -93,6 +93,11 @@ struct Start {
 };
 void init(const Start& s);
 
+// The call the station runs with. settings_list shows it for the station row,
+// as "first start", when no setting, option or configuration line has a call;
+// settings_set takes it. The values in force and the keying file do not change.
+void running_call(const std::string& call);
+
 // The value in force now, and where it came from (operator, command line,
 // config, default).
 std::string value(const std::string& key, std::string* source = nullptr);

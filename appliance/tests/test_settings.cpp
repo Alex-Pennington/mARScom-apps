@@ -124,6 +124,34 @@ int main() {
     auto ov = settings::overlay_args(op);
     CHECK((ov == std::vector<std::string>{"--max-attempts", "5", "--acks"}));
 
+    // ---- the call set at first start (#73): shown, taken, never in a file -------
+    {
+        settings::Start first;
+        first.db_dir = (dir / "first").string();
+        first.gale_dir = gale.string();
+        first.call = first_start::core_setup().call;
+        fs::create_directories(first.db_dir);
+        settings::init(first);
+        const std::string before = settings::keying_json(5);
+        settings::running_call("AB");  // a call the rule for a new one refuses
+        CHECK(settings::keying_json(5) == before && settings::value("station").empty());
+        std::string why;
+        CHECK(settings::write_keying(5, &why) && slurp(gale / "keying.json") == before + "\n");
+        JsonValue l = call({{"cmd", "settings_list"}});
+        const JsonValue* r = row(l, "station");
+        CHECK(r && str(*r, "value") == "AB" && str(*r, "source") == "first start" && !bl(*r, "pending_restart"));
+        CHECK(!ok(call({{"cmd", "settings_set"}, {"key", "station"}, {"value", "CD"}, {"confirm", "Y"}})));
+        CHECK(ok(call({{"cmd", "settings_set"}, {"key", "station"}, {"value", "ab"}, {"confirm", "Y"}})));
+        // A setting, an option or a configuration line wins over it.
+        first.config = {{"station", "CFG"}};
+        settings::init(first);
+        settings::running_call("AB");
+        l = call({{"cmd", "settings_list"}});
+        r = row(l, "station");
+        CHECK(r && str(*r, "value") == "CFG" && str(*r, "source") == "config");
+        fs::remove(gale / "keying.json");
+    }
+
     // ---- the calls ------------------------------------------------------------
     settings::Start st;
     st.db_dir = db.string();

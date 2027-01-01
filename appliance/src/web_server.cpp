@@ -4,6 +4,7 @@
 #include "gale_key.h"
 
 #include "json.h"
+#include "line_server.h"
 #include "net.h"
 #include "sha1.h"
 
@@ -641,14 +642,14 @@ void WebServer::serve_ws(int fd, const std::string& key, std::string buf) {
             const unsigned long long id = conn.id();
             raw->t = std::thread([this, raw, id, req = std::move(message), &send_frame] {
                 KeyConnection::Use use(id);
-                send_frame(web::make_frame(1, dispatch(handler_, req)));
+                send_frame(web::make_frame(1, utf8_text(dispatch(handler_, req))));
                 raw->done = true;
             });
             waiting.push_back(std::move(w));
             message.clear();
             continue;
         }
-        if (!send_frame(web::make_frame(1, dispatch(handler_, message)))) break;
+        if (!send_frame(web::make_frame(1, utf8_text(dispatch(handler_, message))))) break;
         message.clear();
     }
     reap_waiting(true);

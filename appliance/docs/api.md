@@ -1949,7 +1949,7 @@ the operator edits every other setting, the station call included.
   an `action` row (`service-calls`, `cipher`) `call` in place of the value:
   the call that sets it. `type` is `text`, `int`, `bool` (`yes`/`no`),
   `choice`, `call`, `list` or `action`. `source` is `operator`, `command
-  line`, `config` or `default`. `applies` is `now` or
+  line`, `config` or `default`; for the station call also `first start`. `applies` is `now` or
   `restart`; `pending_restart` is true when the saved value differs from the
   one in force since start. `group` filters (Station, Services, Keying,
   Display, Traffic, Book); locked rows show only with `all:"Y"`.
