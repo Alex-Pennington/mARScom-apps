@@ -329,7 +329,8 @@ void write_row(JsonWriter& w, const Row& r) {
     }
     if (r.key == "station" && g_start.call.takes) w.field("help", "This station's call: " + g_start.call.words + ".");
     else if (!r.help.empty()) w.field("help", r.help);
-    if (!r.warning.empty()) w.field("warning", r.warning);
+    if (r.key == "ptt-line" && g_start.cat_ptt_yes) w.field("warning", kCatPttNotice);
+    else if (!r.warning.empty()) w.field("warning", r.warning);
     w.end_object();
 }
 
