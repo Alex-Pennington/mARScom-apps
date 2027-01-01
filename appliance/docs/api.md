@@ -3835,6 +3835,26 @@ is sent:
 When the controller can't be reached, nothing keys: the call says why, the burst
 stays `written` and may be prepared again.
 
+A y that finds the message store busy waits for it, up to 1 s. In the field
+the store is busy for a moment only, and a short wait keeps small the time in
+which the y can meet a change. No lock is held in that time, and each try
+makes every check above again. Until it keys, the y is still void on EMCON,
+`key_cancel`, a newer `key_prepare` of the burst, `expires_s`, and a `cancel`
+or `hold` of the message. A `cancel` or `hold` that comes while the y waits
+voids it before it waits for the store itself, also when it is then refused
+(`hold` takes only `queued` traffic): its `ok` is never followed by a key from
+that y. The close of the
+connection does not void it: a y that the operator already answered stays good
+for the 1 s wait. An unanswered question is still void on a close. A second
+`key_confirm` of the same dialog is refused. After 1 s the call is refused with
+"the message store is busy", nothing is sent and the burst stays `written`. A
+y that had to wait gets one log line on the message: the time in milliseconds,
+and whether the burst was then handed to the controller.
+
+An answered y that EMCON or `expires_s` ends in the wait undoes what an n
+undoes (below), and the log says that it ended before it keyed: nothing is
+keyed later without a new y.
+
 `{"cmd":"key_cancel","prepare_id":"KP-..."}` → `{"ok":true,"prepare_id":"KP-...","dropped":true}`
 drops a held token (`dropped` false when none was held). Send it when the
 operator answers No or leaves the dialog. Nothing is sent, and the n undoes

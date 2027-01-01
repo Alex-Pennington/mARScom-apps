@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -98,6 +99,8 @@ public:
     // Never waits.
     virtual std::vector<std::string> store_problems() const { return {}; }
     virtual void note(const std::string& text) = 0;
+    // The same, on one message of ours.
+    virtual void note_on(const std::string& msg_id, const std::string& text) { note(msg_id + ": " + text); }
     // The station's channel labels (channels.h), or null for none.
     virtual ChannelPlan* channel_plan() { return nullptr; }
     // The radio's channel as the controller reports it.
@@ -117,10 +120,13 @@ public:
         return false;
     }
     // The same checks again, then the burst is marked asked, just before the key goes.
-    virtual bool claim_key(const KeyItem& it, std::string* error) {
+    // take: run when the claim can be made; false (with its error) claims nothing.
+    // kKeyStoreBusy: the store has another writer now, nothing was done.
+    static constexpr const char* kKeyStoreBusy = "the message store is busy";
+    virtual bool claim_key(const KeyItem& it, std::string* error,
+                           const std::function<bool(std::string*)>& take = {}) {
         (void)it;
-        (void)error;
-        return true;
+        return !take || take(error);
     }
     // The controller never got the key: the burst may be asked again.
     virtual void unclaim_key(const KeyItem& it) { (void)it; }
