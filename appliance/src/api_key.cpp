@@ -13,6 +13,33 @@
 namespace pna {
 
 namespace {
+// How long a y waits for a busy message store. In the field the store is busy
+// for a moment only, and a short wait keeps small the time in which the y can
+// meet an EMCON, a cancel or a channel move. Far under the screen's 5 s.
+constexpr std::chrono::seconds kKeyStoreWait{1};
+
+// One log line for a y that had to wait: how long, and whether it then keyed.
+struct Waited {
+    AleHost& core;
+    const std::string msg_id;
+    const std::chrono::steady_clock::time_point from = std::chrono::steady_clock::now();
+    long long ms = -1;  // set when the wait ends; -1: it did not wait
+    bool keyed = false;
+    void end() {
+        ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count();
+    }
+    ~Waited() {
+        if (ms < 0) return;
+        try {
+            core.note_on(msg_id, "the y waited " + std::to_string(ms) + " ms for the message store: " +
+                                     (keyed ? "then handed to the controller to key" : "then not keyed"));
+        } catch (...) {
+        }
+    }
+};
+}  // namespace
+
+namespace {
 
 std::string err(const std::string& why) {
     JsonWriter w;
@@ -253,11 +280,14 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
         }
         // The very burst the token was prepared for: same WAV, same bytes, and
         // (claim_key) still written, same world and channel, not yet asked.
-        // A y waits for a busy message store as an operator's other commands
-        // do (Core::kOperatorWait), under the screen's 5 s. No lock is held
+        // A y waits a short time for a busy message store. No lock is held
         // between tries, and each try makes every check again.
-        const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        Waited waited{core, h.item.msg_id};
+        bool busy = false;
+        const auto give_up = waited.from + kKeyStoreWait;
         for (;;) {
+            // Any way out of a wait ends its time.
+            if (busy) waited.end();
             if (!gk->answered(id, false, &why)) return err(why);
             if (!gk->unchanged(h, &why)) return err(why);
             if (gk->controller_link()) {
@@ -271,6 +301,9 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
                 if (now != h.item.channel) {
                     KeyItem again = h.item;
                     again.channel = now;
+                    // An n, a newer question or an EMCON can come during the
+                    // status read: none is followed by a new question.
+                    if (!gk->answered(id, false, &why)) return err(why);
                     GaleKey::Prepared p = gk->prepare(again);
                     if (!p.ok) return err(p.error);
                     w.begin_object()
@@ -290,8 +323,14 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
                     return w.str();
                 }
             }
-            if (core.claim_key(h.item, &why, [&](std::string* e) { return gk->answered(id, true, e); })) break;
-            if (why != AleHost::kKeyStoreBusy || std::chrono::steady_clock::now() >= give_up) return err(why);
+            const bool claimed =
+                core.claim_key(h.item, &why, [&](std::string* e) { return gk->answered(id, true, e); });
+            if (busy) waited.end();
+            if (claimed) break;
+            if (why != AleHost::kKeyStoreBusy) return err(why);
+            busy = true;
+            waited.end();
+            if (std::chrono::steady_clock::now() >= give_up) return err(why);
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
         GaleKeyReply r = gk->key(h);
@@ -305,6 +344,7 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
             return err("not keyed: the controller refused it: " + (r.reason.empty() ? "no reason given" : r.reason) +
                        "; " + h.item.burst + " stays written");
         }
+        waited.keyed = true;
         w.begin_object()
             .field("ok", true)
             .field("kind", "air")

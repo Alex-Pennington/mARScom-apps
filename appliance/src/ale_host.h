@@ -99,6 +99,8 @@ public:
     // Never waits.
     virtual std::vector<std::string> store_problems() const { return {}; }
     virtual void note(const std::string& text) = 0;
+    // The same, on one message of ours.
+    virtual void note_on(const std::string& msg_id, const std::string& text) { note(msg_id + ": " + text); }
     // The station's channel labels (channels.h), or null for none.
     virtual ChannelPlan* channel_plan() { return nullptr; }
     // The radio's channel as the controller reports it.
