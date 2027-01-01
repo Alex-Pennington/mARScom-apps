@@ -351,6 +351,16 @@ static void first_start_service(const fs::path& dir) {
     CHECK(wait_for([&] { return str(parse(cli(port, "status")), "station") == "STA-B"; }));
     r = parse(cli(port, "station card"));
     CHECK(ok(r) && str(r, "fingerprint") == fp);
+    // SETTINGS shows that call (#73), and gale-key's file is as it was: no call.
+    const auto shows_call = [&] {
+        const JsonValue s = parse(cli(port, "api settings_list"));
+        const JsonValue* rows = s.get("settings");
+        if (rows)
+            for (const JsonValue& row : rows->arr)
+                if (str(row, "key") == "station") return str(row, "value") == "STA-B" && str(row, "source") == "first start";
+        return false;
+    };
+    CHECK(shows_call());
 
     // A frequency card by hand: no frequency in any reply or the log.
     std::string all;
@@ -386,6 +396,7 @@ for (auto* never : {"5000", "10000", "2500", "3330", "MHZ"}) CHECK(!leaks(all, n
     CHECK(wait_for([&] { return str(parse(cli(port, "status")), "station") == "STA-B"; }));
     CHECK(slurp(log).find("waiting for setup_station") == std::string::npos);
     CHECK(str(parse(cli(port, "station card")), "fingerprint") == fp);
+    CHECK(shows_call());
     stop_core(pid);
 
     // A station given in the settings (here, on the command line) wins.

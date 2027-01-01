@@ -795,8 +795,12 @@ int main(int argc, char** argv) {
     bool first_start_needed = false;
     if (pair.empty() && station.empty()) {
         std::string saved;
-        if (first_start::saved_call(db_dir, saved)) station = saved;
-        else first_start_needed = true;
+        if (first_start::saved_call(db_dir, saved)) {
+            station = saved;
+            settings::running_call(station);
+        } else {
+            first_start_needed = true;
+        }
     }
 
     if (check_only) {
@@ -974,6 +978,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         if (station.empty()) return 0;  // stopped before setup
+        settings::running_call(station);
         log_line(station, "call set at first start; starting the station");
     }
 

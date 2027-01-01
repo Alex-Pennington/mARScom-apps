@@ -219,6 +219,7 @@ bool write_whole(const std::string& path, const std::string& body, mode_t mode, 
 std::mutex g_mu;
 Start g_start;
 std::map<std::string, std::string> g_started;  // each value in force at start
+std::string g_running;                         // the call the station runs with
 
 const std::set<std::string>& keying_keys() {
     static const std::set<std::string> k = {"ptt-line", "engineering-readouts", "screen-profile"};
@@ -304,6 +305,11 @@ bool save_operator_locked(std::string* err) {
 
 void write_row(JsonWriter& w, const Row& r) {
     std::string source, v = value_locked(r.key, &source);
+    const std::string raw = v;
+    if (r.key == "station" && source == "default" && !g_running.empty()) {
+        v = g_running;
+        source = "first start";
+    }
     w.begin_object()
         .field("key", r.key)
         .field("group", r.group)
@@ -325,7 +331,7 @@ void write_row(JsonWriter& w, const Row& r) {
     } else {
         w.field("value", v).field("default", r.key == "services" ? join_names(worked_tables()) : r.def).field("source", source);
         auto it = g_started.find(r.key);
-        w.field("pending_restart", r.applies == "restart" && it != g_started.end() && it->second != v);
+        w.field("pending_restart", r.applies == "restart" && it != g_started.end() && it->second != raw);
     }
     if (r.key == "station" && g_start.call.takes) w.field("help", "This station's call: " + g_start.call.words + ".");
     else if (!r.help.empty()) w.field("help", r.help);
@@ -371,7 +377,12 @@ std::string settings_set(std::map<std::string, std::string>& req, int64_t now, b
         if (r->key == "station" && g_start.call.takes) {
             std::string call = trim(req["value"]);
             for (auto& c : call) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-            if (call != value("station") && !g_start.call.takes(call))
+            std::string running;
+            {
+                std::lock_guard<std::mutex> g(g_mu);
+                running = g_running;
+            }
+            if (call != value("station") && call != running && !g_start.call.takes(call))
                 return error_reply("station: a station call: " + g_start.call.words);
         }
         if (!check(*r, req["value"], &norm, &err)) return error_reply(r->key + ": " + err);
@@ -674,9 +685,15 @@ std::vector<std::string> overlay_args(const std::map<std::string, std::string>& 
 void init(const Start& s) {
     std::lock_guard<std::mutex> g(g_mu);
     g_start = s;
+    g_running.clear();
     g_started.clear();
     for (auto& r : table())
         if (r.type != "action") g_started[r.key] = value_locked(r.key, nullptr);
+}
+
+void running_call(const std::string& call) {
+    std::lock_guard<std::mutex> g(g_mu);
+    g_running = call;
 }
 
 std::string value(const std::string& key, std::string* source) {
