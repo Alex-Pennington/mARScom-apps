@@ -18,10 +18,12 @@ void EmconHold::by_start() {
 }
 
 bool EmconHold::turn_on() {
+    // A new period also when on already: a release that was asked before this
+    // order and answered after it does not undo it. The cause stays.
+    new_period();
     if (on_) return false;
     on_ = true;
     restart_ = false;
-    new_period();
     return true;
 }
 

@@ -196,6 +196,26 @@ static void start_and_release(const fs::path& dir) {
     CHECK(yes(call(*p.a, {{"cmd", "emcon"}, {"on", "N"}, {"confirm", "Y"}, {"prepare_id", str(swap, "prepare_id")}}), "emcon"));
 }
 
+// The operator's y to a release is on its way, and EMCON on arrives first, on
+// a station that is in EMCON already: the last order is on, so the station
+// stays in it.
+static void on_again_voids_the_question(const fs::path& dir) {
+    Pair p(dir, false);
+    for (const char* cause : {"restart", "operator"}) {
+        JsonValue q = call(*p.a, {{"cmd", "emcon"}, {"on", "N"}});
+        JsonValue on = call(*p.a, {{"cmd", "emcon"}, {"on", "Y"}});
+        CHECK(yes(on, "emcon") && str(on, "emcon_cause") == cause);
+        JsonValue y = call(*p.a, {{"cmd", "emcon"}, {"on", "N"}, {"confirm", "Y"}, {"prepare_id", str(q, "prepare_id")}});
+        CHECK(yes(y, "emcon") && no(y, "released") && yes(y, "changed"));
+        CHECK(str(y, "prepare_id").size() == 16 && str(y, "prepare_id") != str(q, "prepare_id"));
+        CHECK(p.a->emcon());
+        // The y to the new question releases.
+        JsonValue off = call(*p.a, {{"cmd", "emcon"}, {"on", "N"}, {"confirm", "Y"}, {"prepare_id", str(y, "prepare_id")}});
+        CHECK(no(off, "emcon"));
+        CHECK(yes(call(*p.a, {{"cmd", "emcon"}, {"on", "Y"}}), "emcon"));  // now by an order
+    }
+}
+
 // Nothing waits and nothing is automatic: still asked.
 static void nothing_waits(const fs::path& dir) {
     Pair p(dir, false);
@@ -329,6 +349,7 @@ int main(int, char** argv) {
     fs::remove_all(dir);
     start_and_release(dir / "start");
     nothing_waits(dir / "idle");
+    on_again_voids_the_question(dir / "again");
     practice(dir / "practice");
     killed((fs::absolute(argv[0]).parent_path() / "appliance-core").string(), dir / "killed");
     fs::remove_all(dir);

@@ -2881,7 +2881,8 @@ Incoming: `received`, and:
 
 `{"cmd":"emcon","on":"Y"}` → `{"ok":true,"emcon":true,"emcon_cause":"operator"}`.
 Nothing is sent, acks included, until the operator releases it. Without `on` it
-only reports.
+only reports. `on` `Y` voids each `prepare_id` asked before it, also when EMCON
+is on already; `emcon_cause` then stays as it is.
 
 **Each start of the core is in EMCON**, whatever it was before: a restart, a
 crash, a new installation. `emcon_cause` is then `restart` (`operator` when the
