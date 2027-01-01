@@ -927,7 +927,10 @@ With the station book, compose understands its names:
   is empty, the first of the routing indicators or called stations is looked
   up the same way, so CALLS IRONSIDE goes to the call the book gives
   IRONSIDE. A tip says where it goes; a collective member the book doesn't have
-  gets a warning and goes as written.
+  gets a warning and goes as written. One that is no call messages take (3 to 12
+  of A-Z, 0-9 and -, with one letter or more, no - first or last; a routing
+  indicator is such a call) is an error, and nothing is queued: `<collective>
+  lists <member>, which messages do not take.`
 - A short name in To. A field that says who the message is for (`routing`,
   `calls`, `call`) takes the book's name of a station where the heading needs
   a call sign or routing indicator. The call takes the place of the name before
@@ -1181,7 +1184,11 @@ is never added.
 
 `send` uses the book: a station name goes to its call, and a collective sends
 one copy to each member, returned as `ids`. A name the book doesn't have goes as
-written. `send` to `ALL` is a broadcast: every station takes it, none acks it,
+written; a collective's member that the book doesn't have must be a call that
+messages take, or the whole send is refused before a copy is queued:
+`refused: <collective> lists <member>, which messages do not take. In BOOK, add
+<member> with a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more, or
+remove it from <collective>.` `send` to `ALL` is a broadcast: every station takes it, none acks it,
 and it is marked sent once it is on the air. No station may be called ALL.
 
 Optional `payload_mode` selects a data mode from the destination service's
@@ -2874,7 +2881,8 @@ Incoming: `received`, and:
 
 `{"cmd":"emcon","on":"Y"}` → `{"ok":true,"emcon":true,"emcon_cause":"operator"}`.
 Nothing is sent, acks included, until the operator releases it. Without `on` it
-only reports.
+only reports. `on` `Y` voids each `prepare_id` asked before it, also when EMCON
+is on already; `emcon_cause` then stays as it is.
 
 **Each start of the core is in EMCON**, whatever it was before: a restart, a
 crash, a new installation. `emcon_cause` is then `restart` (`operator` when the
@@ -2932,10 +2940,17 @@ of EMCON: it has no radio, and its lessons send.
   `"<id> has been handed to the station controller; wait for its result"`. A
   requeue then would key the same message twice. When the result comes back
   (keyed, refused, or unknown) the message moves on and `requeue` works.
-- `cancel` of such a message is allowed, and is the way out when no result
-  comes. It cannot stop a key already under way. The log says the message had
-  been handed to the station controller: check it before requeueing a
-  cancelled one.
+- `cancel` of such a message cannot stop a key already under way, so it is
+  refused while the result can still come (300 s from the hand-down, and from
+  a start of the core that finds it handed down): `"<id> is already with the
+  transmitter and can be on the air. Wait for its result. If no result comes in
+  5 minutes, cancel it again."` The message stays `written` and its result
+  decides its state (`sent` when it keyed, `failed` when it did not).
+- After that time `cancel` is allowed, and is the way out when no result
+  comes. The log says that the message may have been transmitted: check it
+  before requeueing a cancelled one. A result that comes later and says keyed
+  sets it to `sent`; one that says it is not known sets it to `failed`,
+  "result unknown". To stop a transmission, use EMCON.
 - After a `release` or a `requeue` the message is the operator's own, even
   when it was an automatic send (machine, routing, auto-QSL): no standing
   grant keys its new burst, only `key_prepare` and the operator's y.
@@ -2980,6 +2995,8 @@ Under rules that send transmission sections (ACP 127 208.e, ACP 126 410),
 `send_acp127`, `send_file`, `send_acp126` and `net_callup` queue one message a
 section and add `ids`, the id of each, when there is more than one;
 `parse_traffic` adds `section` and `sections`. The MARS rules send none.
+`send_acp127`, `send_file`, `send_acp126` and `net_callup` ask the queue before
+they take a serial number: a refused call uses up none.
 
 `send_file` takes the same fields as `send_acp127`, plus `file_name` (1 to
 40 bytes, no slash) and `file_b64` (the file, base64). Any `text` goes
@@ -3573,6 +3590,13 @@ That answer is the result:
 - `S_UNIDATA_REQUEST_REJECTED`: not keyed. The message becomes `failed`, shown to the operator as
   "not keyed: why". `why` is the controller's sentence, read from its `status.last` under the
   frame's sha256, because SIS carries only a reason code.
+- **A frame that did not go out whole** is not "not keyed". The words in front of `why`, here,
+  in a `status.last` settle and for `BURST.key.json`, come from `why`'s own words, as no reply
+  has a field for it: "stopped on the air" (`why` begins `cut: ` (gale-key), `cut on the
+  air: ` (a radio head) or `keyed, then cut short: `; a part of the frame, or all of it, went
+  out), "may have gone out" (`may have gone out` or `may have partly transmitted`, with no
+  such start) and "keyed with a fault" (`keyed, then: `). Any other `why` keeps "not keyed". The message is `failed` in each
+  case: nothing sends it again by itself, and `requeue` sends the whole message again.
 - No answer within the time to live plus 270 s, or a dropped connection, is not a failure by
   itself: the frame may have been keyed. The message is settled from `status.last` (below). The
   270 s are the controller's `claim-max-s` (120 s) plus its order timeout (150 s): the time to
@@ -3843,7 +3867,8 @@ makes every check above again. Until it keys, the y is still void on EMCON,
 or `hold` of the message. A `cancel` or `hold` that comes while the y waits
 voids it before it waits for the store itself, also when it is then refused
 (`hold` takes only `queued` traffic): its `ok` is never followed by a key from
-that y. The close of the
+that y. A `cancel` that comes after the y took the burst is refused (see
+"hold, release, cancel, requeue"). The close of the
 connection does not void it: a y that the operator already answered stays good
 for the 1 s wait. An unanswered question is still void on a close. A second
 `key_confirm` of the same dialog is refused. After 1 s the call is refused with

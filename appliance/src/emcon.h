@@ -38,7 +38,8 @@ public:
     std::string cause() const { return !on_ ? "" : restart_ ? "restart" : "operator"; }
     // The program started: on, whatever it was before.
     void by_start();
-    // The operator turned it on. False when it was on already.
+    // The operator turned it on: a new period, also when it was on already.
+    // False when it was on already.
     bool turn_on();
     // Fills the state's own fields of `a`, and its prepare_id.
     void stamp(EmconAsk& a) const;
@@ -48,7 +49,7 @@ public:
 private:
     void new_period();
     bool on_ = true, restart_ = true;
-    std::string period_;  // random, new each time EMCON goes on: an old y never releases a later EMCON
+    std::string period_;  // random, new at each order to go on: an old y never releases a later EMCON
 };
 
 }  // namespace pna

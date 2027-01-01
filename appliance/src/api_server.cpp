@@ -230,7 +230,12 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS");
     m.channel_serial = 1;
     m.station_serial = "1";
-    const size_t sections = acp127::build_sections(m, &err, rules).size();
+    const std::vector<std::string> trial = acp127::build_sections(m, &err, rules);
+    const size_t sections = trial.size();
+    // And what the queue refuses is refused before one too.
+    if (sections)
+        if (const std::string why = core.send_refusal(req["to_station"], m.prec, trial[0], options); !why.empty())
+            return error_reply(why);
     std::vector<std::string> ids;
     if (sections > 1) {
         // 208.f: each transmission section its own serials, the same
@@ -296,8 +301,15 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     const msgform::Rules& rules = send_rules(core, req["service"], req["to_station"]);
     if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
     std::string err;
-    const size_t sections = acp126::build_sections(m, &err, rules).size();
+    const std::vector<std::string> trial = acp126::build_sections(m, &err, rules);
+    const size_t sections = trial.size();
     if (!sections) return error_reply(err);
+    const std::string format =
+        m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
+    const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], format);
+    // What the queue refuses is refused before a serial number is used up.
+    if (const std::string why = core.send_refusal(req["to_station"], m.prec, trial[0], options); !why.empty())
+        return error_reply(why);
     // 410: each transmission section its own serials, one NR for each called
     // station (202.x(2)).
     const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
@@ -313,12 +325,9 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     }
     const std::vector<std::string> parts = acp126::build_sections(m, &err, rules);
     if (parts.empty()) return error_reply(err);
-    const std::string format =
-        m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
     std::vector<std::string> ids;
     for (const std::string& part : parts) {
-        const std::string id = core.submit(req["to_station"], m.prec, part, &err,
-                                           SendOpts::in(req["service"], req["radio_channel"], format));
+        const std::string id = core.submit(req["to_station"], m.prec, part, &err, options);
         if (id.empty()) return error_reply(err);
         ids.push_back(id);
     }
@@ -437,6 +446,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             Resolved why;
             h.calls = ops->send_targets(e->name, &why);
             h.unknown = why.unknown;
+            h.unusable = why.unusable;
             return h;
         };
         c.blocked = [ops](const std::string& to) -> std::optional<std::pair<std::string, std::string>> {
@@ -3202,8 +3212,16 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         if (prec.size() != 1) return error_reply("precedence must be Z, O, P or R");
         // A name in the station book goes to the stations it stands for: a
         // collective sends one copy to each.
-        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"]) : std::vector<std::string>{};
+        Resolved why_to;
+        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"], &why_to) : std::vector<std::string>{};
         if (to.empty()) to.push_back(req["to"]);
+        // A member the book doesn't have goes as written: refused before any
+        // copy is queued when no message can go to it.
+        if (!why_to.unusable.empty()) {
+            const auto& bad = why_to.unusable.front();
+            return error_reply("refused: " + compose::member_problem(bad.second, bad.first) + " " +
+                               compose::member_repair(bad.second, bad.first));
+        }
         // payload_mode and transport, checked as compose_send checks them: the transport first.
         const std::string payload_mode = req["payload_mode"], transport = req["transport"];
         if (const auto why = core.transport_refusal(transport); !why.empty()) return error_reply(why);
