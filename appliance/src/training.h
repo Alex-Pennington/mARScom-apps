@@ -53,9 +53,13 @@ public:
     Core& core() { return *me_; }
     const std::string& dir() const { return dir_; }
     int samples_played() const { return played_; }
+    // True when the practice store was filled with other messages than this
+    // program fills it with: it keeps them until a reload.
+    bool samples_old() const { return old_; }
     long long since() const { return since_; }
 
 private:
+    bool old_ = false;
     bool make(const std::string& call, std::unique_ptr<Core>& core, LoopbackModem*& modem, std::string* error);
     bool fill(std::string* error);
 

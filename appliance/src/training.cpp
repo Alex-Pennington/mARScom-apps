@@ -11,6 +11,7 @@
 #include "loopback_modem.h"
 #include "ops.h"
 #include "received.h"
+#include "sha256.h"
 #include "station.h"
 
 #include <cctype>
@@ -116,6 +117,14 @@ const char* kSecret =
     "THIS MESSAGE CAME ENCIPHERED IN YOUR PRACTICE KEY. YOU ARE READING IT\n"
     "BECAUSE THE PRACTICE TAPE SEALED TO YOUR CARD IS LOADED.";
 
+// Names the messages that a fill puts in the practice store.
+std::string samples_mark() {
+    std::string all;
+    for (auto& [name, text] : training_samples()) all += name + "\n" + text + "\n";
+    for (const char* t : {kWelcome, kCheckin, kNoSecretOff, kNoSecretForm, kSecretPublished, kSecret}) all += t;
+    return sha256_hex(all).substr(0, 16);
+}
+
 }  // namespace
 
 Training::Training(std::string dir, std::string call, std::shared_ptr<const Services> services)
@@ -205,14 +214,17 @@ bool Training::start(std::string* error) {
     fs::path marker = fs::path(dir_) / "filled";
     if (fs::exists(marker)) {
         std::ifstream in(marker);
-        in >> played_;
+        std::string mark;  // none in a store that an earlier program filled
+        in >> played_ >> mark;
+        old_ = mark != samples_mark();
         return true;
     }
     if (!fill(error)) {
         stop();
         return false;
     }
-    std::ofstream(marker) << played_ << "\n";
+    std::ofstream(marker) << played_ << " " << samples_mark() << "\n";
+    old_ = false;
     return true;
 }
 

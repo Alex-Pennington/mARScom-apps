@@ -2965,6 +2965,7 @@ void write_training(JsonWriter& w, Core& core, const std::shared_ptr<Training>& 
     w.field("on", t != nullptr)
         .field("since", static_cast<long long>(t ? t->since() : 0))
         .field("samples", t ? t->samples_played() : 0)
+        .field("samples_old", t && t->samples_old())
         .field("practice_station", std::string(Training::kNcs));
     // The real station's traffic, so the operator knows what waits outside.
     CoreStatus s = core.status();

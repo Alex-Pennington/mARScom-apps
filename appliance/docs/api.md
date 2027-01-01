@@ -260,7 +260,9 @@ Every guide reply has `training`.
 ## Training
 
 - `training {on:Y|N, reload:Y}` and `training_status`: `on`, `since`,
-  `samples` (sample messages played in), `practice_station` (TRAIN-NCS) and
+  `samples` (sample messages played in), `samples_old` (true when the practice
+  store holds the messages of an earlier program; `reload:Y` makes them new),
+  `practice_station` (TRAIN-NCS) and
   `real` (`received`, `queued`, `written`, `unacked`,
   `unacked_not_receipted`, `emcon` of the real station; `written` is its messages in the outbox not keyed yet).
   These two are always answered by the real station.
