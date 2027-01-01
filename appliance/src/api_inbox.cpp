@@ -1160,7 +1160,9 @@ std::string qsl(Core& core, Db& db, std::map<std::string, std::string>& req) {
             std::string err;
             std::string line = acp201::build(c, &err);
             if (line.empty()) return refused("no receipt could be made: " + err);
-            out_id = core.submit(to, 'R', line, &err, SendOpts::in(svc, "", "ACP201_CHAT"));
+            SendOpts receipt = SendOpts::in(svc, "", "ACP201_CHAT");
+            receipt.answers_heard = true;
+            out_id = core.submit(to, 'R', line, &err, receipt);
             if (out_id.empty()) return refused("receipt refused: " + err);
             // Kept with the message it is for, so "already sent" holds across a restart.
             Stmt k(db.get(), "INSERT OR REPLACE INTO inbox_receipts (out_id, msg_id, at) VALUES (?, ?, ?)");

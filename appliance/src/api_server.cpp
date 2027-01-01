@@ -439,6 +439,11 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             h.unknown = why.unknown;
             return h;
         };
+        c.blocked = [ops](const std::string& to) -> std::optional<std::pair<std::string, std::string>> {
+            auto e = ops->message_blocked(to);
+            if (!e) return std::nullopt;
+            return std::make_pair(e->name, e->call);
+        };
     }
     return c;
 }

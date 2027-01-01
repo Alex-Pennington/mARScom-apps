@@ -1094,7 +1094,12 @@ void short_names(Checker& c, const std::vector<Field>& fields, Values& val, cons
         for (auto& s : w) {
             if (names_station(s, pi, rules) || has_lower(s) || (pi.env == Env::Chat && s == "ALL")) continue;
             auto h = ctx.lookup(s);
-            if (!h || h->name != s) {
+            // A typed call, or a name, whose call messages do not take.
+            std::optional<std::pair<std::string, std::string>> bad;
+            if (ctx.blocked) bad = ctx.blocked(s);
+            if (bad) {
+                why[f.key] = " " + call_problem(bad->first, bad->second) + " " + call_repair(bad->first);
+            } else if (!h || h->name != s) {
                 why[f.key] = " A short name works when the station book has a station of that name.";
             } else if (h->kind != "station" || h->calls.size() != 1) {
                 why[f.key] = " " + s + " is a collective in the station book, and its name can't go in a heading.";
@@ -1682,6 +1687,20 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
     } else if (!to_station.empty()) {
         r.to_targets = {to_station};
     }
+    // The one place where a name has become the calls that the message goes
+    // to: a station of the book whose call messages do not take gets none.
+    for (auto& t : r.to_targets) {
+        auto bad = ctx.blocked ? ctx.blocked(t) : std::nullopt;
+        if (!bad) continue;
+        const char* key = !trim(val["to_station"]).empty() ? "to_station"
+                          : val.count("routing")           ? "routing"
+                          : val.count("calls")             ? "calls"
+                                                           : "call";
+        if (!std::any_of(c.issues.begin(), c.issues.end(),
+                         [&](const Issue& i) { return i.level == "error" && i.field == key; }))
+            c.add(key, "error", call_problem(bad->first, bad->second), call_repair(bad->first));
+        break;
+    }
 
     if (c.errors()) {
         r.issues = c.issues;
@@ -1937,6 +1956,14 @@ std::string builtin_advice(const AdviceRequest& req, const Context& ctx) {
 }
 
 bool own_call(const std::string& call) { return call != "ALL" && msgform::built_in_rules().call_sign(call); }
+
+std::string call_problem(const std::string& name, const std::string& call) {
+    return name + " has the call " + call + ", which messages do not take.";
+}
+
+std::string call_repair(const std::string& name) {
+    return "In BOOK, give " + name + " a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more.";
+}
 
 }  // namespace compose
 
