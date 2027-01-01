@@ -2916,6 +2916,7 @@ bool retire_training(const Core& core, std::shared_ptr<Training>& t, int wait_ms
             *err = "a call on another connection is still running in training: try again";
             return false;
         }
+        if (ApiServer::training_hook) ApiServer::training_hook("wait");
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     t.reset();  // the last reference: ~Training stops the practice stations
@@ -2986,6 +2987,8 @@ ApiServer::ApiServer(Core& core, uint16_t port)
 ApiServer::~ApiServer() { stop(); }
 
 bool ApiServer::start() { return server_.start(); }
+
+void (*ApiServer::training_hook)(const char* where) = nullptr;
 
 void ApiServer::stop() { server_.stop(); }
 
@@ -3126,6 +3129,7 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         return w.str();
     }
     if (auto t = training_for(core)) {
+        if (training_hook) training_hook("call");
         // The guide speaks of training while it is on.
         if (cmd.rfind("guide_", 0) == 0 || cmd == "help_ask")
             if (auto r = handle_guide(core, cmd, req, true)) return mark_training(*r);
