@@ -4450,9 +4450,11 @@ gives ok false with why.
 `{"cmd":"ale_call_release","claim":"C-1a2b"}` → `{"ok":true,"claim":"C-1a2b","to":"<ADDRESS>","released":true,"why":""}`.
 The operator ends a call placed here: the core sends the controller `release`, which keys the TWAS
 under the claim and ends the link (the controller answers `released` false, with why, while the
-TWAS is under way; the claim ends with the link). One claim is a whole round: its release, and EMCON,
-end the round on every channel of the list, and not only on the channel in work. A claim this core did not place is refused and
-nothing is sent.
+TWAS is under way; the claim ends with the link). One claim is a whole round: after
+its release, or EMCON, no other channel of the list is called. A frame already given to the transmitter
+can still go out or run to its end. The release never cuts it. EMCON cuts it on a station with
+gale-key, which asks each second. On a radio head EMCON does not cut a frame on the air
+(mARScom-station#178). A claim this core did not place is refused and nothing is sent.
 
 In training every ALE call is refused, "training: no ALE call is placed in practice", and nothing
 is sent.
