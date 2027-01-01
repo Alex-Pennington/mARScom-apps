@@ -58,6 +58,8 @@ constexpr const char* kAleTraining = "training: no ALE call is placed in practic
 // `release` (answered when queued, not when linked).
 constexpr int kAleReadMs = 5000;
 constexpr int kAleClaimMs = 15000;
+// The longest round (ale_call_prepare next_channel): the controller's own cap on the limit it gives.
+constexpr int kAleRoundMaxS = 300;
 // How many calls placed here ale_calls reports, newest first.
 constexpr size_t kAleCallsKept = 8;
 }  // namespace pna

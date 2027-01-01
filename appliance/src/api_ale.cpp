@@ -8,11 +8,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <deque>
+#include <initializer_list>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <set>
+#include <vector>
 
 namespace pna {
 
@@ -174,6 +178,60 @@ std::string collective_refusal(AleCall call, bool follow_on, bool poll, bool sel
     return "";
 }
 
+// -- the round: a call with no answer goes on to the next channel (MIL-STD-188-141B A.5.5.3.1, A.5.5.2.3)
+
+// One channel of the list the y permits, as the controller gives it.
+struct RoundChannel {
+    std::string label, why, age, lqa;  // age and lqa: JSON text, or null
+};
+struct RoundList {
+    std::vector<RoundChannel> channels;
+    int max_s = 0;
+    // The labels in order, joined by commas: a label holds no comma (the channel table's own rule).
+    std::string labels() const {
+        std::string out;
+        for (auto& c : channels) out += (out.empty() ? "" : ",") + c.label;
+        return out;
+    }
+};
+
+// A whole number lo to hi, or -1.
+int whole_of(const JsonValue* x, int lo, int hi) {
+    if (!x || x->type != JsonValue::Type::Number || !std::isfinite(x->n) || x->n != std::floor(x->n) || x->n < lo ||
+        x->n > hi)
+        return -1;
+    return static_cast<int>(x->n);
+}
+
+// The controller's list, checked and never trimmed or reordered: "" and the list, or why it is refused.
+std::string round_list(const JsonValue& body, ChannelPlan* plan, const std::string& service, RoundList& out) {
+    const JsonValue* list = member(body, "channels");
+    if (!list || !list->is_array()) return "the station controller gave no list of channels";
+    std::set<std::string> seen;
+    for (auto& e : list->arr) {
+        RoundChannel r;
+        r.label = str_of(e, "channel");
+        const auto c = plan && !r.label.empty() ? plan->by_label(r.label) : std::nullopt;
+        if (!c || c->world != service || r.label.find(',') != std::string::npos)
+            return "a channel of the station controller's list is not a channel of this service in the channel plan";
+        if (!seen.insert(c->name).second) return "the station controller's list names a channel twice";
+        r.why = str_of(e, "why");
+        if (r.why != "measured" && r.why != "not_measured" && r.why != "recent_failure")
+            return "the station controller's list gives no reason for a channel's place";
+        const JsonValue* age = member(e, "age_s");
+        r.age = age && age->type == JsonValue::Type::Number && age->n >= 0 ? ms_text(age) : "null";
+        const JsonValue *rx = member(e, "rx"), *tx = member(e, "tx");
+        r.lqa = (rx && rx->is_object()) || (tx && tx->is_object()) ? lqa_text(&e) : "null";
+        out.channels.push_back(r);
+    }
+    if (out.channels.size() < 2) return "";  // one channel: the call of always, with no round and no limits
+    out.max_s = whole_of(member(body, "max_s"), 1, kAleRoundMaxS);
+    if (out.max_s < 0) return "the station controller's list gives no time limit it can keep";
+    if (whole_of(member(body, "calls_per_channel"), 1, 1) < 0)
+        return "the station controller's list does not give one call on each channel";
+    return "";
+}
+
 std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std::string>& req) {
     const std::string service = req["service"], to = req["to"];
     if (service.empty()) return err("give the service the ALE call is in (service)");
@@ -193,9 +251,9 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         if (follow_on != req.end()) return err("amd cannot be combined with follow_on; nothing sent");
     }
     // Each LQA option is Y or N, as the kiosk sends every flag (gale-web core/api.ts encode), or true or false.
-    bool chosen[2] = {false, false};
+    bool chosen[3] = {false, false, false};
     int n = 0;
-    for (const char* option : {"lqa_poll", "lqa_select"}) {
+    for (const char* option : {"lqa_poll", "lqa_select", "next_channel"}) {
         const auto it = req.find(option);
         bool& on = chosen[n++];
         if (it == req.end()) continue;
@@ -205,6 +263,14 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     }
     const bool poll = chosen[0];
     const bool select = chosen[1];
+    const bool next = chosen[2];
+    if (next) {
+        if (address.call != AleCall::individual)
+            return err("next_channel calls one station on one channel after the other (MIL-STD-188-141B A.5.5.3.1), and "
+                       "a collective call names no one station: choose the channel; nothing sent");
+        if (poll || select || follow_on != req.end() || !req["channel"].empty())
+            return err("next_channel cannot be combined with channel, lqa_select, lqa_poll or follow_on; nothing sent");
+    }
     if (amd != req.end() && poll) return err("amd cannot be combined with lqa_poll; nothing sent");
     if (address.call != AleCall::individual)
         if (std::string why = collective_refusal(address.call, follow_on != req.end(), poll, select); !why.empty())
@@ -227,7 +293,24 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     // so the call goes where the y said.
     std::string channel;
     bool ranked = false;
-    if (select) {
+    RoundList round;
+    if (next) {
+        // The controller makes the list, best channel first. The y permits these channels and no other: the list is
+        // held with the question, shown, returned by the y, and sent in the claim as it is.
+        if (!bool_of(ale, "next_channel")) return err("next_channel is unavailable on this station; not prepared");
+        JsonWriter q;
+        q.begin_object().field("cmd", "ale_lqa_channel").field("service", service).field("to", to).field("list", true);
+        q.field("amd_chars", amd != req.end() ? static_cast<int>(amd->second.size()) : 0).end_object();
+        const auto r = gk.ask_within(q.str(), kAleReadMs);
+        if (!r.answered) return err(silence(r) + "; not prepared");
+        if (!r.ok) return err(refusal(r, "it refused the list of channels") + "; not prepared");
+        if (why = round_list(r.body, core.channel_plan(), service, round); !why.empty())
+            return err(why + "; not prepared");
+        channel = round.channels.empty() ? str_of(r.body, "channel") : round.channels.front().label;
+        const auto c = core.channel_plan() ? core.channel_plan()->by_label(channel) : std::nullopt;
+        if (!c || c->world != service)
+            return err("the channel the station controller gives is not in this service's channel plan; not prepared");
+    } else if (select) {
         JsonWriter q;
         q.begin_object().field("cmd", "ale_lqa_channel").field("service", service).field("to", to).end_object();
         const auto r = gk.ask_within(q.str(), kAleReadMs);
@@ -257,6 +340,8 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (follow_on != req.end()) h.follow_on = follow_on->second;
     if (amd != req.end()) h.amd = amd->second;
     h.ale_lqa_poll = poll;
+    const bool is_round = round.channels.size() > 1;
+    if (is_round) h.phrase = std::to_string(round.max_s) + " " + round.labels();  // what the question names
     h.emcon = emcon;
     int expires_s = 0;
     const std::string id = gk.hold_ale_call(h, &expires_s);
@@ -275,8 +360,16 @@ std::string prepare_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     if (!h.follow_on.empty()) w.field("follow_on", h.follow_on);
     if (!h.amd.empty()) w.field("amd", h.amd).field("text", "AMD: " + h.amd);
     if (address.call != AleCall::individual) w.field("call", ale_call_name(address.call));
+    if (next) w.field("next_channel", is_round);
+    if (is_round) {
+        w.field("calls_per_channel", 1).field("max_s", round.max_s);
+        w.begin_array("channels");
+        for (auto& c : round.channels)
+            w.begin_object().field("channel", c.label).field("why", c.why).raw("age_s", c.age).raw("lqa", c.lqa).end_object();
+        w.end_array();
+    }
     w.end_object().end_object();
-    core.note("ALE call to " + to + " (" + shown_service(service) + ", " + channel + ") prepared for the operator's y");
+    core.note("ALE call to " + to + " (" + shown_service(service) + ", " + (is_round ? round.labels() : channel) + ") prepared for the operator's y");
     return w.str();
 }
 
@@ -293,6 +386,15 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     GaleKey::Held h;
     std::string why;
     if (!gk.take_ale_call(id, h, &why)) return err(why);
+    // A round's y returns the list the screen showed, and permits that list. Any other answer spends the question, as a
+    // step's wrong answer does: the screen asks again, and the operator reads the list again.
+    const size_t cut = h.phrase.find(' ');
+    const std::string labels = cut == std::string::npos ? "" : h.phrase.substr(cut + 1);
+    const auto shown = req.find("channels");
+    if (!labels.empty() && (shown == req.end() || shown->second != labels))
+        return err("the list of channels that came with the y is not the list of this question: nothing sent; ask again");
+    if (labels.empty() && shown != req.end())
+        return err("channels came with the y, and this question names one channel: nothing sent; ask again");
     // An operator claim with `to`: the controller tunes the channel, reads it
     // back, and keys each frame of the call through gale-key, control local.
     JsonWriter q;
@@ -310,6 +412,15 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
     // A collective call names its kind; an individual call's claim is as it always was.
     const AleCall call = ale_address(h.item.to).call;
     if (call != AleCall::individual) q.field("call", ale_call_name(call));
+    if (!labels.empty()) {
+        std::string list = "[";
+        for (size_t at = 0; at <= labels.size();) {
+            const size_t end = std::min(labels.find(',', at), labels.size());
+            list += (at ? ",\"" : "\"") + json_escape(labels.substr(at, end - at)) + "\"";
+            at = end + 1;
+        }
+        q.raw("channels", list + "]").field("round_max_s", std::atoi(h.phrase.c_str()));
+    }
     q.end_object();
     GaleKey::Sending sending(gk, h.emcon);
     if (!sending.ok()) return err(kEmconSince);
@@ -346,7 +457,7 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         d.push_front({claim, h.item.to, h.service, h.item.channel, now_text()});
         while (d.size() > kAleCallsKept) d.pop_back();
     }
-    core.note("ALE call to " + h.item.to + " (" + shown_service(h.service) + ", " + h.item.channel +
+    core.note("ALE call to " + h.item.to + " (" + shown_service(h.service) + ", " + (labels.empty() ? h.item.channel : labels) +
               ") placed on the operator's y: claim " + claim + (granted ? ", granted" : ", waiting for the radio"));
     JsonWriter w;
     w.begin_object()
@@ -358,6 +469,7 @@ std::string confirm_reply(AleHost& core, GaleKey& gk, std::map<std::string, std:
         .field("channel", h.item.channel)
         .field("granted", granted);
     if (call != AleCall::individual) w.field("call", ale_call_name(call));
+    if (!labels.empty()) w.field("next_channel", true);
     if (!granted) w.field("waiting", str_of(r.body, "waiting"));
     w.end_object();
     return w.str();
@@ -372,6 +484,53 @@ std::string cancel_reply(GaleKey& gk, std::map<std::string, std::string>& req) {
     JsonWriter w;
     w.begin_object().field("ok", true).field("prepare_id", id).field("dropped", d == GaleKey::StepDrop::dropped).end_object();
     return w.str();
+}
+
+// One of `known`, else `other`: a word this core does not know is never passed on as it is.
+std::string one_of(const std::string& word, std::initializer_list<const char*> known, const char* other) {
+    for (const char* k : known)
+        if (word == k) return word;
+    return other;
+}
+
+// The round of claim `claim` (status.ale.rounds), or nullptr: none, or a controller that no longer has it.
+const JsonValue* round_of(const JsonValue& st, const std::string& claim) {
+    const JsonValue* ale = member(st, "ale");
+    const JsonValue* rounds = ale ? member(*ale, "rounds") : nullptr;
+    if (claim.empty() || !rounds || !rounds->is_array()) return nullptr;
+    for (auto& r : rounds->arr)
+        if (str_of(r, "claim") == claim) return &r;
+    return nullptr;
+}
+
+// The contract's AleRound. A channel's result this core does not know reads not_known, never not_tried.
+void write_round(JsonWriter& w, const JsonValue& r) {
+    const bool running = str_of(r, "state") == "running";
+    const std::string current = str_of(r, "current");
+    const int max_s = whole_of(member(r, "max_s"), 1, kAleRoundMaxS);
+    const JsonValue* list = member(r, "channels");
+    const bool any = list && list->is_array();
+    w.begin_object("round").field("state", running ? "running" : "ended");
+    if (running) w.field_null("end");
+    else w.field("end", one_of(str_of(r, "end"), {"linked", "no_answer", "stopped", "emcon"}, "failed"));
+    w.field("why", str_of(r, "why"));
+    if (current.empty()) w.field_null("current");
+    else w.field("current", current);
+    w.field("of", any ? static_cast<int>(list->arr.size()) : 0).field("calls_per_channel", 1);
+    if (max_s < 0) w.field_null("max_s");
+    else w.field("max_s", max_s);
+    w.field("started", str_of(r, "started")).field("at", str_of(r, "at"));
+    w.begin_array("channels");
+    if (any)
+        for (auto& c : list->arr)
+            w.begin_object()
+                .field("channel", str_of(c, "channel"))
+                .field("result", one_of(str_of(c, "result"),
+                                        {"waits", "listening", "calling", "busy", "no_answer", "answered", "not_tried"},
+                                        "not_known"))
+                .field("why", str_of(c, "why"))
+                .end_object();
+    w.end_array().end_object();
 }
 
 // One call's state, from the controller's status: linked while status.linked
@@ -431,11 +590,13 @@ void write_state(JsonWriter& w, const Placed& p, const JsonValue& st) {
         state = "ended";
         why = "the station controller no longer holds it, and gave no outcome";
     }
+    const JsonValue* round = round_of(st, p.claim);
+    const std::string on = round ? str_of(*round, "current") : std::string();  // the channel in work, or the last one
     w.begin_object()
         .field("claim", p.claim)
         .field("to", p.to)
         .field("service", p.service)
-        .field("channel", p.channel)
+        .field("channel", on.empty() ? p.channel : on)
         .field("placed", p.placed)
         .field("state", state)
         .field("why", why)
@@ -448,8 +609,10 @@ void write_state(JsonWriter& w, const Placed& p, const JsonValue& st) {
         .raw("reply_tx_start_ms", ms_text(reply ? member(*reply, "reply_tx_start_ms") : nullptr))
         .raw("reply_rx_path_ms", ms_text(reply ? member(*reply, "reply_rx_path_ms") : nullptr))
         // An LQA poll's measurement, both ways, from its polled outcome; null for any other state.
-        .raw("lqa", state == "polled" && outcome ? lqa_text(member(*outcome, "lqa")) : "null")
-        .end_object();
+        .raw("lqa", state == "polled" && outcome ? lqa_text(member(*outcome, "lqa")) : "null");
+    if (round) write_round(w, *round);
+    else w.field_null("round");
+    w.end_object();
 }
 
 std::string calls_reply(AleHost& core, GaleKey& gk) {
@@ -472,6 +635,7 @@ std::string calls_reply(AleHost& core, GaleKey& gk) {
         .field("running", run && run->type == JsonValue::Type::Bool && run->b)
         .field("lqa_poll", bool_of(a, "lqa_poll"))
         .field("lqa_select", bool_of(a, "lqa_select"))
+        .field("next_channel", bool_of(a, "next_channel"))
         .field("service", str_of(a, "service"))
         .field("why", no_ale(st).empty() ? str_of(a, "why") : no_ale(st));
     if (const auto* choices = member(a, "follow_on"); choices && choices->is_array()) {

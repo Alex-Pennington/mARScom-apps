@@ -749,6 +749,252 @@ int main() {
         ctl->replies["status"] = status_was;
     }
 
+    // ---- The round (mARScom-link#29; MIL-STD-188-141B A.5.5.2.3, A.5.5.3.1): a call with no answer goes on to the
+    // next channel of the list that one y permits.
+    {
+        auto rc = std::make_shared<FakeController>();
+        Clock rclock;
+        fs::create_directories(s.dir / "round");
+        auto rcore = make_core(s.dir / "round", "STA-R");
+        rcore->set_ops(std::make_shared<pna::Ops>("STA-R", (s.dir / "round" / "book.db").string()));
+        auto rgk = std::make_shared<pna::GaleKey>(rc, (s.dir / "round-outbox").string());
+        rgk->set_clock([&rclock] { return rclock.t.load(); });
+        rcore->set_gale_key(rgk);
+        start_released(*rcore);
+        const std::string plain = status();
+        auto with = [&](const std::string& more, std::string st = status()) {
+            st.insert(st.size() - 2, more);
+            return st;
+        };
+        const std::string able = with(R"(,"next_channel":true)");
+        rc->replies["claim"] = R"({"ok":true,"claim":"C-77aa","granted":true,"radio":"ft897d","linked":[]})";
+        rc->replies["release"] = R"({"ok":true,"released":true})";
+        for (const char* l : {"ONE-A", "TWO", "THREE"})
+            CHECK(okv(parsed(api(*rcore, std::string(R"({"cmd":"channel_put","name":")") + l + R"(","service":"amateur"})"))));
+        CHECK(okv(parsed(api(*rcore, R"({"cmd":"channel_put","name":"ELSEWHERE","service":"mars"})"))));  // another service's
+        const std::string rows =
+            R"({"channel":"TWO","why":"measured","age_s":61.24,"rx":{"ber":2,"sinad":18},"tx":{"ber":4,"sinad":15}},)"
+            R"({"channel":"ONE-A","why":"not_measured","age_s":null,"rx":null,"tx":null},)"
+            R"({"channel":"THREE","why":"recent_failure","age_s":12,"rx":null,"tx":null})";
+        auto list = [](const std::string& channels, const std::string& limits = R"("calls_per_channel":1,"max_s":180)") {
+            return R"({"ok":true,"channel":"TWO","ranked":true,"channels":[)" + channels + "]," + limits + "}";
+        };
+        auto ask = [&](const std::string& more = R"(,"next_channel":"Y")") {
+            return parsed(api(*rcore, R"({"cmd":"ale_call_prepare","service":"amateur","to":"STAB1")" + more + "}"));
+        };
+        auto yes = [&](const pna::JsonValue& v, const std::string& more) {
+            rclock.add(1);
+            return parsed(api(*rcore, R"({"cmd":"ale_call_confirm","confirm":"Y","prepare_id":")" + str(v, "prepare_id") +
+                                          "\"" + more + "}"));
+        };
+        const std::string shown = R"(,"channels":"TWO,ONE-A,THREE")";
+
+        // A controller that does not know the round: refused before it is asked for a list.
+        rc->replies["status"] = plain;
+        rc->replies["ale_lqa_channel"] = list(rows);
+        pna::JsonValue v = ask();
+        CHECK(!okv(v) && contains(err_of(v), "next_channel is unavailable") && rc->count("ale_lqa_channel") == 0);
+        CHECK(!bl(sub(parsed(api(*rcore, R"({"cmd":"ale_calls"})")), "ale"), "next_channel"));
+        rc->replies["status"] = able;
+        CHECK(bl(sub(parsed(api(*rcore, R"({"cmd":"ale_calls"})")), "ale"), "next_channel"));
+
+        // What it does not go with; nothing is asked of the controller.
+        rc->clear();
+        for (const char* more : {R"(,"next_channel":"Y","channel":"TWO")", R"(,"next_channel":"Y","lqa_select":"Y")",
+                                 R"(,"next_channel":"Y","lqa_poll":"Y")", R"(,"next_channel":"Y","follow_on":"data")",
+                                 R"(,"next_channel":"maybe")"})
+            CHECK(!okv(ask(more)));
+        v = parsed(api(*rcore, R"({"cmd":"ale_call_prepare","service":"amateur","to":"BOB,EDGAR","next_channel":"Y"})"));
+        CHECK(!okv(v) && contains(err_of(v), "collective"));
+        CHECK(rc->got().empty());
+
+        // The question names the channels in the controller's order, each with its reason, and the limits.
+        v = ask(R"(,"next_channel":"Y","amd":"HELLO")");
+        CHECK(okv(v));
+        {
+            const pna::JsonValue c = sub(v, "confirm");
+            CHECK(bl(c, "next_channel") && str(c, "channel") == "TWO" && nm(c, "max_s") == 180 &&
+                  nm(c, "calls_per_channel") == 1 && str(c, "amd") == "HELLO");
+            const pna::JsonValue* l = c.get("channels");
+            CHECK(l && l->is_array() && l->arr.size() == 3);
+            if (l && l->arr.size() == 3) {
+                CHECK(str(l->arr[0], "channel") == "TWO" && str(l->arr[1], "channel") == "ONE-A" &&
+                      str(l->arr[2], "channel") == "THREE");
+                for (auto& e : l->arr) CHECK(keys_are(e, "AleRoundChoice"));
+                CHECK(code_of(l->arr[0].get("lqa"), "tx_sinad") == 15 && std::fabs(nm(l->arr[0], "age_s") - 61.2) < 1e-9);
+                CHECK(l->arr[1].get("lqa")->type == pna::JsonValue::Type::Null);
+                CHECK(str(l->arr[2], "why") == "recent_failure");
+            }
+            const auto q = parsed(rc->last("ale_lqa_channel"));
+            CHECK(bl(q, "list") && nm(q, "amd_chars") == 5 && str(q, "to") == "STAB1");
+        }
+        CHECK(rc->acts() == 0);
+
+        // The y returns the list that was shown. Another order, a channel less, a channel more, no list: nothing is
+        // sent, and the question is spent.
+        for (const char* wrong : {"", R"(,"channels":"ONE-A,TWO,THREE")", R"(,"channels":"TWO,ONE-A")",
+                                  R"(,"channels":"TWO,ONE-A,THREE,FOUR")", R"(,"channels":"")"}) {
+            v = ask();
+            auto r = yes(v, wrong);
+            CHECK(!okv(r) && contains(err_of(r), "not the list of this question"));
+            CHECK(!okv(yes(v, shown)));
+            CHECK(rc->acts() == 0);
+        }
+
+        // The controller's list at the y is not asked again: the claim carries the list that was shown, and no other.
+        v = ask(R"(,"next_channel":"Y","amd":"HELLO")");
+        rc->replies["ale_lqa_channel"] = list(R"({"channel":"THREE","why":"measured"},{"channel":"TWO","why":"measured"})");
+        auto r = yes(v, shown);
+        CHECK(okv(r) && str(r, "claim") == "C-77aa" && str(r, "channel") == "TWO" && bl(r, "next_channel"));
+        CHECK(rc->count("claim") == 1);
+        CHECK(rc->last("claim") ==
+              R"({"cmd":"claim","owner":"core","service":"amateur","kind":"operator","to":"STAB1","channel":"TWO",)"
+              R"("confirmed":true,"amd":"HELLO","channels":["TWO","ONE-A","THREE"],"round_max_s":180})");
+        CHECK(!okv(yes(v, shown)) && rc->count("claim") == 1);
+        rc->replies["ale_lqa_channel"] = list(rows);
+
+        // EMCON between the question and the y, and EMCON switched on and off again: no claim.
+        rc->clear();
+        v = ask();
+        CHECK(okv(parsed(api(*rcore, R"({"cmd":"emcon","on":"Y"})"))));
+        CHECK(!okv(yes(v, shown)) && !okv(ask()));
+        release_emcon(*rcore);
+        CHECK(!okv(yes(v, shown)) && rc->acts() == 0);
+        // EMCON while the controller takes the claim: the one claim is given back, and with it every channel.
+        v = ask();
+        rc->on_cmd = [&](const std::string& cmd) {
+            if (cmd != "claim") return;
+            std::thread t([&] { api(*rcore, R"({"cmd":"emcon","on":"Y"})"); });
+            t.detach();
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        };
+        r = yes(v, shown);
+        rc->on_cmd = nullptr;
+        CHECK(!okv(r) && rc->count("claim") == 1 && rc->count("release") == 1 && contains(rc->last("release"), "C-77aa"));
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        release_emcon(*rcore);
+
+        // A list this core does not accept: refused, never shortened, and no question.
+        rc->clear();
+        struct BadList {
+            std::string reply;
+            const char* why;
+        };
+        const std::string one = R"({"channel":"ONE-A","why":"measured"})";
+        for (const BadList& b :
+             {BadList{R"({"ok":true,"channel":"TWO","ranked":true})", "gave no list"},
+              {list(one + R"(,{"channel":"ELSEWHERE","why":"measured"})"), "not a channel of this service"},
+              {list(one + R"(,{"channel":"NOWHERE","why":"measured"})"), "not a channel of this service"},
+              {list(one + R"(,{"channel":"ONE-A,TWO","why":"measured"})"), "not a channel of this service"},
+              {list(one + R"(,{"why":"measured"})"), "not a channel of this service"},
+              {list(one + "," + one), "twice"},
+              {list(one + R"(,{"channel":"TWO","why":"because"})"), "no reason"},
+              {list(rows, R"("calls_per_channel":1,"max_s":301)"), "time limit"},
+              {list(rows, R"("calls_per_channel":1,"max_s":0)"), "time limit"},
+              {list(rows, R"("calls_per_channel":1,"max_s":9.5)"), "time limit"},
+              {list(rows, R"("calls_per_channel":1)"), "time limit"},
+              {list(rows, R"("calls_per_channel":2,"max_s":180)"), "one call on each channel"}}) {
+            rc->replies["ale_lqa_channel"] = b.reply;
+            v = ask();
+            if (!contains(err_of(v), b.why)) std::printf("a bad list: %s\n", err_of(v).c_str());
+            CHECK(!okv(v) && contains(err_of(v), b.why) && !has(v, "prepare_id"));
+        }
+        CHECK(rc->acts() == 0);
+
+        // One channel, or none: the call of always, on that channel, with no round.
+        for (const std::string& few : {list(R"({"channel":"THREE","why":"measured"})"),
+                                       std::string(R"({"ok":true,"channel":"THREE","ranked":false,"channels":[]})")}) {
+            rc->clear();
+            rc->replies["ale_lqa_channel"] = few;
+            v = ask();
+            const auto c = sub(v, "confirm");
+            CHECK(okv(v) && has(c, "next_channel") && !bl(c, "next_channel") && str(c, "channel") == "THREE" &&
+                  !has(c, "channels") && !has(c, "max_s"));
+            r = yes(v, "");
+            CHECK(okv(r) && !has(r, "next_channel"));
+            CHECK(rc->last("claim") ==
+                  R"({"cmd":"claim","owner":"core","service":"amateur","kind":"operator","to":"STAB1","channel":"THREE",)"
+                  R"("confirmed":true})");
+        }
+
+        // A screen that does not know the round: its question and its claim are byte for byte as before, whether the
+        // controller can do a round or not; and a list that comes with its y is refused.
+        for (const std::string& st : {plain, able})
+            for (const char* more : {"", R"(,"next_channel":"N")"}) {
+                rc->clear();
+                rc->replies["status"] = st;
+                const std::string text = api(*rcore, R"({"cmd":"ale_call_prepare","service":"amateur","to":"STAB1")" +
+                                                         std::string(more) + "}");
+                v = parsed(text);
+                CHECK(text == R"({"ok":true,"prepare_id":")" + str(v, "prepare_id") +
+                                  R"(","expires_s":120,"confirm":{"kind":"ale_call","to":"STAB1","service":"amateur",)"
+                                  R"("channel":"PRAC-SEND","lqa_poll":false,"lqa_select":false,"lqa_ranked":false,)"
+                                  R"("control":"local"},"store_mode":"real"})");
+                CHECK(okv(yes(v, "")) && rc->count("ale_lqa_channel") == 0);
+                CHECK(rc->last("claim") ==
+                      R"({"cmd":"claim","owner":"core","service":"amateur","kind":"operator","to":"STAB1",)"
+                      R"("channel":"PRAC-SEND","confirmed":true})");
+            }
+        rc->clear();
+        v = ask("");
+        CHECK(!okv(yes(v, shown)) && rc->acts() == 0);
+
+        // The round, from the controller: each channel with one result, while it runs and after its end.
+        auto round = [&](const std::string& head, const std::string& channels, const std::string& radios = "[]",
+                         const std::string& last = "[]") {
+            return with(R"(,"next_channel":true,"rounds":[{"claim":"C-other","state":"running","channels":[]},)"
+                        R"({"claim":"C-77aa","to":"STAB1","service":"amateur",)" + head +
+                            R"(,"of":3,"calls_per_channel":1,"max_s":180,"started":"2099-12-31T15:00:00Z","channels":[)" +
+                            channels + "]}]",
+                        status("[]", last, radios));
+        };
+        auto first = [&] { return parsed(api(*rcore, R"({"cmd":"ale_calls"})")).get("calls")->arr.at(0); };
+        rc->replies["status"] =
+            round(R"("state":"running","end":null,"why":"","current":"ONE-A","at":"")",
+                  R"({"channel":"TWO","result":"no_answer","why":"no response"},{"channel":"ONE-A","result":"calling"},)"
+                  R"({"channel":"THREE","result":"waits"})",
+                  R"([{"radio":"ft897d","claim":{"claim":"C-77aa","to":"STAB1"}}])");
+        pna::JsonValue c0 = first();
+        CHECK(keys_are(c0, "AleCallState") && str(c0, "state") == "calling" && str(c0, "channel") == "ONE-A");
+        pna::JsonValue rd = sub(c0, "round");
+        CHECK(keys_are(rd, "AleRound") && str(rd, "state") == "running" && str(rd, "current") == "ONE-A" &&
+              rd.get("end")->type == pna::JsonValue::Type::Null && nm(rd, "of") == 3 && nm(rd, "max_s") == 180);
+        CHECK(rd.get("channels") && rd.get("channels")->arr.size() == 3);
+        for (auto& e : rd.get("channels")->arr) CHECK(keys_are(e, "AleRoundChannel"));
+        CHECK(str(rd.get("channels")->arr[0], "result") == "no_answer" && str(rd.get("channels")->arr[2], "result") == "waits");
+
+        // The same from another connection: a screen that lost its own reads the round again, and can end it.
+        {
+            std::string other, ended;
+            std::thread t([&] {
+                pna::KeyConnection c2;
+                other = api(*rcore, R"({"cmd":"ale_calls"})");
+                ended = api(*rcore, R"({"cmd":"ale_call_release","claim":"C-77aa"})");
+            });
+            t.join();
+            CHECK(str(sub(parsed(other).get("calls")->arr.at(0), "round"), "current") == "ONE-A");
+            CHECK(okv(parsed(ended)) && rc->count("release") == 1 && contains(rc->last("release"), "C-77aa"));
+        }
+        rc->replies["status"] =
+            round(R"("state":"ended","end":"emcon","why":"EMCON is on","current":"ONE-A","at":"2099-12-31T15:01:00Z")",
+                  R"({"channel":"TWO","result":"busy"},{"channel":"ONE-A","result":"melted"},{"channel":"THREE","result":"not_tried"})",
+                  "[]", R"([{"claim":"C-77aa","to":"STAB1","service":"amateur","result":"failed","why":"EMCON is on"}])");
+        c0 = first();
+        rd = sub(c0, "round");
+        CHECK(str(c0, "state") == "failed" && str(rd, "end") == "emcon" && str(rd, "at") == "2099-12-31T15:01:00Z");
+        // A result this core does not know is not known: it never reads as not sent. An end it does not know is a failure.
+        CHECK(str(rd.get("channels")->arr[1], "result") == "not_known");
+        rc->replies["status"] = round(R"("state":"ended","end":"tired","current":"TWO")", "");
+        rd = sub(first(), "round");
+        CHECK(str(rd, "end") == "failed" && rd.get("channels")->arr.empty());
+        // The controller no longer has it: null, and the call says that no outcome was given.
+        rc->replies["status"] = able;
+        c0 = first();
+        CHECK(c0.get("round") && c0.get("round")->type == pna::JsonValue::Type::Null &&
+              contains(str(c0, "why"), "no outcome") && keys_are(c0, "AleCallState"));
+        rcore->stop();
+    }
+
     // ---- The web port runs the calls that wait on the controller off its reader.
     {
         CHECK(pna::web::waits_on_controller(R"({"cmd":"ale_call_prepare","rid":1})"));

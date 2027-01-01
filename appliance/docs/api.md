@@ -4279,6 +4279,25 @@ checks the selected calling channel and traffic role against the
 local service and channel tables. Omitting `follow_on` places an
 ordinary ALE call.
 
+For a call that goes on to the next channel when there is no answer (a round, MIL-STD-188-141B
+A.5.5.2.3 and A.5.5.3.1), set `next_channel` Y. It needs `ale_calls.ale.next_channel` true and an
+individual address. It does not go with `channel`, `lqa_select`, `lqa_poll` or `follow_on`. `amd`
+goes with the call on each channel. The core asks the controller for the list of channels, best
+first, and the confirmation adds
+
+    "next_channel":true,"calls_per_channel":1,"max_s":180,
+    "channels":[{"channel":"<LABEL>","why":"measured","age_s":61.2,
+                 "lqa":{"rx_ber":2,"rx_sinad":18,"tx_ber":4,"tx_sinad":15}},
+                {"channel":"<LABEL 2>","why":"not_measured","age_s":null,"lqa":null}]
+
+`channel` is the first of them. `why` is `measured`, `not_measured` or `recent_failure` (last).
+`max_s` is the longest time of the round, at most 300 s. The screen shows the whole list and both
+limits before the y: the y permits these channels and no other. Each row is the contract's
+`AleRoundChoice`. When the controller gives fewer than two channels, this is an ordinary call on that
+channel: `next_channel` is false, and the confirmation has no list and no limits. The core does not
+shorten a list or change its order. It refuses the prepare when a channel is not in the service's
+channel plan or is there twice, or when a limit is missing or out of range.
+
 `{"cmd":"ale_call_prepare","service":"S","to":"<ADDRESS>"}`, or with the operator's pick of channel,
 `{"cmd":"ale_call_prepare","service":"S","to":"<ADDRESS>","channel":"<LABEL>"}` →
 
@@ -4313,7 +4332,18 @@ and, for a collective call, with its `call`:
     {"cmd":"claim","owner":"core","service":"S","kind":"operator","to":"BOB,EDGAR,SAMUEL","channel":"<LABEL>",
      "confirmed":true,"call":"group"}
 
-with no `hold_s` (the controller's `claim-max-s`), and answers
+For a round, the y returns the list that the screen showed: `channels` is one string, the labels in
+order, joined by commas with no space added (a label holds no comma):
+
+    {"cmd":"ale_call_confirm","prepare_id":"AC-...","confirm":"Y","channels":"<LABEL>,<LABEL 2>"}
+
+A list that is missing or different, or a list with the y of an ordinary call, is refused, nothing is
+sent, and the question is spent: prepare again. The claim then carries the list and the time limit,
+and the reply carries `next_channel` true:
+
+    {"cmd":"claim",...,"channel":"<LABEL>","confirmed":true,"channels":["<LABEL>","<LABEL 2>"],"round_max_s":180}
+
+The claim has no `hold_s` (the controller's `claim-max-s` applies), and the core answers
 
     {"ok":true,"kind":"ale_call","claim":"C-1a2b","to":"<ADDRESS>","service":"S","channel":"<LABEL>","granted":true}
 
@@ -4337,14 +4367,14 @@ dialog held by another connection is refused. `key_cancel` never drops an ALE ca
 `{"cmd":"ale_calls"}` (read only) → the controller's `status`, read for the kiosk:
 
     {"ok":true,
-     "ale":{"radio":"ft897d","running":true,"lqa_poll":true,"lqa_select":true,"service":"S","why":"",
+     "ale":{"radio":"ft897d","running":true,"lqa_poll":true,"lqa_select":true,"next_channel":true,"service":"S","why":"",
             "lqa":[{"service":"S","to":"<ADDRESS>","channel":"<LABEL>","failed":false,
                     "lqa":{"rx_ber":2,"rx_sinad":18,"tx_ber":4,"tx_sinad":15}}]},
      "calls":[{"claim":"C-1a2b","to":"<ADDRESS>","service":"S","channel":"<LABEL>","placed":"...Z",
                "state":"linked","why":"","since":"...Z","at":"",
                "reply_ms":1043.5,"twr_ms":1306.7,"reply_early_ms":4.0,
                "reply_unmeasured":["rx_path","tx_start"],"reply_tx_start_ms":45.2,"reply_rx_path_ms":12.3,
-               "lqa":null}],
+               "lqa":null,"round":null}],
      "linked":[{"to":"<ADDRESS>","role":"caller","service":"S","channel":"<LABEL>","since":"...Z"}],
      "answers":[{"from":"<ADDRESS>","service":"S","channel":"<LABEL>","result":"linked","why":"","at":"...Z",
                  "answer_tx_ms":802.0,"answer_order_ms":3.1,"answer_gate_ms":63.0,"answer_send_ms":7.0,
@@ -4380,6 +4410,15 @@ dialog held by another connection is refused. `key_cancel` never drops an ALE ca
   `tx_ber` and `tx_sinad`, how the called station heard this station, as it reported them (BER the
   MIL-STD-188-141B Table A-XIII code, SINAD in dB, each 0 to 30, null for 31 or none). `lqa` is
   null in every other state. A row is the contract's `AleCallState`.
+- `round`: for a call placed with `next_channel`, the round as the controller gives it
+  (`status.ale.rounds`); null for every other call, and when the controller no longer has it. `state`
+  is `running` or `ended`. `end` is null while it runs, then `linked`, `no_answer`, `stopped` (the
+  operator), `emcon` or `failed`, with `why`. `channels` gives one result for each channel, in the
+  order of the list: `waits`, `listening`, `calling`, `busy` (skipped; visited again after the others
+  while the round runs), `no_answer`, `answered`, `not_tried` or `not_known`. `not_known` means that
+  nobody knows if the call went out: a screen never shows it as not sent. `channel` of the call is
+  then the channel in work, or the last one. Any connection can read it, so a screen that lost its
+  own connection reads the round again. The contract's `AleRound` and `AleRoundChannel`.
 - `linked`: every link now, those this station called (`caller`) and those it answered (`called`).
 - `answers`: the controller's outcomes for calls to this station (`role` `called` in
   `status.ale.last`), newest first: `linked` when it answered, and `refused` when it would not
@@ -4400,6 +4439,7 @@ dialog held by another connection is refused. `key_cancel` never drops an ALE ca
   (`to`) and channel label, the newest measurement both ways (`lqa`, as in `calls`), or `failed`
   true with `lqa` null when the newest outcome there was no response. BOOK's pick shows it beside
   each channel. A row is the contract's `AleLqaStored`.
+- `ale.next_channel`: true when the controller can do a round (`ale_call_prepare`, `next_channel`).
 - `ale.why` says why there is no ALE link control (`ale.radio` empty).
 
 Labels and addresses only: no dial and no frequency. A controller that refuses or does not answer
@@ -4410,8 +4450,11 @@ gives ok false with why.
 `{"cmd":"ale_call_release","claim":"C-1a2b"}` → `{"ok":true,"claim":"C-1a2b","to":"<ADDRESS>","released":true,"why":""}`.
 The operator ends a call placed here: the core sends the controller `release`, which keys the TWAS
 under the claim and ends the link (the controller answers `released` false, with why, while the
-TWAS is under way; the claim ends with the link). A claim this core did not place is refused and
-nothing is sent.
+TWAS is under way; the claim ends with the link). One claim is a whole round: after
+its release, or EMCON, no other channel of the list is called. A frame already given to the transmitter
+can still go out or run to its end. The release never cuts it. EMCON cuts it on a station with
+gale-key, which asks each second. On a radio head EMCON does not cut a frame on the air
+(mARScom-station#178). A claim this core did not place is refused and nothing is sent.
 
 In training every ALE call is refused, "training: no ALE call is placed in practice", and nothing
 is sent.
