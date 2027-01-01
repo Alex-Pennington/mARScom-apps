@@ -290,6 +290,9 @@ std::optional<std::string> handle_key(AleHost& core, const std::string& cmd, std
             if (busy) waited.end();
             if (!gk->answered(id, false, &why)) return err(why);
             if (!gk->unchanged(h, &why)) return err(why);
+            // No try starts after the limit: the controller's status can take
+            // its own time limit on top of the wait.
+            if (busy && std::chrono::steady_clock::now() >= give_up) return err(AleHost::kKeyStoreBusy);
             if (gk->controller_link()) {
                 // The step can be cleared between the question and the y.
                 if (const std::string missing = key_step_missing(core, *gk); !missing.empty())
