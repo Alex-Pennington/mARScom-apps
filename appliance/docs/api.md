@@ -3589,6 +3589,13 @@ That answer is the result:
 - `S_UNIDATA_REQUEST_REJECTED`: not keyed. The message becomes `failed`, shown to the operator as
   "not keyed: why". `why` is the controller's sentence, read from its `status.last` under the
   frame's sha256, because SIS carries only a reason code.
+- **A frame that did not go out whole** is not "not keyed". The words in front of `why`, here,
+  in a `status.last` settle and for `BURST.key.json`, come from `why`'s own words, as no reply
+  has a field for it: "stopped on the air" (`why` begins `cut: ` (gale-key), `cut on the
+  air: ` (a radio head) or `keyed, then cut short: `; a part of the frame, or all of it, went
+  out), "may have gone out" (`may have gone out` or `may have partly transmitted`, with no
+  such start) and "keyed with a fault" (`keyed, then: `). Any other `why` keeps "not keyed". The message is `failed` in each
+  case: nothing sends it again by itself, and `requeue` sends the whole message again.
 - No answer within the time to live plus 270 s, or a dropped connection, is not a failure by
   itself: the frame may have been keyed. The message is settled from `status.last` (below). The
   270 s are the controller's `claim-max-s` (120 s) plus its order timeout (150 s): the time to
