@@ -1162,6 +1162,10 @@ Times are UTC unix seconds.
   line number. Returns `imported`, the number of rows taken.
 - `book_export` returns `csv` in the same layout. `book_list` returns `entries`.
   Each entry has `messages`: false when no message can go to its call.
+  Every message to such an entry is refused before it is queued, and the
+  refusal names the entry: `send`, `compose_send`, a collective that holds it,
+  a retransmit, a BBS route. A receipt or machine answer to a message received
+  from its call still goes. A message that was queued before stays as it is.
 - `book_get {name}` finds an entry by its name, call, RI or ALE address.
 - `book_remove {name}` deletes one entry.
 - `book_resolve {to}`: `to` is one name or a comma list. It returns `stations`

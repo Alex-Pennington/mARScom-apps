@@ -798,7 +798,9 @@ std::string Engine::answer(const std::string& to, const std::string& body, const
     }
     std::string err;
     // Machine answers are an automatic mode, in the service its table allows (above).
-    std::string id = core_.submit(dst, 'R', body, &err, SendOpts::in(svc));
+    SendOpts opts = SendOpts::in(svc);
+    opts.answers_heard = true;
+    std::string id = core_.submit(dst, 'R', body, &err, opts);
     if (id.empty()) {
         core_.note("BBS: answer to " + dst + " (" + what + ") refused: " + err);
         return "";

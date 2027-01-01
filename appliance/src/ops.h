@@ -198,6 +198,9 @@ public:
     std::optional<BookEntry> book_get(const std::string& name);
     // By name, call, RI or ALE address.
     std::optional<BookEntry> book_find(const std::string& any);
+    // The station of the book for which no message may go to `to` (its call,
+    // or its name written as it is): the message rules do not take its call.
+    std::optional<BookEntry> message_blocked(const std::string& to);
     // Return the original address unless all matching stations share one call.
     std::string unique_station_call(const std::string& address);
     std::vector<BookEntry> book_list();
