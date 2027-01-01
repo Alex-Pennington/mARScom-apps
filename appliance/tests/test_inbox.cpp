@@ -11,6 +11,7 @@
 #include "../src/json.h"
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
+#include "../src/ops.h"
 #include "check.h"
 #include "order_question.h"
 #include "services_fixture.h"
@@ -21,6 +22,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <functional>
 #include <sstream>
 #include <thread>
@@ -146,6 +148,7 @@ int main() {
     auto ka = std::make_shared<keys::Keyring>((dir / "a.keys").string());
     CHECK(ka->load(&e));
     a.set_keyring(ka);
+    a.set_ops(std::make_shared<Ops>(a.station(), a.db_path()));  // the station book
     start_released(a);
     start_released(b);
     start_released(c);
@@ -604,6 +607,52 @@ int main() {
         const size_t nd = u.find("OUTGOING LINK STATUS");
         CHECK(nd != std::string::npos && u.find("WRITTEN AAM496-W1", nd) != std::string::npos);
         CHECK(u.find("SENT AAM496-S1", nd) != std::string::npos && u.find("HELD AAM496-Q1", nd) != std::string::npos);
+    }
+
+    // ---- our own message: the list row names the station it goes to ----------
+    // A message to a collective goes once to each station. The questions
+    // before "y" (send again, release, cancel) read "to" from the row.
+    {
+        for (const char* s : {"AAR9AA", "AAR7ZZ"})
+            CHECK(ok(call(a, {{"cmd", "book_put"}, {"service", "mars"}, {"name", s}, {"kind", "station"}, {"call", s}})));
+        CHECK(ok(call(a, {{"cmd", "book_put"}, {"service", "mars"}, {"name", "PAIR"}, {"kind", "collective"},
+                          {"members", "AAR9AA;AAR7ZZ"}})));
+        const auto rows_name_their_station = [&](const JsonValue& sent, std::string* first_body) {
+            CHECK(ok(sent) && len(sent, "ids") == 2);
+            if (len(sent, "ids") != 2) return;
+            std::set<std::string> stations;
+            const JsonValue list = call(a, {{"cmd", "list"}, {"dir", "out"}, {"limit", "100"}});
+            for (const JsonValue& id : sent.get("ids")->arr) {
+                const auto m = a.get(id.s);
+                const JsonValue* r = row(list, id.s);
+                CHECK(m && r && str(*r, "to") == m->dst);
+                if (m) stations.insert(m->dst);
+                if (m && first_body && first_body->empty()) *first_body = m->body;
+            }
+            CHECK((stations == std::set<std::string>{"AAR9AA", "AAR7ZZ"}));
+        };
+        std::string two_to;
+        rows_name_their_station(call(a, {{"cmd", "compose_send"}, {"hold", "Y"}, {"sign", "N"}, {"service", "mars"},
+                                         {"template", "FREE_FORM"}, {"procedure", "ACP127_PLAINDRESS"},
+                                         {"routing", "AAR9AA"}, {"to", "AAR9AA\nAAR7ZZ"}, {"to_station", "PAIR"},
+                                         {"text", "TWO TO LINES"}}),
+                                &two_to);
+        rows_name_their_station(call(a, {{"cmd", "compose_send"}, {"hold", "Y"}, {"sign", "N"}, {"service", "mars"},
+                                         {"template", "GENADMIN_SIMPLE"}, {"routing", "PAIR"}, {"to", "PAIR"},
+                                         {"subj", "S"}, {"remarks", "5"}}),
+                                nullptr);
+        // A received message keeps its first TO address, whoever it was sent to.
+        CHECK(two_to.find("AAR9AA") != std::string::npos);
+        CHECK(!c.submit("AAM497", 'R', two_to, &e, SendOpts::in("mars")).empty());
+        std::string got;
+        CHECK(wait_for([&] {
+            for (auto& m : a.list(200))
+                if (m.direction == "in" && m.body == two_to) got = m.id;
+            return !got.empty();
+        }));
+        const JsonValue in = call(a, {{"cmd", "list"}, {"dir", "in"}, {"include_processed", "Y"}, {"limit", "100"}});
+        const JsonValue* r = row(in, got);
+        CHECK(r && str(*r, "to") == "AAR9AA");
     }
 
     a.stop();

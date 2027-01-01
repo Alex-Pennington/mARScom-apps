@@ -442,6 +442,9 @@ Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const Bb
         it.from = r.m.src;
         it.to = r.m.dst;
     }
+    // Our own message: the row names the station it goes to, not the first
+    // address of the heading. The questions before "y" read it.
+    if (r.m.direction == "out") it.to = r.m.dst;
     it.recipients.push_back(upper(r.m.dst));
     it.mine = r.m.direction == "in" && r.m.state == "received";
     it.format_error = r.m.state == "garbled";

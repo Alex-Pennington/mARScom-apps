@@ -1054,6 +1054,11 @@ else `a capture`. Each line goes to standard output as the log holds it.
 
 `sends` counts how many times a message went out whole on the air.
 
+For our own message (`direction` `out`), `to` is the station to which this row
+goes. For a message through another station, that is the next station, not the
+last addressee. The heading of the opened message keeps the address as it was
+written, for example the name of a collective.
+
 - `receipted` and `receipt`, on a message this station sent (`direction`
   `out`): whether its QSL receipt came back from the station it went to.
   `receipt` is `{"by","at","receipt_id"}`, or null while there is none.
