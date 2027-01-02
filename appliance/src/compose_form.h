@@ -77,6 +77,9 @@ struct Writing {
     bool limit_lines;  // break lines at 69
 };
 
+// The station's catalog, for a caller with no service in hand.
+const Catalog& station_catalog();
+
 Field F(const std::string& key, const std::string& label, const std::string& kind, bool required,
         const std::string& def, const std::string& hint, const std::string& example,
         std::vector<std::string> choices = {});

@@ -182,6 +182,7 @@ add_library(pna_core STATIC
   src/acp126.cpp
   src/acp201.cpp
   src/compose.cpp
+  src/compose_advice.cpp
   src/received.cpp
   src/msg_form.cpp
   modules/mars/rules.cpp
