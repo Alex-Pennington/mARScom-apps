@@ -977,31 +977,6 @@ std::vector<TemplateDef> acp_templates() {
     return build();
 }
 
-// The catalog of one set of rules: ACP's forms, then what the rules add.
-const Catalog& catalog(const msgform::Rules& rules) {
-    static std::mutex mu;
-    static std::map<const msgform::Rules*, std::unique_ptr<Catalog>> made;
-    std::lock_guard<std::mutex> lk(mu);
-    std::unique_ptr<Catalog>& c = made[&rules];
-    if (!c) {
-        c = std::make_unique<Catalog>(Catalog{acp_procedures(), acp_templates()});
-        rules.describe(*c);
-    }
-    return *c;
-}
-
-const ProcInfo* find_proc(const Catalog& c, const std::string& id) {
-    for (auto& i : c.procedures)
-        if (i.p.id == id) return &i;
-    return nullptr;
-}
-
-const TemplateDef* find_def(const Catalog& c, const std::string& id) {
-    for (auto& d : c.templates)
-        if (d.t.id == id) return &d;
-    return nullptr;
-}
-
 // ---------------------------------------------------------------- checks
 
 // Characters ACP 127 text may carry, as acp127::valid_chars.
@@ -1284,79 +1259,29 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
 
 }  // namespace
 
-// ---------------------------------------------------------------- public
-
-// The station's catalog, for a caller with no service in hand.
-const Catalog& station_catalog() { return catalog(msgform::rules_for(nullptr)); }
-
-const std::vector<Procedure>& procedures() {
-    static const std::vector<Procedure> p = [] {
-        std::vector<Procedure> out;
-        for (auto& i : station_catalog().procedures) out.push_back(i.p);
-        return out;
-    }();
-    return p;
-}
-
-const std::vector<Template>& templates() {
-    static const std::vector<Template> t = [] {
-        std::vector<Template> out;
-        for (auto& d : station_catalog().templates) out.push_back(d.t);
-        return out;
-    }();
-    return t;
-}
-
-const Procedure* find_procedure(const std::string& id) {
-    const ProcInfo* i = find_proc(station_catalog(), id);
-    return i ? &i->p : nullptr;
-}
-
-bool needs_encipherment(const std::string& procedure) {
-    const Procedure* p = find_procedure(procedure);
-    return p && p->enciphered;
-}
-
-bool service_has_procedure(const Service& service, const std::string& procedure) {
-    const msgform::Rules& rules = msgform::rules_for(&service);
-    return rules.refusal().empty() && find_proc(catalog(rules), procedure);
-}
-
-bool service_has_template(const Service& service, const std::string& template_id) {
-    const msgform::Rules& rules = msgform::rules_for(&service);
-    return rules.refusal().empty() && find_def(catalog(rules), template_id);
-}
-
-std::vector<std::string> service_template_procedures(const Service& service, const std::string& template_id) {
-    const msgform::Rules& rules = msgform::rules_for(&service);
-    const TemplateDef* d = rules.refusal().empty() ? find_def(catalog(rules), template_id) : nullptr;
-    return d ? d->t.procedures : std::vector<std::string>{};
-}
-
-std::string service_template_usual(const Service& service, const std::string& template_id) {
-    const msgform::Rules& rules = msgform::rules_for(&service);
-    const TemplateDef* d = rules.refusal().empty() ? find_def(catalog(rules), template_id) : nullptr;
-    return d ? d->t.procedure : std::string();
-}
-
-bool hears_samples(const Service& service) { return msgform::rules_for(&service).hears_samples(); }
-
-std::string format_refusal(const std::string& procedure, const Service& service) {
-    if (!service.encryption && needs_encipherment(procedure))
-        return procedure + " is enciphered by definition; the " + shown_service(service.name) + " service is locked to plaintext";
-    if (service.formats) {
-        // Raw text with no recognized procedure is plain text.
-        const std::string id = procedure.empty() ? "PLAIN" : procedure;
-        const auto& formats = *service.formats;
-        if (std::find(formats.begin(), formats.end(), id) == formats.end())
-            return id + " is not listed in messages.formats for the " + shown_service(service.name) + " service";
+// The catalog of one set of rules: ACP's forms, then what the rules add.
+const Catalog& catalog(const msgform::Rules& rules) {
+    static std::mutex mu;
+    static std::map<const msgform::Rules*, std::unique_ptr<Catalog>> made;
+    std::lock_guard<std::mutex> lk(mu);
+    std::unique_ptr<Catalog>& c = made[&rules];
+    if (!c) {
+        c = std::make_unique<Catalog>(Catalog{acp_procedures(), acp_templates()});
+        rules.describe(*c);
     }
-    return "";
+    return *c;
 }
 
-const Template* find_template(const std::string& id) {
-    const TemplateDef* d = find_def(station_catalog(), id);
-    return d ? &d->t : nullptr;
+const ProcInfo* find_proc(const Catalog& c, const std::string& id) {
+    for (auto& i : c.procedures)
+        if (i.p.id == id) return &i;
+    return nullptr;
+}
+
+const TemplateDef* find_def(const Catalog& c, const std::string& id) {
+    for (auto& d : c.templates)
+        if (d.t.id == id) return &d;
+    return nullptr;
 }
 
 namespace {
@@ -1417,10 +1342,9 @@ std::string codress_why_not(const Context& ctx) {
 }
 
 std::vector<Field> form(const std::string& template_id, const std::string& procedure, const Context& ctx,
-                        std::string* error) {
+                        const msgform::Rules& rules, std::string* error) {
     const TemplateDef* d = nullptr;
     const ProcInfo* pi = nullptr;
-    const msgform::Rules& rules = msgform::rules_for(ctx.service);
     if (!rules.refusal().empty()) {
         if (error) *error = rules.refusal();
         return {};
@@ -1470,10 +1394,9 @@ std::string plain_error(const std::string& err) {
 
 }  // namespace
 
-Result check(const Draft& d, const Context& ctx, const Serials& serials) {
+Result check(const Draft& d, const Context& ctx, const Serials& serials, const msgform::Rules& rules) {
     Result r;
     Checker c;
-    const msgform::Rules& rules = msgform::rules_for(ctx.service);
     const TemplateDef* def = nullptr;
     const ProcInfo* pi = nullptr;
     std::string err;
@@ -1835,8 +1758,6 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
 }
 
 // ---------------------------------------------------------------- advisor
-
-bool own_call(const std::string& call) { return call != "ALL" && msgform::built_in_rules().call_sign(call); }
 
 std::string call_problem(const std::string& name, const std::string& call) {
     return name + " has the call " + call + ", which messages do not take.";

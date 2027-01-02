@@ -77,8 +77,12 @@ struct Writing {
     bool limit_lines;  // break lines at 69
 };
 
-// The station's catalog, for a caller with no service in hand.
+// The catalog of one set of rules, and of a caller with no service in hand
+// (form_port.cpp).
+const Catalog& catalog(const msgform::Rules& rules);
 const Catalog& station_catalog();
+const ProcInfo* find_proc(const Catalog& c, const std::string& id);
+const TemplateDef* find_def(const Catalog& c, const std::string& id);
 
 Field F(const std::string& key, const std::string& label, const std::string& kind, bool required,
         const std::string& def, const std::string& hint, const std::string& example,

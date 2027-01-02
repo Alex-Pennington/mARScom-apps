@@ -108,7 +108,7 @@ set(PNA_ALE_SOURCES
 set(PNA_MESSAGING_SOURCES
   store acp126 acp127 acp201 compose received bbs api_bbs forms api_forms codress route bundle parts
   filemsg core api_server api_guide api_ops api_inbox api_roundtrip station keys crypto digest ops
-  mars_import cipher_slot cipher_check msg_form service_cipher)
+  mars_import cipher_slot cipher_check msg_form service_cipher compose_advice form_port)
 foreach(_s ${PNA_ALE_SOURCES})
   get_filename_component(_b ${_s} NAME_WE)
   if(_b IN_LIST PNA_MESSAGING_SOURCES)
@@ -183,6 +183,7 @@ add_library(pna_core STATIC
   src/acp201.cpp
   src/compose.cpp
   src/compose_advice.cpp
+  src/form_port.cpp
   src/received.cpp
   src/msg_form.cpp
   modules/mars/rules.cpp

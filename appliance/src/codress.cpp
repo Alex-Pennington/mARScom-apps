@@ -159,11 +159,11 @@ bool from_groups(const std::vector<std::string>& groups, std::string& bytes, std
     return true;
 }
 
-std::string indicator_of(const std::string& text, const Service* service) {
+std::string indicator_of(const std::string& text, const msgform::Rules& rules) {
     Lines L = split(text);
     size_t i = find_fl5(L);
     if (i == std::string::npos) return "";
-    return msgform::rules_for(service).key_indicator(L.v, i, dtg_words(words(L.v[i])));
+    return rules.key_indicator(L.v, i, dtg_words(words(L.v[i])));
 }
 
 namespace {
@@ -275,11 +275,10 @@ std::vector<std::string> section_heading(std::vector<std::string> heading, size_
 
 bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
                        const std::string& key, std::vector<std::string>& out, std::string* error,
-                       const Service* service, const Sections& how) {
+                       const msgform::Rules& rules, const Sections& how) {
     out.clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     if (!is_indicator(indicator)) return fail(error, "bad key indicator");
-    const msgform::Rules& rules = msgform::rules_for(service);
     Plain p, whole;
     if (!plain_of(plaindress, p, error)) return false;
     if (!plain_of(how.sign ? how.sign(plaindress) : plaindress, whole, error)) return false;
@@ -384,35 +383,18 @@ bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, 
     return true;
 }
 
-bool encipher(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
-              const std::string& key, std::string& out, std::string* error, const Service* service) {
-    out.clear();
-    std::vector<std::string> parts;
-    if (!encipher_sections(slot, plaindress, indicator, key, parts, error, service)) return false;
-    if (parts.size() != 1)
-        return fail(error, "the message needs " + std::to_string(parts.size()) + " transmission sections (208.e)");
-    out = parts[0];
-    return true;
-}
-
-bool encipher(const std::string& plaindress, const std::string& indicator, const std::string& key, std::string& out,
-              std::string* error) {
-    return encipher(*cipher::Slot::builtin(), plaindress, indicator, key, out, error);
-}
-
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
-              std::string* error, std::string* raw, const Service* service) {
+              std::string* error, std::string* raw, const msgform::Rules& rules) {
     plaindress.clear();
     if (raw) raw->clear();
     if (!slot.usable()) return fail(error, slot.why_unusable());
     Lines L = split(codress);
     size_t i5 = find_fl5(L);
     if (i5 == std::string::npos || i5 + 2 >= L.v.size()) return fail(error, "not a codress message");
-    const msgform::Rules& rules = msgform::rules_for(service);
     const bool in_text = rules.indicator_in_text();
     auto w5 = words(L.v[i5]);
     size_t n5 = dtg_words(w5);
-    std::string indicator = indicator_of(codress, service);
+    std::string indicator = indicator_of(codress, rules);
     if (indicator.empty() || !is_indicator(indicator))
         return fail(error, in_text ? "no key indicator heading the text" : "no key indicator after the date-time group");
     std::string dtg = join(w5, 0, n5);
@@ -510,21 +492,17 @@ bool decipher(const cipher::Slot& slot, const std::string& codress, const std::s
     return true;
 }
 
-bool decipher(const std::string& codress, const std::string& key, std::string& plaindress, std::string* error) {
-    return decipher(*cipher::Slot::builtin(), codress, key, plaindress, error);
-}
-
 bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>& codress, const std::string& key,
-                       std::string& plaindress, std::string* error) {
+                       std::string& plaindress, std::string* error, const msgform::Rules& rules) {
     plaindress.clear();
     std::vector<received::Message> read(codress.size());
     if (codress.size() == 1) {
-        if (!received::parse(codress[0], read[0], error)) return false;
-        if (!read[0].sections) return decipher(slot, codress[0], key, plaindress, error);
+        if (!rules.read(codress[0], read[0], error)) return false;
+        if (!read[0].sections) return decipher(slot, codress[0], key, plaindress, error, nullptr, rules);
     }
     std::map<int, size_t> order;
     for (size_t i = 0; i < codress.size(); ++i) {
-        if (!received::parse(codress[i], read[i], error)) return false;
+        if (!rules.read(codress[i], read[i], error)) return false;
         if (!received::same_message(read[0], read[i])) return fail(error, "not sections of one message");
         order[read[i].section] = i;
     }
@@ -533,7 +511,7 @@ bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>&
         return fail(error, "a section is missing");
     std::string clear, text, raw, eol = "\n";
     for (const auto& kv : order) {
-        if (!decipher(slot, codress[kv.second], key, clear, error, &raw)) return false;
+        if (!decipher(slot, codress[kv.second], key, clear, error, &raw, rules)) return false;
         if (kv.first == 1) {
             // The heading and date-time group of the first section.
             const Lines L = split(clear);

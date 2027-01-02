@@ -33,6 +33,9 @@ struct Service;  // services.h
 namespace cipher {
 class Slot;
 }
+namespace msgform {
+class Rules;  // msg_form.h
+}
 namespace codress {
 
 constexpr int kGroupChars = 8;
@@ -44,6 +47,9 @@ std::string indicator_of(const std::string& text, const Service* service = nullp
 inline bool is_codress(const std::string& text, const Service* service = nullptr) {
     return !indicator_of(text, service).empty();
 }
+// The same under the given rules. Each function here that takes rules is the
+// layout's; the ones that take a Service are the port's front (form_port.cpp).
+std::string indicator_of(const std::string& text, const msgform::Rules& rules);
 
 // What a send gives the transmission sections of a long message.
 struct Sections {
@@ -62,11 +68,14 @@ struct Sections {
 bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
                        const std::string& key, std::vector<std::string>& out, std::string* error,
                        const Service* service = nullptr, const Sections& how = Sections());
+bool encipher_sections(const cipher::Slot& slot, const std::string& plaindress, const std::string& indicator,
+                       const std::string& key, std::vector<std::string>& out, std::string* error,
+                       const msgform::Rules& rules, const Sections& how);
 
 // Deciphers the sections of one codress message, given in any order, into the
-// plaindress they were made from.
+// plaindress they were made from, reading them by the given rules.
 bool decipher_sections(const cipher::Slot& slot, const std::vector<std::string>& codress, const std::string& key,
-                       std::string& plaindress, std::string* error);
+                       std::string& plaindress, std::string* error, const msgform::Rules& rules);
 
 // Enciphers a built plaindress message (start to NNNN, as acp127::build and
 // digest::append make it) with the module in `slot`, under `key` (the tape
@@ -89,6 +98,8 @@ bool encipher(const std::string& plaindress, const std::string& indicator, const
 // cipher gave them (the part after format line 5).
 bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
               std::string* error, std::string* raw = nullptr, const Service* service = nullptr);
+bool decipher(const cipher::Slot& slot, const std::string& codress, const std::string& key, std::string& plaindress,
+              std::string* error, std::string* raw, const msgform::Rules& rules);
 bool decipher(const std::string& codress, const std::string& key, std::string& plaindress, std::string* error);
 
 // The raw decrypted bytes of a received message, kept beside its plain copy

@@ -31,6 +31,9 @@
 
 namespace pna {
 struct Service;
+namespace msgform {
+class Rules;  // msg_form.h
+}
 namespace compose {
 
 // Field kinds, so a front end can pick an input and the checks know the rules.
@@ -159,6 +162,9 @@ std::string codress_why_not(const Context& ctx);
 // go together. procedure may be empty for the template's usual one.
 std::vector<Field> form(const std::string& template_id, const std::string& procedure, const Context& ctx,
                         std::string* error);
+// The same under the given rules, not those of ctx.service (form_port.cpp).
+std::vector<Field> form(const std::string& template_id, const std::string& procedure, const Context& ctx,
+                        const msgform::Rules& rules, std::string* error);
 
 // The operator's request: template, procedure and field values by key. A key
 // that is absent takes its default; a key present but empty is empty.
@@ -214,6 +220,7 @@ struct Result {
 // Checks a draft and, when it has no errors, builds it with the given
 // serials. Never throws; every problem comes back as an issue.
 Result check(const Draft& d, const Context& ctx, const Serials& serials = Serials());
+Result check(const Draft& d, const Context& ctx, const Serials& serials, const msgform::Rules& rules);
 
 // Optional helper for explanations and suggestions. advise() fills text and
 // returns true, or returns false with *error.

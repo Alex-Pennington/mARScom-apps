@@ -641,7 +641,7 @@ void codress_messages() {
             CHECK(r.section == static_cast<int>(i) + 1 && r.sections == static_cast<int>(out.size()));
             CHECK(r.part == r.section && r.parts == r.sections);
         }
-        CHECK(codress::decipher_sections(*slot, shuffled, key, back, &err));
+        CHECK(codress::decipher_sections(*slot, shuffled, key, back, &err, msgform::built_in_rules()));
         CHECK(back == clear);
         if (out.size() == 1) {
             CHECK(codress::decipher(out[0], key, back, &err) && back == clear);
@@ -651,7 +651,7 @@ void codress_messages() {
             std::string one;
             CHECK(!codress::encipher(clear, "QXR01", key, one, &err) && has(err, "208.e"));
             shuffled.pop_back();
-            CHECK(!codress::decipher_sections(*slot, shuffled, key, back, &err));
+            CHECK(!codress::decipher_sections(*slot, shuffled, key, back, &err, msgform::built_in_rules()));
         }
     }
     // "GRn", as the edition's examples write format line 10.
@@ -828,7 +828,7 @@ void send_paths() {
             CHECK(sent.size() > 1);
             std::string key, plain;
             CHECK(ring->receive_key(indicator, key));
-            CHECK(codress::decipher_sections(*cipher::Slot::builtin(), sent, key, plain, &err));
+            CHECK(codress::decipher_sections(*cipher::Slot::builtin(), sent, key, plain, &err, msgform::built_in_rules()));
             CHECK(has(plain, "LINE 1.") && has(plain, "LINE 2000."));
             for (const std::string& s : sent) {
                 std::string part;
