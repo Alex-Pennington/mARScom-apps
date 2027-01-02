@@ -3076,7 +3076,22 @@ bool ApiServer::start() { return server_.start(); }
 
 void (*ApiServer::training_hook)(const char* where) = nullptr;
 
-void ApiServer::stop() { server_.stop(); }
+void ApiServer::stop() {
+    server_.stop();
+    // The practice station ends here, before main returns. Left in g_training,
+    // it would end after things it stops itself through are gone (the BBS's
+    // table of engines, bbs.cpp). A call that still runs holds its own
+    // reference and ends the station when it returns: no wait here.
+    std::shared_ptr<Training> t;
+    {
+        std::lock_guard<std::mutex> g(g_training_mu);
+        auto it = g_training.find(&core_);
+        if (it != g_training.end()) {
+            t = std::move(it->second);
+            g_training.erase(it);
+        }
+    }
+}  // t goes here, outside the lock
 
 void ApiServer::stop_waiting() { stop_help_waiting(); }
 
@@ -3256,7 +3271,8 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
     if (auto r = handle_forms(core, cmd, req)) return *r;
     if (auto r = handle_guide(core, cmd, req)) return *r;
     if (auto r = settings::handle(cmd, req, static_cast<int64_t>(std::time(nullptr)))) return *r;
-    if (auto r = handle_bbs(core, cmd, req)) return *r;
+    const auto identity_file = [](const Service& s) { return sv::service_own(sv::paths(), s); };
+    if (auto r = handle_bbs(core, cmd, req, identity_file)) return *r;
     if (auto r = handle_key(core, cmd, req)) return *r;
     if (auto r = handle_steps(core, cmd, req)) return *r;
     if (auto r = handle_audio(core, cmd, req)) return *r;

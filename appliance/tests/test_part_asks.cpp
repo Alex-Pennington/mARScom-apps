@@ -94,7 +94,7 @@ std::unique_ptr<Core> box(const fs::path& dir, const station::Identity& id, std:
     auto core = std::make_unique<Core>(cfg, std::move(modem));
     core->set_services(test_services());
     core->set_identity(std::make_shared<station::Identity>(id), base + ".id");
-    core->start();
+    start_released(*core);
     return core;
 }
 

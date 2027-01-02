@@ -337,19 +337,6 @@ void ask_through_core() {
     fs::remove_all(dir);
 }
 
-// A port nothing listens on: bound once, then let go.
-int free_port() {
-    int fd = ::socket(AF_INET, SOCK_STREAM, 0);
-    sockaddr_in a{};
-    a.sin_family = AF_INET;
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    ::bind(fd, reinterpret_cast<sockaddr*>(&a), sizeof a);
-    socklen_t len = sizeof a;
-    ::getsockname(fd, reinterpret_cast<sockaddr*>(&a), &len);
-    ::close(fd);
-    return ntohs(a.sin_port);
-}
-
 // The first of two ports nothing listens on, p and p + 1, for the two stations
 // of a loopback pair: both bound at one time, then let go.
 int free_pair() {
