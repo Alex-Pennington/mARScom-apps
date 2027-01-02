@@ -2895,6 +2895,10 @@ Outgoing: `queued`, `sending`, `sent`, `acked`, `failed`, and:
   only wait for a y nobody asked for, and show as `written` though it went. It
   stays `unacked`, also when its station is heard, until the operator requeues
   it. An automatic send under a standing mode goes again as before.
+  A message whose cancel the operator asked for and was refused, because the
+  station controller had it, is not sent again by itself: not with no ack, not
+  when its station is heard, and not under a standing mode. His requeue,
+  release or y ends this.
 - `written` (greybeard modem): the burst is in the outbox but nothing has
   keyed it yet. The core asks gale-key to key it: on the operator's y, or by
   itself under a standing mode (see "Keying: the core asks gale-key"). It
@@ -3165,7 +3169,9 @@ alternative addresses. The log records this once. An address the route
 function refuses (this station, or a station of another service) is passed
 over for the next. When no address is left, the routed message is `failed` with why; a
 last copy that is unacked is left as it is, so it still goes if that
-station is heard. With `key` set, plain
+station is heard. When the operator asked to cancel a copy and was refused,
+because the station controller had it, no further address is called for it
+until he requeues it, releases it or gives its y. With `key` set, plain
 traffic is enciphered in our cipher slot first (it needs a date-time group
 line). Traffic this station originated isn't routed.
 
