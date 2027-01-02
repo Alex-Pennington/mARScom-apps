@@ -413,8 +413,8 @@ its state; `gale_key` is the state of gale-key itself:
   whether the station keys: `controller` says that), with `why` the
   controller's words as above and `gale_key_why` the reason none is fitted.
 - `no_radio`: present and true when the station controller's status says that
-  this station has no transmitter (radio = none). It is absent when the station
-  has one and also when this is not known, for example when the controller does
+  this station has no radio (radio = none). It is absent when the station has a
+  radio and also when this is not known, for example when the controller does
   not answer.
 - `standing`: the standing modes on (`machine`, `routing`, `auto_qsl`, `ale`).
 - `grants`: the controller's active standing grants as `{service, mode}`
