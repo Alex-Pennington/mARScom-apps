@@ -10,6 +10,9 @@ gives (phoenix_nest_mars src/appliance-core, "Station files" and "Services"): ne
 frequency back, and a channel_put with no service, or one that names no table, is refused.
 The service tables are the loader's own fixtures (tests/fixtures/services), copied so that
 they are this user's and writable by no one else.
+
+The cases that assert the core's own refusals run the real message core, on loopback, from
+GALE_REHEARSE_CORE (else PNA_CORE_BIN). Without that program they fail: they are not skipped.
 """
 import contextlib
 import io
@@ -17,9 +20,12 @@ import json
 import os
 import shutil
 import socket
+import socketserver
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,14 +97,12 @@ class FakeCore:
         if req["cmd"] == "channel_put":
             self.puts.append(dict(req))
             name = req["name"].upper()
-            if name == "REFUSEME":
-                return {"ok": False, "error": "not a designator"}
             old = self.held.get(name)
             svc = req.get("service") or (old or {}).get("service")
             if not svc:
                 return {"ok": False, "error": "a channel needs its service"}
             if svc not in self.TABLES:
-                return {"ok": False, "error": "no table for service `%s`" % svc}
+                return {"ok": False, "error": "service: no table for service `%s`" % svc}
             new = dict(old or self.DEFAULT, service=svc)
             for k in ("label", "use"):
                 if k in req:
@@ -117,6 +121,80 @@ class FakeCore:
 
     def close(self):
         self.sock.close()
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def ask(port, line):
+    """One request line to the core on port, and its reply line, as bytes."""
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as c:
+        c.sendall(line)
+        with c.makefile("rb") as f:
+            reply = f.readline()
+    if not reply.endswith(b"\n"):
+        raise OSError("no reply from the core")
+    return reply
+
+
+class Relay(socketserver.StreamRequestHandler):
+    def handle(self):
+        line = self.rfile.readline()
+        req = json.loads(line)
+        if req["cmd"] == "channel_put":
+            self.server.puts.append(req)
+        self.wfile.write(ask(self.server.core_port, line))
+
+
+class RealCore:
+    """The real message core on loopback. `port` is a relay that passes each request and reply
+    unchanged and keeps each channel_put in `puts`. The plan is read from the core itself."""
+
+    def __init__(self, case, binary, tables):
+        d = tempfile.TemporaryDirectory()
+        case.addCleanup(d.cleanup)
+        self.api = free_port()
+        proc = subprocess.Popen([os.path.abspath(binary), "--db-dir", os.path.join(d.name, "db"), "--station", "A",
+                                 "--api-port", str(self.api), "--link", "appa", "--appa-port", str(free_port()),
+                                 "--gale-dir", d.name, "--services-dir", tables, "--services-unlocked"],
+                                cwd=d.name, env=dict(os.environ, HOME=d.name), stdout=subprocess.DEVNULL)
+        case.addCleanup(self.stop, proc)
+        deadline = time.monotonic() + 20
+        while True:
+            case.assertIsNone(proc.poll(), "the message core ended at its start")
+            try:
+                ask(self.api, b'{"cmd":"status"}\n')
+                break
+            except OSError:
+                case.assertLess(time.monotonic(), deadline, "the message core did not answer")
+                time.sleep(0.05)
+        relay = socketserver.TCPServer(("127.0.0.1", 0), Relay)
+        relay.core_port, relay.puts = self.api, []
+        self.port, self.puts = relay.server_address[1], relay.puts
+        thread = threading.Thread(target=relay.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        case.addCleanup(relay.server_close)
+        case.addCleanup(thread.join, 5)
+        case.addCleanup(relay.shutdown)
+
+    @staticmethod
+    def stop(proc):
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+    @property
+    def held(self):
+        reply = json.loads(ask(self.api, b'{"cmd":"channels_list"}\n'))
+        if not reply.get("ok"):
+            raise AssertionError(reply)
+        return {r["name"]: r for r in reply["channels"]}
 
 
 def run(argv):
@@ -277,6 +355,12 @@ class Cli(Base):
             return run([*argv, "--core-port", str(core.port)])
         finally:
             core.close()
+
+    def real_core(self):
+        binary = os.environ.get("GALE_REHEARSE_CORE") or os.environ.get("PNA_CORE_BIN")
+        if not binary or not os.access(binary, os.X_OK):
+            self.fail("no message core: set GALE_REHEARSE_CORE (or PNA_CORE_BIN) to a built appliance-core")
+        return RealCore(self, binary, self.tables)
 
     def test_dry_run_names_only(self):
         rc, out = run([self.d, "--service", SVC])
@@ -485,20 +569,27 @@ class Cli(Base):
         self.assertNoFrequency(out)
 
     def test_apply_refusal_named(self):
-        plan(os.path.join(self.d, "net_plans", "r.plan"), f"record {F4}:REFUSEME\n")
-        core = FakeCore()
-        rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
-        self.assertEqual(rc, 1)
-        self.assertIn("refused by the core: REFUSEME (not a designator)", out)
+        """FREQ1 passes this tool's is_designator, and the core refuses it: its text reads as a
+        frequency (the core's docs/formats.md, a designator that looks like one is refused)."""
+        plan(os.path.join(self.d, "net_plans", "r.plan"), f"record {F4}:FREQ1\n")
+        core = self.real_core()
+        rc, out = run([self.d, "--service", SVC, "--apply", "--core-port", str(core.port)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("refused by the core: FREQ1 (label: the HFLink label, 1 to 16 letters, digits or - / . _, "
+                      "never a frequency)", out)
+        self.assertEqual(sorted(p["name"] for p in core.puts), ["FREQ1", "M901", "M902", "TVX"])
+        self.assertEqual(sorted(core.held), ["M901", "M902", "TVX"], "the other rows are loaded")
+        self.assertLabelsOnly(core)
         self.assertNoFrequency(out)
 
     def test_apply_service_without_a_table_is_the_cores_refusal(self):
-        core = FakeCore()
-        rc, out = self.core_run(core, self.d, "--service", "no-such", "--apply")
-        self.assertEqual(rc, 1)
+        core = self.real_core()
+        rc, out = run([self.d, "--service", "no-such", "--apply", "--core-port", str(core.port)])
+        self.assertEqual(rc, 1, out)
         self.assertEqual(core.held, {})
+        self.assertEqual(sorted(p["name"] for p in core.puts), ["M901", "M902", "TVX"])
         self.assertLabelsOnly(core)
-        self.assertIn("refused by the core: M901 M902 TVX (no table for service `no-such`)", out)
+        self.assertIn("refused by the core: M901 M902 TVX (service: no table for service `no-such`)", out)
 
     def test_a_refusal_that_names_a_number_is_not_shown(self):
         self.assertEqual(core_channels.why_shown(f"bad frequency {F1}"), "the core's reason named a number; not shown")
