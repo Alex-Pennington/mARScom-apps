@@ -543,5 +543,126 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
     return error_reply("unknown guide call " + cmd);
 }
 
+// ---- The ten steps (guide.h, walk) ----
+
+namespace walk {
+namespace {
+
+std::string str_in(const JsonValue& v, const char* k) {
+    const JsonValue* x = v.get(k);
+    return x && x->type == JsonValue::Type::String ? x->s : std::string();
+}
+bool bool_in(const JsonValue& v, const char* k, bool none) {
+    const JsonValue* x = v.get(k);
+    return x && x->type == JsonValue::Type::Bool ? x->b : none;
+}
+bool lists(const JsonValue& v, const char* k, const std::string& s) {
+    const JsonValue* x = v.get(k);
+    if (!x || !x->is_array()) return false;
+    for (auto& e : x->arr)
+        if (e.s == s) return true;
+    return false;
+}
+
+struct Row {
+    const JsonValue* step;
+    std::vector<std::pair<std::string, Fact>> facts;
+    std::vector<bool> required;
+    std::string worst = "yes", why;  // of its required facts
+    std::string state;
+};
+
+// The worst of a step's facts decides it: a changed one before a no, a no
+// before an unknown.
+int rank(const std::string& s) { return s == "changed" ? 3 : s == "no" ? 2 : s == "unknown" ? 1 : 0; }
+
+}  // namespace
+
+std::string reply(const Facts& now) {
+    static const JsonValue model = [] {
+        JsonValue v;
+        parse_json(model_text(), v);
+        return v;
+    }();
+    static const JsonValue none;
+    const JsonValue* steps = model.get("steps");
+    const bool listens = now.path == "receive_only";
+    std::vector<Row> rows;
+    for (auto& s : steps ? steps->arr : none.arr) {
+        Row r{&s, {}, {}, "yes", "", ""};
+        const JsonValue* facts = s.get("facts");
+        for (auto& f : facts ? facts->arr : none.arr) {
+            const std::string id = str_in(f, "id");
+            Fact have{"unknown", "This station cannot read this fact."};
+            if (auto it = now.facts.find(id); it != now.facts.end()) have = it->second;
+            if (lists(f, "not_on", now.path)) have = {"not_applicable", ""};
+            const bool required = bool_in(f, "required", true) && !lists(f, "optional_on", now.path);
+            if (required && rank(have.state) > rank(r.worst)) {
+                r.worst = have.state;
+                r.why = have.why;
+            }
+            r.facts.emplace_back(id, have);
+            r.required.push_back(required);
+        }
+        rows.push_back(std::move(r));
+    }
+    // The first step that is not complete is open. What nobody can read of the
+    // installation (unknown_stops false) stops nothing: the station answers.
+    const Row* open = nullptr;
+    for (auto& r : rows) {
+        if (listens && str_in(*r.step, "receive_only") == "none") {
+            r.state = "not_applicable";
+            r.why = "This station only receives.";
+        } else if (open) {
+            r.state = "blocked";
+            const JsonValue* n = open->step->get("n");
+            r.why = "Do step " + std::to_string(n ? static_cast<int>(n->n) : 0) + " first: " + str_in(*open->step, "title") + ".";
+        } else if (r.worst == "yes") {
+            r.state = "done";
+        } else if (r.worst == "unknown" && !bool_in(*r.step, "unknown_stops", true)) {
+            r.state = "unknown";
+        } else {
+            r.state = r.worst == "changed" ? "check_again" : r.worst == "no" ? "next" : "unknown";
+            open = &r;
+        }
+    }
+    JsonWriter w;
+    const JsonValue* version = model.get("version");
+    w.begin_object().field("schema", str_in(model, "schema")).field("version", version ? static_cast<int>(version->n) : 0);
+    w.field("path", now.path).field("training", now.training).field("emcon", now.emcon);
+    w.field("open", open ? str_in(*open->step, "id") : std::string());
+    w.field("result", std::string(open ? "not_complete" : listens ? "ready_receive_only" : "complete"));
+    w.begin_array("steps");
+    for (auto& r : rows) {
+        const JsonValue& s = *r.step;
+        const JsonValue* n = s.get("n");
+        w.begin_object().field("n", n ? static_cast<int>(n->n) : 0);
+        for (const char* k : {"id", "title", "owner"}) w.field(k, str_in(s, k));
+        w.field("state", r.state).field("why", r.why);
+        for (const char* k : {"action", "recovery"}) w.field(k, str_in(s, k));
+        w.field("can_key", bool_in(s, "can_key", false) && !listens);
+        w.begin_array("facts");
+        for (size_t i = 0; i < r.facts.size(); ++i)
+            w.begin_object().field("id", r.facts[i].first).field("state", r.facts[i].second.state)
+                .field("why", r.facts[i].second.why).field("required", static_cast<bool>(r.required[i])).end_object();
+        w.end_array().begin_array("confirm");
+        for (auto& c : now.confirm)
+            for (auto& f : r.facts)
+                if (f.first == c.first && !now.training)
+                    w.begin_object().field("fact", c.first).field("cmd", "log_add").field("kind", "note")
+                        .field("text", c.second).end_object();
+        w.end_array().end_object();
+    }
+    w.end_array();
+    if (now.message_id.empty())
+        w.field_null("message");
+    else
+        w.begin_object("message").field("id", now.message_id).field("state", now.message_state)
+            .field("stage", now.message_stage).end_object();
+    return w.end_object().str();
+}
+
+}  // namespace walk
+
 }  // namespace guide
 }  // namespace pna

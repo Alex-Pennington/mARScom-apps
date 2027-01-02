@@ -2,12 +2,19 @@
 // guide_list, guide_get, guide_help, guide_start and the guide_page_* calls.
 #pragma once
 
+#include "guide.h"
+
 #include <map>
 #include <optional>
 #include <string>
 
 namespace pna {
 class Core;
+struct Message;
+
+// A message an operator wrote, not one the box sends for itself (a card,
+// a tape, a bundle or a part of one, a request for parts).
+bool operator_message(const Message& m);
 
 // This station's own copies of guide pages: DB_DIR/CALL.guide.
 std::string guide_dir(const Core& core);

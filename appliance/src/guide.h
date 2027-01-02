@@ -133,5 +133,32 @@ std::optional<std::string> handle(const Context& ctx, const std::string& cmd, st
 // The walkthrough's steps with nothing known about the station: only setup.
 std::vector<Step> setup_steps(bool call_set);
 
+// The ten operator steps, from the USB stick to the first message (docs/api.md,
+// "The ten steps"). setup/steps.json is the model: the steps, the facts that
+// complete each one and the texts. The host gives the facts as they are now and
+// reply() gives each step its state. Nothing here stores, sends or permits
+// anything: a state is made again from the facts at every request.
+namespace walk {
+// One fact now. state: yes, no, changed (a stored fact does not agree with the
+// present one), not_applicable, or unknown; why says so for a person.
+struct Fact {
+    std::string state = "unknown", why;
+};
+struct Facts {
+    std::string path = "unknown";  // transmit, receive_only or unknown
+    bool training = false, emcon = false;
+    std::map<std::string, Fact> facts;  // by the model's fact ids; one left out is unknown
+    // What the person can confirm now: the fact, and the text log_add takes for it.
+    std::vector<std::pair<std::string, std::string>> confirm;
+    // The message the last steps look at: its id, the core's state for it, and
+    // queued, sent, confirmed, timeout, failed or cancelled. "" for none.
+    std::string message_id, message_state, message_stage;
+};
+// setup/steps.json, as it was built in.
+const std::string& model_text();
+// The `walk` member of setup_status: one JSON object.
+std::string reply(const Facts& now);
+}  // namespace walk
+
 }  // namespace guide
 }  // namespace pna

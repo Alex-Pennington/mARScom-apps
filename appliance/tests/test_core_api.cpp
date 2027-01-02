@@ -544,6 +544,7 @@ void reads_change_nothing(const Contract& c, const fs::path& dir) {
         {"guide_page_get", "\"id\":\"START\""},
         {"guide_help", "\"screen\":\"MSG-COMPOSE\""},
         {"report", "\"kind\":\"station_log\""},
+        {"setup_status", "\"walk\":\"Y\""},
     };
     // What a station does on its first look at its in-box and its BBS engine
     // (their tables, made once), done here so the sweep sees only what a read does.

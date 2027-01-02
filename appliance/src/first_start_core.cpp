@@ -94,6 +94,17 @@ const Setup& core_setup() {
             }
             return std::nullopt;
         };
+        // The ten steps before there is a station: only the call is known.
+        x.walk = [](bool set) {
+            guide::walk::Facts f;
+            const char* later = "The station gives this when it has its call.";
+            f.facts["installed"] = {"unknown", "The setup checks this step. " + std::string(later)};
+            f.facts["call_set"] = set ? guide::walk::Fact{"yes", ""}
+                                      : guide::walk::Fact{"no", "This station has no call yet."};
+            for (const char* id : {"service_on", "own_address", "service_keys"}) f.facts[id] = {"unknown", later};
+            f.emcon = true;  // a station starts in EMCON
+            return guide::walk::reply(f);
+        };
         return x;
     }();
     return s;

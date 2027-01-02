@@ -48,6 +48,7 @@
 #include <optional>
 #include <chrono>
 #include <ctime>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -2995,6 +2996,333 @@ void write_training(JsonWriter& w, Core& core, const std::shared_ptr<Training>& 
         .end_object();
 }
 
+// ---- The ten steps (docs/api.md, "The ten steps"; guide.h, walk) ----
+//
+// The facts of the real station as they are now, each from the call that
+// already gives it. Nothing is stored here and nothing is sent, keyed or
+// granted: the controller is asked for what it reports, no more.
+
+using guide::walk::Fact;
+
+constexpr int kWalkLog = 5000;  // the newest station log entries read for what the person confirmed
+
+// What the person confirmed last: a note in the station log, "SETUP <what>: <text>".
+struct Confirmed {
+    bool there = false;
+    int64_t at = 0;
+    std::string text;
+};
+std::string walk_note(const std::string& what, const std::string& text) { return "SETUP " + what + ": " + text; }
+Confirmed confirmed(const std::vector<LogEntry>& log, const std::string& what) {
+    const std::string head = walk_note(what, "");
+    for (auto it = log.rbegin(); it != log.rend(); ++it)
+        if (it->kind == "note" && it->text.rfind(head, 0) == 0) return {true, it->at, it->text.substr(head.size())};
+    return {};
+}
+
+// A call's own reply, read back. Null when it is not ok; *why then says why.
+JsonValue walk_read(const std::optional<std::string>& reply, std::string* why) {
+    JsonValue v;
+    if (!reply || !parse_json(*reply, v)) return JsonValue();
+    const JsonValue* ok = v.get("ok");
+    if (ok && ok->b) return v;
+    if (const JsonValue* e = v.get("error"); why && e) *why = e->s;
+    return JsonValue();
+}
+std::string walk_str(const JsonValue& v, const char* k) {
+    const JsonValue* x = v.get(k);
+    return x && x->type == JsonValue::Type::String ? x->s : std::string();
+}
+bool walk_yes(const JsonValue& v, const char* k) {
+    const JsonValue* x = v.get(k);
+    return x && x->type == JsonValue::Type::Bool && x->b;
+}
+
+// A name the controller or a card gives, as one part of a list: plain text.
+std::string walk_part(const std::string& s) {
+    std::string out;
+    for (unsigned char c : s) out += c < 0x20 || c > 0x7e || c == ';' ? ' ' : static_cast<char>(c);
+    return out.substr(0, 60);
+}
+
+// A list of parts as one line, and the parts of `a` that `b` does not have.
+std::string walk_join(const std::vector<std::string>& parts) {
+    std::string s;
+    for (auto& p : parts) s += (s.empty() ? "" : "; ") + p;
+    return s;
+}
+std::string walk_missing(const std::string& a, const std::string& b) {
+    std::string out;
+    for (size_t i = 0; i < a.size();) {
+        size_t j = a.find("; ", i);
+        if (j == std::string::npos) j = a.size();
+        const std::string part = a.substr(i, j - i);
+        if (("; " + b + "; ").find("; " + part + "; ") == std::string::npos) out += (out.empty() ? "" : "; ") + part;
+        i = j + 2;
+    }
+    return out;
+}
+
+guide::walk::Facts walk_facts(Core& core, bool training) {
+    guide::walk::Facts w;
+    w.training = training;
+    w.emcon = core.emcon();
+    auto& f = w.facts;
+    const Fact yes{"yes", ""}, na{"not_applicable", ""};
+    auto fact = [&](const char* state, const std::string& why) { return Fact{state, why}; };
+    std::map<std::string, std::string> req;
+    Ops* ops = core.ops();
+    const std::vector<LogEntry> log =
+        ops ? ops->log_list(0, std::numeric_limits<int64_t>::max(), kWalkLog) : std::vector<LogEntry>();
+
+    // Step 4: the call, the service, its address and its keys.
+    f["call_set"] = core.station().empty() ? fact("no", "This station has no call yet.") : yes;
+    const std::vector<std::string> on = core.services_on();
+    auto is_on = [&](const std::string& s) { return std::find(on.begin(), on.end(), s) != on.end(); };
+    f["service_on"] = on.empty() ? fact("no", "No service is on. Turn a service on in SETTINGS.") : yes;
+    f["own_address"] = on.empty() ? fact("no", "Turn a service on first.") : yes;
+    if (const JsonValue ids = walk_read(sv::handle(core, "identity_get", req), nullptr); const JsonValue* rows = ids.get("identities"))
+        for (auto& r : rows->arr) {
+            const JsonValue* a = r.get("addresses");
+            if (is_on(walk_str(r, "service")) && (!a || a->arr.empty() || walk_yes(r, "listen_only")))
+                f["own_address"] = fact("no", "This station has no address in the service " + shown_service(walk_str(r, "service")) + ".");
+        }
+    bool own_keys = false;
+    for (auto& s : on)
+        if (const Service* sv = core.services() ? core.services()->find(s) : nullptr)
+            own_keys = own_keys || (sv->encryption && !cipher::published_for(sv));
+    f["service_keys"] = na;
+    if (own_keys) {
+        bool keymaster = false, keys = false;
+        req = {{"cmd", "guide_start"}};
+        if (const JsonValue start = walk_read(handle_guide(core, "guide_start", req), nullptr); const JsonValue* s = start.get("steps"))
+            for (auto& x : s->arr) {
+                if (walk_str(x, "id") == "KEYMASTER") keymaster = walk_yes(x, "done");
+                if (walk_str(x, "id") == "KEYS") keys = walk_yes(x, "done");
+            }
+        f["service_keys"] = !keymaster ? fact("no", "This service needs a keymaster. Open KEYMASTER.")
+                            : !keys    ? fact("no", "This service needs a key tape. Open KEY OPEN.")
+                                       : yes;
+    }
+    f["own_node"] = fact("unknown", "This screen cannot read the node address of this station.");
+    f["peer_node"] = fact("unknown", "This screen cannot read the node address of the other station.");
+    f["data_transmitter"] = fact("unknown", "This screen cannot see if the data transmitter runs.");
+
+    // Steps 1 to 3: only an installed station has a station controller set up.
+    GaleKey* gk = core.gale_key();
+    f["installed"] = gk ? fact("yes", "The installed station answers.")
+                        : fact("unknown", "The setup checks this step. This station cannot check it.");
+
+    // Step 5: what the controller reports now.
+    const char* silent = "The radio control does not answer.";
+    ControllerStatus cs;
+    if (gk) {
+        gk->refresh_radio();
+        cs = gk->controller_status();
+    }
+    const bool answers = gk && cs.answered && cs.last_ok;
+    f["controller"] = answers ? yes : fact("no", gk ? silent : "No radio control is set up on this station.");
+    std::vector<std::string> parts;
+    if (answers) {
+        w.path = "receive_only";
+        for (auto& r : cs.radios) {
+            if (r.transmit) w.path = "transmit";
+            parts.push_back("radio " + walk_part(r.radio) + (r.transmit ? " transmit" : " receive"));
+        }
+        f["radio_found"] = cs.radios.empty() ? fact("no", "No radio and no receiver is set up.") : yes;
+    } else if (gk) {
+        // The controller is silent: what its radio table says of the path.
+        if (const sv::RadioTable t = sv::radio_table(); t.read) {
+            w.path = "receive_only";
+            for (auto& r : t.radios)
+                if (r.transmit) w.path = "transmit";
+        }
+        f["radio_found"] = fact("unknown", silent);
+    }
+    const bool sends = w.path != "receive_only";
+    JsonValue steps, audio;
+    std::string steps_why = silent, audio_why = silent;
+    if (answers) {
+        req.clear();
+        if (sends) {
+            const JsonValue r = walk_read(handle_steps(core, "steps", req), &steps_why);
+            if (const JsonValue* s = r.get("steps")) steps = *s;
+        }
+        audio = walk_read(handle_audio(core, "audio_status", req), &audio_why);
+    }
+    const JsonValue* cards = audio.get("radios");
+    f["sound_card"] = fact("unknown", audio_why);
+    if (cards) {
+        bool any = false;
+        std::string bad;
+        for (auto& r : cards->arr) {
+            if (!walk_yes(r, "ok") && bad.empty()) bad = walk_str(r, "radio");
+            if (const std::string card = walk_str(r, "card"); !card.empty()) {
+                any = true;
+                parts.push_back("sound card " + walk_part(card) + " for " + walk_part(walk_str(r, "radio")));
+            }
+        }
+        f["sound_card"] = !bad.empty() ? fact("no", "The sound card of the radio " + walk_part(bad) + " is not ready.")
+                          : any        ? yes
+                          : sends      ? fact("no", "No sound card was found.")
+                                       : na;
+    }
+    // A step of the keying service: its row, yes, no or changed (made before, and not good now).
+    auto step_fact = [&](const char* name) -> Fact {
+        const JsonValue* r = steps.get(name);
+        if (!r || !r->is_object()) return fact("unknown", steps_why);
+        if (const JsonValue* a = r->get("applies"); a && a->type == JsonValue::Type::Bool && !a->b) return na;
+        if (walk_yes(*r, "ok")) return yes;
+        std::string why = walk_str(*r, "why");
+        if (why.empty()) why = "This transmit step is not made.";
+        const bool made = !walk_str(*r, "written").empty() || !walk_str(*r, "at").empty();
+        return fact(made ? "changed" : "no", why);
+    };
+    const std::string line = settings::value("ptt-line");
+    f["ptt_line"] = step_fact("ptt_line").state == "not_applicable" ? na
+                    : line.empty() ? fact("no", "No PTT line is selected. Select RTS or DTR in SETTINGS.")
+                                   : yes;
+    if (sends && !line.empty()) parts.push_back("PTT line " + line);
+    std::sort(parts.begin(), parts.end());
+
+    // What the person confirmed, against the same thing now.
+    const std::string devices = walk_join(parts);
+    const Confirmed dev = confirmed(log, "devices");
+    const bool can_see = answers && cards && !cs.radios.empty();
+    bool devices_ok = false;
+    if (!can_see) {
+        f["devices_confirmed"] = fact("unknown", cards || !answers ? silent : audio_why);
+    } else {
+        w.confirm.emplace_back("devices_confirmed", walk_note("devices", devices));
+        devices_ok = dev.there && dev.text == devices;
+        const std::string gone = walk_missing(dev.text, devices), fresh = walk_missing(devices, dev.text);
+        f["devices_confirmed"] = devices_ok   ? yes
+                                 : !dev.there ? fact("no", "Examine the devices and confirm them.")
+                                              : fact("changed", "The devices changed." + (gone.empty() ? "" : " Gone: " + gone + ".") +
+                                                                    (fresh.empty() ? "" : " New: " + fresh + "."));
+    }
+
+    // Step 6: the screen's channels against the controller's, and the clock.
+    req.clear();
+    std::string why = silent;
+    const JsonValue channels = walk_read(handle_channels(core, answers ? gk : nullptr, "channels_list", req), &why);
+    std::vector<std::string> names;
+    bool agree = true;
+    if (const JsonValue* c = channels.get("channels"))
+        for (auto& r : c->arr) {
+            if (!is_on(walk_str(r, "service"))) continue;
+            const bool held = walk_yes(r, "held");
+            agree = agree && held && walk_yes(r, "in_record");
+            if (!held) continue;
+            std::string s;
+            for (const char* k : {"service", "name", "label", "use", "mode"}) s += walk_str(r, k) + "|";
+            for (const char* k : {"ant_rx", "ant_tx"})
+                if (const JsonValue* x = r.get(k)) s += json_text(*x) + "|";
+            names.push_back(s);
+        }
+    const JsonValue* record = channels.get("record");
+    const bool has_record = record && walk_str(*record, "state") == "table of record";
+    f["channels_present"] = names.empty() ? fact("no", "This station has no channel in its service.") : yes;
+    f["channels_agree"] = !has_record ? fact("unknown", "The radio control did not give its channels.")
+                          : agree     ? yes
+                                      : fact("no", "The screen and the radio control do not have the same channels.");
+    std::sort(names.begin(), names.end());
+    // Without the controller the list has no modes or ports: no comparison.
+    if (!has_record) {
+        f["channels_confirmed"] = fact("unknown", "The radio control did not give its channels.");
+    } else {
+        const std::string list = std::to_string(names.size()) + " channels, list " + sv::digest_hex(walk_join(names)).substr(0, 16);
+        const Confirmed c = confirmed(log, "channels");
+        if (!names.empty() && agree) w.confirm.emplace_back("channels_confirmed", walk_note("channels", list));
+        f["channels_confirmed"] = c.there && c.text == list ? yes
+                                  : c.there ? fact("changed", "The channel list changed. Examine it again.")
+                                            : fact("no", "Examine the channels and confirm them.");
+    }
+    const Confirmed clock = confirmed(log, "clock");
+    int64_t newest = clock.at;
+    for (const char* k : {"devices", "channels", "practice", "receive"}) newest = std::max(newest, confirmed(log, k).at);
+    w.confirm.emplace_back("clock_confirmed", walk_note("clock", "the time is correct"));
+    f["clock_confirmed"] = !clock.there ? fact("no", "Examine the time and confirm it.")
+                           : core.log_now() < newest ? fact("changed", "The clock went back. Examine the time again.")
+                                                     : yes;
+
+    // Step 7: the practice, and what was heard with the devices of now.
+    std::error_code ec;
+    const bool store = std::filesystem::exists(training_dir(core), ec);
+    if (store) w.confirm.emplace_back("practice_done", walk_note("practice", "complete"));
+    f["practice_done"] = !confirmed(log, "practice").there
+                             ? fact("no", training ? "Do the exercise. Then leave TRAINING." : "Do the exercise in TRAINING.")
+                         : !store ? fact("changed", "The practice messages are not here now. Do the exercise again.")
+                                  : yes;
+    const std::vector<Message> messages = core.list(500);
+    const Message* shown = nullptr;
+    bool heard = false, arrived = false;
+    if (devices_ok)
+        for (auto& m : messages) {
+            if (m.created_at < dev.at) continue;  // an old result does not count
+            if (m.direction == "in") heard = true;
+            if (m.direction != "out" || !operator_message(m)) continue;
+            // The first one that the other station confirmed; else the newest.
+            const bool got = m.state == "acked" || m.state == "delivered" || core.out_receipt(m.id).has_value();
+            if (arrived ? got && m.created_at < shown->created_at : got || !shown || m.created_at > shown->created_at) shown = &m;
+            arrived = arrived || got;
+        }
+    const Confirmed rx = confirmed(log, "receive");
+    if (!devices_ok) {
+        f["receive_check"] = fact("no", "Confirm the devices first.");
+    } else {
+        w.confirm.emplace_back("receive_check", walk_note("receive", devices));
+        f["receive_check"] = heard || (rx.there && rx.text == devices && rx.at >= dev.at) ? yes
+                             : rx.there ? fact("changed", "The devices changed after the receive check. Do it again.")
+                                        : fact("no", "No message was heard yet. Examine the receive level.");
+    }
+
+    // Step 8: the keying service's own steps. A bench key that led to the PTT
+    // step is proved by it: the service asks for no second one.
+    const char* quiet = "The keying service does not answer.";
+    f["keying_service"] = !answers ? fact("unknown", silent)
+                          : !core.gale_key_fitted(nullptr)    ? na
+                          : cs.keyer == "answering"           ? yes
+                          : cs.keyer == "not answering"       ? fact("no", quiet)
+                                                              : fact("unknown", "The radio control does not say if the keying service runs.");
+    f["dummy_load"] = step_fact("dummy_load");
+    f["ptt_confirmed"] = step_fact("ptt_line");
+    f["bench_key"] = f["ptt_confirmed"].state == "yes" ? yes : step_fact("bench");
+    f["first_on_air"] = step_fact("first_on_air");
+
+    // Steps 9 and 10: the other station, and the one message.
+    bool peer = false;
+    if (ops)
+        for (auto& e : ops->book_list())
+            peer = peer || (e.kind == "station" && !e.ale.empty() && is_on(e.world) &&
+                            (e.call.empty() ? e.name : e.call) != core.station());
+    f["peer"] = peer ? yes : fact("no", "The book has no other station with an ALE address.");
+    f["test_message"] = fact("no", "Examine the test message on the screen.");
+    f["delivered"] = fact("no", "No message was sent yet.");
+    if (shown) {
+        // Not confirmed in time, failed or cancelled: that message is over.
+        const bool late = shown->state == "unacked", cancelled = shown->state == "cancelled";
+        const bool over = !arrived && (late || cancelled || shown->state == "failed" || shown->state == "expired");
+        w.message_id = shown->id;
+        w.message_state = shown->state;
+        w.message_stage = arrived                  ? "confirmed"
+                          : cancelled              ? "cancelled"
+                          : late                   ? "timeout"
+                          : over                   ? "failed"
+                          : shown->state == "sent" ? "sent"
+                                                   : "queued";
+        const char* last = cancelled ? "The last message was cancelled."
+                           : late    ? "The other station did not confirm the last message in time."
+                                     : "The last message was not sent.";
+        f["test_message"] = over ? fact("no", std::string(last) + " Make a new message.") : yes;
+        f["delivered"] = arrived                      ? yes
+                         : over                       ? fact("no", last)
+                         : w.message_stage == "sent"  ? fact("no", "The message was sent. The other station did not confirm it yet.")
+                                                      : fact("no", "The message waits. It is not sent yet.");
+    }
+    return w;
+}
+
 }  // namespace
 
 ApiServer::ApiServer(Core& core, uint16_t port)
@@ -3106,7 +3434,14 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
 
     // First start's question, asked of the running station (docs/api.md,
     // "First start"): the call is set, so no setup. The real box, training
-    // or not.
+    // or not. walk=Y adds the ten steps as they are now.
+    if (cmd == "setup_status" && !req["walk"].empty() && req["walk"] != "Y" && req["walk"] != "N")
+        return error_reply("walk is Y or N");
+    if (cmd == "setup_status" && req["walk"] == "Y") {
+        std::string reply = *handle_station(core, cmd, req);
+        reply.pop_back();  // the closing brace
+        return reply + ",\"walk\":" + guide::walk::reply(walk_facts(core, training_for(core) != nullptr)) + "}";
+    }
     if (cmd == "setup_status" || cmd == "setup_station") return *handle_station(core, cmd, req);
 
     // Training: turned on and off here, on the real station.

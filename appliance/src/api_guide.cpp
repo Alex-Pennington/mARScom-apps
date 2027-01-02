@@ -33,10 +33,6 @@ std::string guide_dir(const Core& core) {
 
 std::string Core::guide_dir() const { return pna::guide_dir(*this); }
 
-namespace {
-
-// A message an operator wrote, not one the box sends for itself (a card,
-// a tape, a bundle or a part of one, a request for parts).
 bool operator_message(const Message& m) {
     const std::string& b = m.body;
     parts::Head h;
@@ -45,6 +41,8 @@ bool operator_message(const Message& m) {
         if (b.find(head) != std::string::npos) return false;
     return true;
 }
+
+namespace {
 
 std::vector<guide::Step> steps_of(Core& core) {
     auto s = guide::setup_steps(!core.station().empty() && core.identity() != nullptr);

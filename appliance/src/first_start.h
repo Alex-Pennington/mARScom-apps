@@ -59,6 +59,8 @@ struct Setup {
     std::function<std::optional<std::string>(const std::string& line, const std::string& cmd, bool call_set,
                                              const std::function<std::string(const std::string&)>& run)>
         extra;
+    // setup_status with walk=Y: its `walk` member (guide.h). None: no member.
+    std::function<std::string(bool call_set)> walk;
 };
 
 // Handles one setup-mode request line and returns the reply (no newline).

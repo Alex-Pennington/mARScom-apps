@@ -92,6 +92,47 @@ screen can ask it on every load: `{ok:true, setup_needed:false, call, next}`,
 `setup_station` is refused on the running station, as before (`unknown cmd`
 is never the answer to either).
 
+### The ten steps: setup_status with walk=Y
+
+`{"cmd":"setup_status","walk":"Y"}` adds `walk`: the ten operator steps, from the
+USB stick to the first message, as they are now. In setup mode too. Without
+`walk` the reply is as above; any other value than `Y` or `N` is refused. It
+asks the station controller (status, steps, audio, channels), so a screen asks
+it when it opens the list and after an action, not on every load.
+
+The model is `setup/steps.json`, built into the core: a version, the step ids in
+order, and for each step its owner, start condition, action, facts, what makes it
+invalid, and its recovery. It also maps the installer's stages and the seven
+START items, and holds the key count of the ready screen, which is a separate
+measurement. `setup/steps-examples.json` has examples of states to give and of
+states to refuse.
+
+- `schema`, `version`: the model's. `path`: `transmit`, `receive_only` or
+  `unknown`. `training`, `emcon`: of the real station.
+- `open`: the id of the step to open, `""` when none is left. `result`:
+  `not_complete`, `complete` or `ready_receive_only`.
+- `steps[]`: `n`, `id`, `title`, `owner`, `state`, `why`, `action`, `recovery`,
+  `can_key`, `facts[]` (`id`, `state`, `why`, `required`) and `confirm[]`.
+  `state` is `done`, `next`, `check_again` (a stored fact does not agree with the
+  present one), `unknown`, `blocked` (an earlier step is not complete) or
+  `not_applicable`.
+- `message`: `null`, or the message the last steps look at: `id`, `state` (the
+  core's) and `stage`: `queued`, `sent`, `confirmed`, `timeout`, `failed` or
+  `cancelled`.
+
+Each state is made again from the station at every request. Nothing holds a step
+number. Steps 1 to 3 belong to the USB side: a station with a station controller
+set up proves them; without one they are `unknown`, and stop nothing.
+
+What the person confirms is a note in the station log. `confirm[]` gives the
+`log_add` request to send as it is, `fact` left out. The note holds what the
+person saw, and counts only while the station shows the same. It gives no
+permission to transmit: those steps are the keying service's own (`steps`).
+In training `confirm[]` is empty, and a note made there stays in the practice log.
+
+`walk` sends nothing, and nothing sends a message again. A message counts for
+the last steps only when it was made after the devices were confirmed.
+
 ## Web port: the operator screen (gale-web)
 
 With `--web-port N` (off unless given; `4101` on the appliance) the core also
