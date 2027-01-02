@@ -259,6 +259,11 @@ MARS transmission header.
 commsmuseum.co.uk. The current ACP series is not used. Paragraph numbers in the
 code are from that edition.
 
+For a service whose table sets `messages.module` to null, the program writes
+ACP 127 format lines 2 and 3, and reads them where it reads a message as that
+service's, only with routing indicators of 3 to 12 letters (ACP 127(G) 204.a).
+It does not check an indicator against ACP 117.
+
 - PLAINDRESS in the automatic (VZCZC) or manual (VV) form, format lines 1 to
   13, 15 and 16. Lines end 2CR 1LF, and 2CR 8LF before NNNN. The edition's
   69-character line limit (text wrapped at spaces) is the builder's default and
