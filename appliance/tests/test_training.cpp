@@ -696,8 +696,10 @@ int main() {
     {
         Station s;
         make_station(dir, s);
-        toggle_with_others_open(s);
+        // First: it finds a lost reference every run. The test after it leaves
+        // that to chance, and could crash before this one said why.
         off_waits_for_a_running_call(s);
+        toggle_with_others_open(s);
         store_mode(s);
         stamp_not_passed_on(s);
         resend_in_training(s);
