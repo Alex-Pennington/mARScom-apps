@@ -1686,13 +1686,29 @@ void sync_asks(Core& core, const std::vector<Message>& msgs) {
         if (auto m = core.get(id)) take(*m, &rows);
 }
 
+// The signature of each unchecked request now: state "" when its message is not
+// here. One that is good (the card came after sync_asks) is unchecked no more:
+// the next read takes it into the queue.
+using SigChecks = std::map<std::string, station::SigCheck>;
+SigChecks unchecked_checks(Core& core, const std::vector<Store::PartAsk>& asks) {
+    SigChecks out;
+    for (auto& a : asks) {
+        if (a.state != "unchecked") continue;
+        auto [it, fresh] = out.try_emplace(a.request_id, station::SigCheck{"", ""});
+        if (!fresh) continue;
+        if (auto m = core.get(a.request_id))
+            it->second = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
+    }
+    return out;
+}
+
 // The requests whose signature can't be taken, for parts_queue: who each says
 // it is, what it asks for and why it waits. Nothing is sent for them.
-void write_unchecked_rows(JsonWriter& w, Core& core, const std::vector<Store::PartAsk>& asks, int limit) {
+void write_unchecked_rows(JsonWriter& w, const std::vector<Store::PartAsk>& asks, const SigChecks& checks, int limit) {
     std::vector<std::pair<Store::PartAsk, std::string>> rows;  // a request's first row, its parts
     std::map<std::string, size_t> at;
     for (auto& a : asks) {
-        if (a.state != "unchecked") continue;
+        if (a.state != "unchecked" || checks.at(a.request_id).state == "good") continue;
         auto [it, fresh] = at.try_emplace(a.request_id, rows.size());
         if (fresh) rows.push_back({a, ""});
         std::string& nums = rows[it->second].second;
@@ -1704,9 +1720,7 @@ void write_unchecked_rows(JsonWriter& w, Core& core, const std::vector<Store::Pa
     for (auto& [a, nums] : rows) {
         if (limit > 0 && shown >= limit) break;
         ++shown;
-        station::SigCheck sc{"", ""};
-        if (auto m = core.get(a.request_id))
-            sc = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
+        const station::SigCheck& sc = checks.at(a.request_id);
         std::string why, reason;
         if (sc.state == "unknown") {
             why = "no_card";
@@ -1963,6 +1977,7 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             groups = keep;
         }
         const int64_t now = now_utc();
+        const SigChecks checks = unchecked_checks(core, asks);
         auto write_queue = [&](JsonWriter& w, const std::vector<ResendGroup>& gs) {
             w.field("summary", queue_summary(gs));
             std::set<std::string> who;
@@ -1985,7 +2000,8 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             w.end_array();
             int unchecked = 0, not_ours = 0;
             for (auto& a : core.part_asks()) {
-                unchecked += a.state == "unchecked";
+                const auto c = checks.find(a.request_id);
+                unchecked += a.state == "unchecked" && (c == checks.end() || c->second.state != "good");
                 not_ours += a.state == "not_ours";
             }
             w.field("unchecked", unchecked).field("not_ours", not_ours);
@@ -1999,7 +2015,7 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             int lim = 100;
             if (!req["limit"].empty()) lim = std::atoi(req["limit"].c_str());
             write_resend_rows(w, core, asks, msgs, now, lim);
-            write_unchecked_rows(w, core, asks, lim);
+            write_unchecked_rows(w, asks, checks, lim);
             w.end_object();
             return w.str();
         }

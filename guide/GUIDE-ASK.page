@@ -35,9 +35,7 @@ When the answer points at parts of the screen you came from, Esc goes back
 to that screen with them outlined and numbered. Esc again clears them.
 
 "Help cannot be reached from this station now" means the station has no
-network or the help is down. Try again later. "Ask is not installed on this
-station, or it is not running" means what it says. To set Ask up, see
-https://github.com/Alex-Pennington/mARScom-ask. "Help cannot answer this
+network or the help is down. Try again later. "Help cannot answer this
 question" means it refused: ask it in other words.
 
 An error line that starts "not asked" or names a setting is a station
