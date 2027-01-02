@@ -26,12 +26,6 @@ struct Service;  // services.h
 
 namespace digest {
 
-// The digest of a whole message (VZCZC to NNNN), computed as above.
-std::string compute(const std::string& message);
-
-// The digest written in the message, or "" when it has none.
-std::string written(const std::string& message);
-
 enum class Check { None, Pass, Fail };
 const char* check_name(Check c);  // "none", "pass", "fail"
 // By the rules of the message's service (msg_form.h); null when not in hand.

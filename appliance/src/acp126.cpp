@@ -35,7 +35,6 @@ bool check_address(const acp127::Address& a, const std::string& what, const Writ
 
 }  // namespace
 
-std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
 
 namespace {
 
@@ -207,7 +206,7 @@ std::string build(const Message& m, std::string* error, const WriteRules& rules)
     return out.size() == 1 ? out[0] : std::string();
 }
 
-bool parse(const std::string& raw, Message& m, std::string* error) {
+bool parse(const std::string& raw, Message& m, std::string* error, const WriteRules& rules) {
     auto bad = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -247,8 +246,8 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
         m.prec = dtg[0][0];
         if (!acp127::parse_dtg(dtg, 1, m.dtg, error)) return false;
         ++i;
-        auto address = [](const std::string& s) {
-            return msgform::rules_for(nullptr).call_sign(s) ? acp127::Address{s, ""} : acp127::Address{"", s};
+        auto address = [&rules](const std::string& s) {
+            return rules.call_sign(s) ? acp127::Address{s, ""} : acp127::Address{"", s};
         };
         if (i >= L.size() || L[i].compare(0, 3, "FM ") != 0) return bad("FM missing");
         m.from = address(L[i++].substr(3));
@@ -275,7 +274,7 @@ bool parse(const std::string& raw, Message& m, std::string* error) {
             // The marking's line, with any section label, is not text.
             first = false;
             size_t len = 0;
-            for (const acp127::Marking& k : acp127::markings()) {
+            for (const acp127::Marking& k : rules.markings()) {
                 const std::string t = k.text;
                 if (t.size() > len && (L[i] == t || L[i].compare(0, t.size() + 1, t + " ") == 0)) {
                     len = t.size();

@@ -126,22 +126,12 @@ bool ReadRules::call_sign(const std::string& s) const {
     return letter;
 }
 
-bool valid_ri(const std::string& s) { return msgform::rules_for(nullptr).routing_indicator(s); }
-
-const std::vector<Marking>& markings() { return msgform::rules_for(nullptr).markings(); }
-
 const Marking* find_marking(const std::string& name, const WriteRules& rules) {
     const std::vector<Marking>& all = rules.markings();
     if (name.empty()) return &all.front();
     for (const Marking& k : all)
         if (name == k.name) return &k;
     return nullptr;
-}
-
-const Marking* find_marking(const std::string& name) { return find_marking(name, msgform::rules_for(nullptr)); }
-
-size_t marking_words(const std::vector<std::string>& words) {
-    return msgform::rules_for(nullptr).marking_words(words);
 }
 
 const char* prec_name(char p) {
@@ -303,8 +293,6 @@ bool parse_dtg(const std::vector<std::string>& t, size_t i, Dtg& d, std::string*
         return fail(error, "format line 5: date-time group out of range");
     return true;
 }
-
-std::string build(const Message& m, std::string* error) { return build(m, error, msgform::rules_for(nullptr)); }
 
 namespace {
 
@@ -674,11 +662,8 @@ void received_lines(const std::string& raw, std::vector<std::string>& L, std::ve
     }
 }
 
-bool parse(const std::string& raw, Message& m, std::string* error) {
-    return parse(raw, m, error, msgform::rules_for(nullptr));
-}
-
-bool parse(const std::string& raw, Message& m, std::string* error, const ReadRules& rules) {
+bool parse(const std::string& raw, Message& m, std::string* error, const ReadRules& rules,
+           const std::vector<Marking>& line12) {
     m = Message();
     // Lines, with machine functions removed: CRs, BELs, blank lines (the 8 LFs).
     std::vector<std::string> L;
@@ -827,7 +812,7 @@ bool parse(const std::string& raw, Message& m, std::string* error, const ReadRul
             // The longest marking that starts the line.
             size_t len = 0;
             m.marking.clear();
-            for (const Marking& k : markings()) {
+            for (const Marking& k : line12) {
                 const std::string w = k.text;
                 if (w.size() > len && (l == w || starts_with(l, w + " "))) {
                     len = w.size();

@@ -8,6 +8,7 @@
 #include "../src/core.h"
 #include "../src/json.h"
 #include "../src/loopback_modem.h"
+#include "../src/msg_form.h"
 #include "../src/store.h"
 #include "check.h"
 #include "services_fixture.h"
@@ -96,7 +97,7 @@ int main() {
         m.text =
             "FOR SHIPPING DEPARTMENT FROM\nPROCUREMENT LIAISON SECTION YOUR\n291318Z MAR PD ADVISE WHEN MATERIAL\n"
             "LISTED MY 160322Z MAR WILL BE READY\nFOR SHIPMENT";
-        std::string out = acp127::build(m, &err);
+        std::string out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(err.empty());
         std::string want =
             "VV   PCB111     UU\r\r\n"
@@ -115,17 +116,17 @@ int main() {
             "NNNN";
         CHECK(out == want);
         acp127::Message p;
-        CHECK(acp127::parse(out, p, &err));
+        CHECK(acp127::parse(out, p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
         CHECK(!p.automatic && p.channel == "PCB" && p.channel_serial == 111 && p.prec == 'R');
         CHECK(p.originator_ri == "RCCIC" && p.station_serial == "134" && !p.security_line);
         CHECK(p.from.plain == "CANAVHED" && p.to.size() == 1 && p.dtg == m.dtg);
-        CHECK(acp127::build(p, &err) == out);
+        CHECK(acp127::build(p, &err, msgform::built_in_rules()) == out);
     }
 
     // Every format line, built and parsed back.
     {
         acp127::Message m = sample();
-        std::string out = acp127::build(m, &err);
+        std::string out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(!out.empty());
         auto L = lines_of(out);
         CHECK(L.size() == 17);
@@ -148,17 +149,17 @@ int main() {
         CHECK(out.find("BT\r\r\n\n\n\n\n\n\n\nC LINE") == std::string::npos);  // 8 LF only before NNNN
         CHECK(out.find("TWO\r\r\n\n\n\n\n\n\n\nNNNN") != std::string::npos);
         acp127::Message p;
-        CHECK(acp127::parse(out, p, &err));
+        CHECK(acp127::parse(out, p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
         CHECK(p.routing == m.routing && p.station_serial == "42B" && p.transmission_instructions == "T RXDDDD");
         CHECK(p.dtg == m.dtg && p.from == m.from && p.to == m.to && p.info == m.info && p.xmt == m.xmt);
         CHECK(p.line10 == "GR 12" && p.text == m.text && p.correction == m.correction);
-        CHECK(acp127::build(p, &err) == out);
+        CHECK(acp127::build(p, &err, msgform::built_in_rules()) == out);
         // Other line ends and a bell signal are read the same way.
         std::string lf;
         for (char c : out)
             if (c != '\r') lf += c;
         acp127::Message q;
-        CHECK(acp127::parse("\a" + lf, q, &err) && acp127::build(q, &err) == out);
+        CHECK(acp127::parse("\a" + lf, q, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()) && acp127::build(q, &err, msgform::built_in_rules()) == out);
     }
 
     // MARS routing indicators and the MARS form of format line 3 (samples 02, 23, 26, 10).
@@ -168,15 +169,15 @@ int main() {
         m.mars_fl3 = true;
         m.station_serial = "38";
         m.filing_yday = 310, m.filing_hour = 20, m.filing_minute = 53;
-        std::string out = acp127::build(m, &err);
+        std::string out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(!out.empty());
         auto L = lines_of(out);
         CHECK(L.size() > 2 && L[1] == "PP KAPPAMAIN AAR4MW B7Q UHDJRKW-OP" && L[2] == "DE RXCCCC #0038 3102053");
         acp127::Message p;
-        CHECK(acp127::parse(out, p, &err) && p.mars_fl3 && p.station_serial == "0038" && p.filing_yday == 310);
-        CHECK(p.routing == m.routing && acp127::build(p, &err) == out);
+        CHECK(acp127::parse(out, p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()) && p.mars_fl3 && p.station_serial == "0038" && p.filing_yday == 310);
+        CHECK(p.routing == m.routing && acp127::build(p, &err, msgform::built_in_rules()) == out);
         m.station_serial = "12345";
-        CHECK(acp127::build(m, &err).empty());
+        CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty());
     }
 
     // Lines are wrapped to 69 characters at spaces.
@@ -184,13 +185,13 @@ int main() {
         acp127::Message m = sample();
         m.text.clear();
         for (int i = 0; i < 40; ++i) m.text += "WORD" + std::to_string(i) + " ";
-        std::string out = acp127::build(m, &err);
+        std::string out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(!out.empty());
         size_t longest = 0;
         for (auto& l : lines_of(out)) longest = std::max(longest, l.size());
         CHECK(longest <= acp127::kMaxLine && longest > 60);
         acp127::Message p;
-        CHECK(acp127::parse(out, p, &err) && p.text.find("WORD39") != std::string::npos);
+        CHECK(acp127::parse(out, p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()) && p.text.find("WORD39") != std::string::npos);
     }
 
     // No channel letters: a bare VZCZC, built and parsed back (docs/api.md,
@@ -199,15 +200,15 @@ int main() {
         acp127::Message m = sample();
         m.automatic = true;
         m.channel.clear();
-        std::string out = acp127::build(m, &err);
+        std::string out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(err.empty() && out.rfind("VZCZC     UU\r\r\n", 0) == 0);
         acp127::Message p;
-        CHECK(acp127::parse(out, p, &err));
+        CHECK(acp127::parse(out, p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
         CHECK(p.automatic && p.channel.empty() && p.channel_serial == 0 && p.marking == "UNCLAS");
         CHECK(p.originator_ri == m.originator_ri && p.routing == m.routing);
-        CHECK(acp127::build(p, &err) == out);
+        CHECK(acp127::build(p, &err, msgform::built_in_rules()) == out);
         // A heading with letters still needs a whole TI.
-        CHECK(!acp127::parse("VZCZCAB\r\r\n" + out.substr(out.find('\n') + 1), p, &err));
+        CHECK(!acp127::parse("VZCZCAB\r\r\n" + out.substr(out.find('\n') + 1), p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     }
 
     // What the builder refuses.
@@ -216,7 +217,7 @@ int main() {
             acp127::Message m = sample();
             change(m);
             std::string e;
-            return acp127::build(m, &e).empty() && !e.empty();
+            return acp127::build(m, &e, msgform::built_in_rules()).empty() && !e.empty();
         };
         CHECK(refused([](acp127::Message& m) { m.marking = "MADE UP"; }));
         CHECK(refused([](acp127::Message& m) { m.prec = 'X'; }));
@@ -243,7 +244,7 @@ int main() {
 
     // What the parser refuses, naming the format line.
     {
-        std::string good = acp127::build(sample(), &err);
+        std::string good = acp127::build(sample(), &err, msgform::built_in_rules());
         acp127::Message p;
         auto bad = [&](const std::string& from, const std::string& to, const std::string& expect) {
             std::string s = good;
@@ -251,19 +252,19 @@ int main() {
             if (at == std::string::npos) return false;
             s.replace(at, from.size(), to);
             std::string e;
-            return !acp127::parse(s, p, &e) && e.find(expect) != std::string::npos;
+            return !acp127::parse(s, p, &e, msgform::built_in_rules(), msgform::built_in_rules().markings()) && e.find(expect) != std::string::npos;
         };
         CHECK(bad("NNNN", "", "format line 16"));
         CHECK(bad("PP RXAAAA", "PX RXAAAA", "format line 2"));
         CHECK(bad("P 221403Z", "R 221403Z", "format line 5"));
         CHECK(bad("NOV 2026", "NOB 2026", "format line 5"));
         // Every marking build() writes reads back and rebuilds the same.
-        for (auto& k : acp127::markings()) {
+        for (auto& k : msgform::built_in_rules().markings()) {
             acp127::Message m = sample();
             m.marking = k.name;
-            const std::string out = acp127::build(m, &err);
+            const std::string out = acp127::build(m, &err, msgform::built_in_rules());
             acp127::Message q;
-            CHECK(acp127::parse(out, q, &err) && q.marking == k.name && acp127::build(q, &err) == out);
+            CHECK(acp127::parse(out, q, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()) && q.marking == k.name && acp127::build(q, &err, msgform::built_in_rules()) == out);
         }
         // No marking, or lines 1 and 4 that differ: read all the same.
         auto read = [&](const std::string& from, const std::string& to) {
@@ -271,13 +272,13 @@ int main() {
             s.replace(s.find(from), from.size(), to);
             acp127::Message q;
             std::string e;
-            return acp127::parse(s, q, &e) ? q.text.substr(0, 4) + "|" + q.marking : e;
+            return acp127::parse(s, q, &e, msgform::built_in_rules(), msgform::built_in_rules().markings()) ? q.text.substr(0, 4) + "|" + q.marking : e;
         };
         CHECK(read("UNCLAS THIS", "THIS") == "THIS|");
         CHECK(read("ZNR UUUUU", "ZNY CCCCC").find("|UNCLAS") != std::string::npos);
         CHECK(bad("DE RXCCCC", "DX RXCCCC", "format line 3"));
-        CHECK(!acp127::parse("", p, &err));
-        CHECK(!acp127::parse(good + "\r\r\nMORE", p, &err));
+        CHECK(!acp127::parse("", p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
+        CHECK(!acp127::parse(good + "\r\r\nMORE", p, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     }
 
     fs::path dir = fs::temp_directory_path() / ("pna_acp_" + std::to_string(::getpid()));

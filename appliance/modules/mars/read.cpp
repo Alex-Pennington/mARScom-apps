@@ -36,7 +36,7 @@
 //    and FM/TO/INFO/XMT are all optional; a further addressee of one kind is
 //    on a line of its own; a long FM runs on to the next line; an address may
 //    be "RI/PLAIN", "RI PLAIN" or plain alone.
-//  - The text may or may not start with a marking (acp127::marking_words()).
+//  - The text may or may not start with a marking (marking_words()).
 //    Page headers ("PAGE 2 RI #0129 UNCLAS", also without the '#' or without
 //    UNCLAS) are dropped, in the text and after the closing BT.
 //  - After the closing BT: the station serial again (#0212), an MSC
@@ -98,13 +98,13 @@ bool has_lower(const std::string& s) {
     return false;
 }
 
-bool is_page_header(const std::vector<std::string>& w) {
+bool is_page_header(const Rules& rules, const std::vector<std::string>& w) {
     // "PAGE 2 RI #0129 UNCLAS", "PAGE 2 RI 0163 UNCLAS", "PAGE 2 RI #0209".
     if (w.size() < 4 || w[0] != "PAGE" || !all_digits(w[1])) return false;
     const std::string& s = w[3];
     if (!all_digits(s[0] == '#' ? s.substr(1) : s)) return false;
     const std::vector<std::string> mark(w.begin() + 4, w.end());
-    return acp127::marking_words(mark) == mark.size();
+    return rules.marking_words(mark) == mark.size();
 }
 
 bool is_prec_prosign(const std::string& t) {
@@ -409,7 +409,7 @@ bool Rules::read(const std::string& raw, Message& m, std::string* error) const {
         std::string t = L[i];
         auto w = words(t);
         // Page headers of a long message (sample 25).
-        if (is_page_header(w)) continue;
+        if (is_page_header(*this, w)) continue;
         T.push_back(t);
     }
     while (!T.empty() && trim(T.front()).empty()) T.erase(T.begin());
@@ -427,7 +427,7 @@ bool Rules::read(const std::string& raw, Message& m, std::string* error) const {
         if (m.group_count >= 0) warn.push_back("GR line on a plain-text message");
         if (!m.key_indicator.empty()) warn.push_back("format line 5: unread text after the date-time group");
         auto w = words(T[0]);
-        const size_t take = acp127::marking_words(w);
+        const size_t take = marking_words(w);
         const bool whole = take == w.size();
         // CLEAR (209.b) is an ordinary word too: a marking only on its own line.
         if (!take || (!whole && upper(w[0]) == "CLEAR")) {
@@ -466,7 +466,7 @@ bool Rules::read(const std::string& raw, Message& m, std::string* error) const {
             m.signature = t.substr(5, t.size() - 6);
         } else if (starts_with(t, "C ")) {
             m.correction = t;
-        } else if (is_page_header(words(t))) {
+        } else if (is_page_header(*this, words(t))) {
             // A page header can follow the closing BT (batch 2 samples 15, 19).
         } else {
             warn.push_back("line after the closing BT not placed");

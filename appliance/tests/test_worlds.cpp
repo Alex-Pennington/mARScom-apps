@@ -5,6 +5,7 @@
 // never rerouted. One crossing test per send path, and the airtime point behind
 // them. Automatic modes keep their MARS-only refusals until stage 5.
 // Every call and every frequency here is made up.
+#include "../src/msg_form.h"
 #include "../src/acp127.h"
 #include "../src/api_server.h"
 #include "../src/bbs.h"
@@ -182,7 +183,7 @@ static std::string acp127_to(const std::string& to, const std::string& text) {
     m.text = text;
     m.dtg.year = 2099;
     std::string e;
-    return acp127::build(m, &e);
+    return acp127::build(m, &e, msgform::built_in_rules());
 }
 
 // Received traffic takes the service of the channel it was heard on, through

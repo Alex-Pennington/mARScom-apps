@@ -277,7 +277,7 @@ void compose_markings() {
                 }
         CHECK(t && allows(*t));
         if (!t || !allows(*t)) continue;
-        for (const auto& mark : acp127::markings())
+        for (const auto& mark : msgform::built_in_rules().markings())
             for (const char* prec : {"Z", "O", "P", "R"}) {
                 const compose::Context ctx = context(kVariants[1]);
                 compose::Draft d{t->id, p.id, {}};

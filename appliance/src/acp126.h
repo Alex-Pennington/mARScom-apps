@@ -101,13 +101,12 @@ std::vector<std::string> build_sections(const Message& m, std::string* error, co
 
 // Reads a message as build_sections() writes it under the publication's own
 // rules, pages (409) included; text keeps the marking line's section label.
-bool parse(const std::string& raw, Message& out, std::string* error);
+// The rules say what is a call sign and which markings head the text.
+bool parse(const std::string& raw, Message& out, std::string* error, const WriteRules& rules);
 
 // Builds a message of one transmission, whole. Returns "" and sets *error when a
 // field breaks the form, including FM, TO or a DTG asked of SIMPLE, or any
-// of them missing from PLAINDRESS. The station's rules write it (msg_form.h).
-std::string build(const Message& m, std::string* error);
-// The same with the given rules.
+// of them missing from PLAINDRESS.
 std::string build(const Message& m, std::string* error, const WriteRules& rules);
 
 // "ACP126_PLAINDRESS" or "ACP126_SIMPLE", as SOURCES.csv names them.

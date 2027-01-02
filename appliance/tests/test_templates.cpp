@@ -5,6 +5,7 @@
 // reader's procedure() must name every message the same way. The batch 2
 // fixtures (mars-samples-b2) are kept local and may be missing; then their
 // checks are skipped. The chat and ACP-126 builder checks always run.
+#include "../src/msg_form.h"
 #include "../src/acp126.h"
 #include "../src/acp201.h"
 #include "../src/received.h"
@@ -256,18 +257,18 @@ static void check_acp126_procedures() {
     std::string err;
     received::Message r;
 
-    CHECK(received::parse(acp126::build(m, &err), r, &err) && received::procedure(r) == "ACP126_SIMPLE");
+    CHECK(received::parse(acp126::build(m, &err, msgform::built_in_rules()), r, &err) && received::procedure(r) == "ACP126_SIMPLE");
     acp126::Message s = m;
     s.from = {"", "TEST STATION ONE"};
-    CHECK(acp126::build(s, &err).empty() && err.find("SIMPLE") != std::string::npos);
+    CHECK(acp126::build(s, &err, msgform::built_in_rules()).empty() && err.find("SIMPLE") != std::string::npos);
 
     acp126::Message p = m;
     p.procedure = acp126::Message::Procedure::Plaindress;
     p.dtg = acp127::Dtg{19, 21, 9, 'Z', 2, 2025};
     p.from = {"", "TEST STATION ONE"};
-    CHECK(acp126::build(p, &err).empty() && err.find("PLAINDRESS") != std::string::npos);  // no TO
+    CHECK(acp126::build(p, &err, msgform::built_in_rules()).empty() && err.find("PLAINDRESS") != std::string::npos);  // no TO
     p.to = {{"UHXXXX", "IRONCRANE"}};
-    CHECK(received::parse(acp126::build(p, &err), r, &err) && received::procedure(r) == "ACP126_PLAINDRESS");
+    CHECK(received::parse(acp126::build(p, &err, msgform::built_in_rules()), r, &err) && received::procedure(r) == "ACP126_PLAINDRESS");
 
     acp126::Message::Procedure proc;
     CHECK(acp126::procedure_from("plaindress", proc) && proc == acp126::Message::Procedure::Plaindress);

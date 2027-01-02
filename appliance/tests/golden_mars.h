@@ -96,7 +96,7 @@ std::string read_of(const std::string& body) {
 
     acp127::Message a;
     std::string why;
-    if (acp127::parse(body, a, &why, rules)) {
+    if (acp127::parse(body, a, &why, rules, msgform::built_in_rules().markings())) {
         std::ostringstream x;
         x << "acp127 automatic=" << a.automatic << " channel=" << a.channel << " " << a.channel_serial
           << " prec=" << a.prec << " routing=" << word_list(a.routing) << " mars_fl3=" << a.mars_fl3

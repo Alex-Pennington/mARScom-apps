@@ -5,6 +5,7 @@
 #include "../src/crypto.h"
 #include "../src/digest.h"
 #include "../src/keys.h"
+#include "../src/msg_form.h"
 #include "check.h"
 
 #include <filesystem>
@@ -98,8 +99,8 @@ static void digests() {
     for (auto& k : known) {
         std::string t = read(k.p);
         CHECK(!t.empty());
-        CHECK(digest::written(t) == k.want);
-        CHECK(digest::compute(t) == k.want);
+        CHECK(msgform::built_in_rules().digest(t).value == k.want);
+        CHECK(msgform::built_in_rules().digest_of(t) == k.want);
         CHECK(digest::check(t) == digest::Check::Pass);
         // One character changed in the text: the digest fails.
         size_t at = t.find("BT");
@@ -120,7 +121,7 @@ static void digests() {
     m.from.plain = "MARS STATION NCS-A";
     m.to = {acp127::Address{"UHAAAA", "STA-B"}};
     m.text = "\nEXER/PRACTICE//\nTHIS IS A TEST";
-    std::string err, built = acp127::build(m, &err);
+    std::string err, built = acp127::build(m, &err, msgform::built_in_rules());
     CHECK(!built.empty());
     CHECK(digest::check(built) == digest::Check::None);
     std::string d = digest::append(built);
@@ -128,7 +129,7 @@ static void digests() {
     CHECK(digest::append(d) == d);  // never twice
     CHECK(digest::check(d) == digest::Check::Pass);
     acp127::Message back;
-    CHECK(acp127::parse(d, back, &err));
+    CHECK(acp127::parse(d, back, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     CHECK(back.text == m.text);
     std::string bad = d;
     bad.replace(bad.find("A TEST"), 6, "B TEST");

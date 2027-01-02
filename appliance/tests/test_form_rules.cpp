@@ -78,9 +78,9 @@ void writing() {
         CHECK(!is_16l(t.procedure));
         for (auto& p : t.procedures) CHECK(!is_16l(p));
     }
-    for (auto& k : acp127::markings()) CHECK(std::string(k.name) != "UNCLAS FOUO");
-    CHECK(!acp127::find_marking("UNCLAS FOUO"));
-    CHECK(acp127::marking_words({"UNCLAS", "FOUO"}) == 1);
+    for (auto& k : msgform::built_in_rules().markings()) CHECK(std::string(k.name) != "UNCLAS FOUO");
+    CHECK(!acp127::find_marking("UNCLAS FOUO", msgform::built_in_rules()));
+    CHECK(msgform::built_in_rules().marking_words({"UNCLAS", "FOUO"}) == 1);
     compose::Context ctx;
     ctx.station = "UHAAAAA";
     ctx.now = 1795348800;
@@ -121,13 +121,13 @@ void writing() {
     m.to = {acp127::Address{"UHBBBBB", "TEST TWO"}};
     m.text = "\nTEST";
     m.mars_fl3 = true;
-    const std::string built = acp127::build(m, &err);
+    const std::string built = acp127::build(m, &err, msgform::built_in_rules());
     CHECK(has(built, "DE UHAAAAA 12 ") && !has(built, "#"));
     m.channel.clear();
-    CHECK(acp127::build(m, &err).empty());
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty());
     m.channel = "ABC";
     m.originator_ri = "AAR4XX";
-    CHECK(acp127::build(m, &err).empty());
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty());
 
     acp126::Message a;
     a.channel = "ABC";
@@ -135,13 +135,13 @@ void writing() {
     a.station = "UHAAAAA";
     a.text = "TEST";
     a.unclas_line = false;
-    const std::string call = acp126::build(a, &err);
+    const std::string call = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(!call.empty() && !has(call, "VZCZC"));
     CHECK(has(call, "UNCLAS"));
     a.procedure = acp126::Message::Procedure::Plaindress;
     a.from.plain = "TEST ONE";
     a.to = {acp127::Address{"UHBBBBB", "TEST TWO"}};
-    CHECK(acp126::build(a, &err).empty());
+    CHECK(acp126::build(a, &err, msgform::built_in_rules()).empty());
 
     // Codress: the key indicator in the text, not on format line 5, and no
     // digest line.
@@ -193,11 +193,11 @@ std::string built(const std::string& file, const std::string& name, const pna::a
                   pna::acp127::Message* back = nullptr) {
     using namespace pna;
     std::string err;
-    const std::string out = acp127::build(m, &err);
+    const std::string out = acp127::build(m, &err, msgform::built_in_rules());
     if (out.empty()) std::cout << name << ": " << err << "\n";
     CHECK(!out.empty());
     acp127::Message r;
-    const bool read = acp127::parse(out, r, &err);
+    const bool read = acp127::parse(out, r, &err, msgform::built_in_rules(), msgform::built_in_rules().markings());
     if (!read) std::cout << name << " read back: " << err << "\n";
     CHECK(read);
     golden(file, name, out);
@@ -267,10 +267,10 @@ void designators() {
     m.to = {{"UHBBBBB", "AAR4XY"}};
     built("addresses.txt", "call signs", m);
     m.to = {{"UHBBBBB", "TEST TWO"}};
-    CHECK(acp127::build(m, &err).empty() && has(err, "205.a"));
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty() && has(err, "205.a"));
     m.from = {"", "TEST ONE"};
     m.info = {{"", "AAR4XY"}};
-    CHECK(acp127::build(m, &err).empty() && has(err, "205.a"));
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty() && has(err, "205.a"));
     m.info = {{"UHCCCCC", ""}};
     built("addresses.txt", "plain language and a routing indicator", m);
 }
@@ -296,7 +296,7 @@ void as_written() {
     CHECK(r.text == "\nA  B " + std::string(60, 'C') + "\nDDDD  E");
     m.text = "\n\n  ";
     std::string err;
-    CHECK(acp127::build(m, &err).empty() && has(err, "no text"));
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty() && has(err, "no text"));
 
     compose::Result c = composed({{"remarks", "COL  ONE\n\nCOL  TWO"}});
     CHECK(c.ready && has(c.message, "COL  ONE\r\r\n\r\r\nCOL  TWO"));
@@ -305,7 +305,7 @@ void as_written() {
     a.calls = {"UHBBBBB"};
     a.station = "UHAAAAA";
     a.text = "NR   GRADE\n\n1    E2";
-    const std::string sent = acp126::build(a, &err);
+    const std::string sent = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(sent, "UNCLAS\r\r\nNR   GRADE\r\r\n\r\r\n1    E2\r\r\nBT"));
     golden("acp126.txt", "a table", sent);
 }
@@ -355,13 +355,13 @@ void long_messages() {
     CHECK(r.text == m.text);
     m.text = lines_of_text(260);
     m.line10 = "GR 520";
-    CHECK(acp127::build(m, &err).empty() && has(err, "3 transmission sections"));
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty() && has(err, "3 transmission sections"));
     const std::vector<std::string> parts = acp127::build_sections(m, &err, msgform::built_in_rules());
     CHECK(parts.size() == 3);
     std::string all;
     for (size_t i = 0; i < parts.size(); ++i) {
         golden("sections.txt", "section " + std::to_string(i + 1), parts[i]);
-        CHECK(acp127::parse(parts[i], r, &err));
+        CHECK(acp127::parse(parts[i], r, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
         CHECK(r.station_serial == std::to_string(12 + i) && r.channel_serial == static_cast<int>(7 + i));
         CHECK(r.dtg == m.dtg && r.filing_minute == 9);
         CHECK(count(parts[i], "PAGE ") <= 5);
@@ -377,7 +377,7 @@ void long_messages() {
     m = sample();
     m.off_line = true;
     m.text = lines_of_text(150);
-    const std::string clear = acp127::build(m, &err);
+    const std::string clear = acp127::build(m, &err, msgform::built_in_rules());
     CHECK(!clear.empty() && !has(clear, "PAGE"));
     std::string cod, back;
     const std::string key = crypto::random_bytes(32);
@@ -395,10 +395,10 @@ void long_messages() {
     a.serial = 6;
     a.text = lines_of_text(30).substr(1);
     acp126::Message got;
-    const std::string two = acp126::build(a, &err);
+    const std::string two = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(two, "PAGE 2 UHAAAAA NR 006 UNCLAS\r\r\n"));
     golden("acp126.txt", "two pages", two);
-    CHECK(acp126::parse(two, got, &err) && got.text == a.text && got.serial == 6 && got.station == "UHAAAAA");
+    CHECK(acp126::parse(two, got, &err, msgform::built_in_rules()) && got.text == a.text && got.serial == 6 && got.station == "UHAAAAA");
     a.procedure = acp126::Message::Procedure::Plaindress;
     a.prec = 'P';
     a.dtg = sample().dtg;
@@ -410,7 +410,7 @@ void long_messages() {
     all.clear();
     for (size_t i = 0; i < secs.size(); ++i) {
         golden("acp126.txt", "section " + std::to_string(i + 1), secs[i]);
-        CHECK(acp126::parse(secs[i], got, &err));
+        CHECK(acp126::parse(secs[i], got, &err, msgform::built_in_rules()));
         CHECK(got.serial == static_cast<int>(6 + i) && got.from == a.from && got.to == a.to && got.prec == 'P');
         all += (i ? "\n" : "") + got.text.substr(got.text.find('\n') + 1);
     }
@@ -428,10 +428,10 @@ void multiple_call() {
     a.serial = 16;
     a.more_serials = {13};
     a.text = "TEST";
-    const std::string sent = acp126::build(a, &err);
+    const std::string sent = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(sent, "UHBBBBB UHCCCCC DE UHAAAAA NR 016 NR 013\r\r\n"));
     golden("acp126.txt", "a multiple call", sent);
-    CHECK(acp126::parse(sent, got, &err) && got.calls == a.calls && got.serial == 16 && got.more_serials == a.more_serials);
+    CHECK(acp126::parse(sent, got, &err, msgform::built_in_rules()) && got.calls == a.calls && got.serial == 16 && got.more_serials == a.more_serials);
     a.more_serials.clear();
     a.text = lines_of_text(150).substr(1);
     const std::vector<std::string> secs = acp126::build_sections(a, &err, msgform::built_in_rules());
@@ -465,17 +465,17 @@ void call_signs() {
     a.serial = 5;
     a.dtg = acp127::Dtg{2, 0, 9, 'Z', 11, 2026};
     a.text = "TEST MESSAGE";
-    const std::string simple = acp126::build(a, &err);
+    const std::string simple = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(simple, "XX1AAA DE XX2BBB NR 005\r\r\n"));
     golden("callsigns.txt", "simple", simple);
-    CHECK(acp126::parse(simple, got, &err) && got.calls == a.calls && got.station == a.station);
+    CHECK(acp126::parse(simple, got, &err, msgform::built_in_rules()) && got.calls == a.calls && got.station == a.station);
     received::Message r = read_as(simple, "ACP126_SIMPLE");
     CHECK(r.routing == a.calls && r.originator == "XX2BBB");
 
     // Several called, one of them a tactical call that starts with a figure.
     a.calls = {"5G7", "PQ6", "XX1AAA"};
     a.more_serials = {6, 7};
-    const std::string several = acp126::build(a, &err);
+    const std::string several = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(several, "5G7 PQ6 XX1AAA DE XX2BBB NR 005 NR 006 NR 007"));
     golden("callsigns.txt", "a multiple call", several);
     r = read_as(several, "ACP126_SIMPLE");
@@ -486,23 +486,23 @@ void call_signs() {
     a.more_serials.clear();
     a.from = {"XX2BBB", ""};
     a.to = {acp127::Address{"XX1AAA", ""}};
-    const std::string plain = acp126::build(a, &err);
+    const std::string plain = acp126::build(a, &err, msgform::built_in_rules());
     CHECK(has(plain, "FM XX2BBB\r\r\nTO XX1AAA\r\r\n"));
     golden("callsigns.txt", "plaindress", plain);
-    CHECK(acp126::parse(plain, got, &err) && got.calls == a.calls && got.station == a.station);
+    CHECK(acp126::parse(plain, got, &err, msgform::built_in_rules()) && got.calls == a.calls && got.station == a.station);
     read_as(plain, "ACP126_PLAINDRESS");
 
     // Neither figures alone nor a mark of punctuation makes a call sign.
     for (const char* bad : {"1234", "XX1-A", "X1", "xx1aaa"}) {
         acp126::Message b = a;
         b.calls = {bad};
-        CHECK(acp126::build(b, &err).empty());
+        CHECK(acp126::build(b, &err, msgform::built_in_rules()).empty());
         CHECK(!received::parse(std::string(bad) + " DE XX2BBB NR 001\r\nBT\r\nUNCLAS\r\nTEST\r\nBT\r\nNNNN", r, &err));
     }
     // ACP 127 does not take a call sign (204.a).
     acp127::Message m = sample();
     m.routing = {"XX1AAA"};
-    CHECK(acp127::build(m, &err).empty());
+    CHECK(acp127::build(m, &err, msgform::built_in_rules()).empty());
     CHECK(!received::parse("VZCZCABC001\nRR XX1AAA\nDE UHAAAAA 12 02/0009Z\nBT\nUNCLAS\nTEST\nBT\nNNNN", r, &err));
 
     // The composed forms, checked and read back.
@@ -538,13 +538,13 @@ void reading() {
     std::string err;
     acp127::Message m = sample();
     m.text = "\nFIRST LINE\n\n  SECOND";
-    received::Message r = read_as(acp127::build(m, &err), "ACP127_PLAINDRESS");
+    received::Message r = read_as(acp127::build(m, &err, msgform::built_in_rules()), "ACP127_PLAINDRESS");
     CHECK(r.originator == "UHAAAAA" && r.serial == "12" && r.time_filed == "02/0009Z" && r.class_line == "UNCLAS");
     CHECK(r.channel == "ABC" && r.channel_serial == 7 && r.prec == 'R' && r.has_dtg && r.dtg == m.dtg);
     CHECK(received::text_of(r) == "FIRST LINE\n\n  SECOND");
     m.marking = "UNCLAS EFTO";
     m.automatic = false;
-    CHECK(read_as(acp127::build(m, &err), "ACP127_PLAINDRESS").class_line == "UNCLAS EFTO");
+    CHECK(read_as(acp127::build(m, &err, msgform::built_in_rules()), "ACP127_PLAINDRESS").class_line == "UNCLAS EFTO");
 
     // ACP 127(G) 145 and example 217: abbreviated plaindress, no FM or TO; a
     // Julian filing time (115); "GR9".
@@ -564,14 +564,14 @@ void reading() {
     a.station = "UHAAAAA";
     a.serial = 6;
     a.text = "TEST";
-    r = read_as(acp126::build(a, &err), "ACP126_SIMPLE");
+    r = read_as(acp126::build(a, &err, msgform::built_in_rules()), "ACP126_SIMPLE");
     CHECK(r.originator == "UHAAAAA" && r.serial == "006" && received::text_of(r) == "TEST");
     a.procedure = acp126::Message::Procedure::Plaindress;
     a.prec = 'P';
     a.dtg = sample().dtg;
     a.from = {"", "TEST ONE"};
     a.to = {acp127::Address{"", "TEST TWO"}};
-    r = read_as(acp126::build(a, &err), "ACP126_PLAINDRESS");
+    r = read_as(acp126::build(a, &err, msgform::built_in_rules()), "ACP126_PLAINDRESS");
     CHECK(r.prec == 'P' && r.from.plain == "TEST ONE" && r.to.size() == 1);
     // ACP 126(C) 404.e and 404.c: the call serves as the address, no NR; the
     // prosign against the group.
@@ -628,7 +628,7 @@ void codress_messages() {
         acp127::Message m = sample();
         m.off_line = true;
         m.text = lines_of_text(lines);
-        const std::string clear = acp127::build(m, &err);
+        const std::string clear = acp127::build(m, &err, msgform::built_in_rules());
         const std::vector<std::string> out = ciphered(clear, key);
         CHECK((out.size() > 1) == (lines >= 900));
         std::vector<std::string> shuffled(out.rbegin(), out.rend());
@@ -655,9 +655,9 @@ void codress_messages() {
         }
     }
     // "GRn", as the edition's examples write format line 10.
-    std::string one = ciphered(acp127::build(sample(), &err), key)[0];
+    std::string one = ciphered(acp127::build(sample(), &err, msgform::built_in_rules()), key)[0];
     one.erase(one.find("\r\r\nGR ") + 5, 1);
-    CHECK(codress::decipher(one, key, back, &err) && back == acp127::build(sample(), &err));
+    CHECK(codress::decipher(one, key, back, &err) && back == acp127::build(sample(), &err, msgform::built_in_rules()));
 }
 
 // The send calls of the API under these rules, with more than one
@@ -788,7 +788,7 @@ void send_paths() {
         std::set<int> numbers;
         for (const std::string& s : sent) {
             acp126::Message got;
-            CHECK(acp126::parse(s, got, &err) && got.more_serials.size() == 1);
+            CHECK(acp126::parse(s, got, &err, msgform::built_in_rules()) && got.more_serials.size() == 1);
             numbers.insert(got.serial);
             if (!got.more_serials.empty()) numbers.insert(got.more_serials[0]);
         }
@@ -851,7 +851,7 @@ void send_paths() {
         numbers.clear();
         for (const std::string& s : sent) {
             acp126::Message got;
-            CHECK(acp126::parse(s, got, &err) && got.calls.size() == 2 && got.more_serials.size() == 1);
+            CHECK(acp126::parse(s, got, &err, msgform::built_in_rules()) && got.calls.size() == 2 && got.more_serials.size() == 1);
             numbers.insert(got.serial);
             if (!got.more_serials.empty()) numbers.insert(got.more_serials[0]);
         }
@@ -870,18 +870,18 @@ int main(int argc, char** argv) {
     std::string err;
 
     // The message as ACP 127 has it is read.
-    CHECK(acp127::parse(message("UHBBBBB", line3, line5, ""), m, &err));
+    CHECK(acp127::parse(message("UHBBBBB", line3, line5, ""), m, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     // 204.a: call signs and tactical calls do not stand for routing indicators.
-    CHECK(!acp127::valid_ri("AAR4XX"));
-    CHECK(!acp127::valid_ri("UHAAAAA-OP"));
-    CHECK(!acp127::parse(message("AAR4XX", line3, line5, ""), m, &err));
+    CHECK(!msgform::built_in_rules().routing_indicator("AAR4XX"));
+    CHECK(!msgform::built_in_rules().routing_indicator("UHAAAAA-OP"));
+    CHECK(!acp127::parse(message("AAR4XX", line3, line5, ""), m, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     // No "#0012" serial with a Julian time filed.
-    CHECK(!acp127::parse(message("UHBBBBB", "DE UHAAAAA #0012 0330009", line5, ""), m, &err));
+    CHECK(!acp127::parse(message("UHBBBBB", "DE UHAAAAA #0012 0330009", line5, ""), m, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     // No digest line, in the reader or the check.
     const std::string digest_line = "[DIGEST:00000000000000000000000000000000]\n";
-    CHECK(!acp127::parse(message("UHBBBBB", line3, line5, digest_line), m, &err));
+    CHECK(!acp127::parse(message("UHBBBBB", line3, line5, digest_line), m, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     CHECK(digest::check(message("UHBBBBB", line3, line5, digest_line)) == digest::Check::None);
-    CHECK(digest::written(message("UHBBBBB", line3, line5, digest_line)).empty());
+    CHECK(msgform::built_in_rules().digest(message("UHBBBBB", line3, line5, digest_line)).value.empty());
     // No key indicator on format line 5.
     CHECK(!codress::is_codress("VZCZC\nRR UHBBBBB\n" + line3 + "\n" + line5 + " QXR01\nGR 1\nBT\nABCDEFGH\nBT\nNNNN"));
 

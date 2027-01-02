@@ -11,6 +11,7 @@
 #include "../src/json.h"
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
+#include "../src/msg_form.h"
 #include "../src/ops.h"
 #include "../src/received.h"
 #include "check.h"
@@ -100,7 +101,7 @@ static std::string plaindress() {
     m.text = "\nEXER/PRACTICE//\nTHIS IS A TEST OF CODRESS\nLINE THREE";
     m.limit_lines = false;
     std::string err;
-    return digest::append(acp127::build(m, &err));
+    return digest::append(acp127::build(m, &err, msgform::built_in_rules()));
 }
 
 static void unit() {

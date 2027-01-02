@@ -1019,7 +1019,7 @@ std::string parse_acp127(Core& core, std::map<std::string, std::string>& req) {
     acp127::Message m;
     std::string err;
     const Service* sv = core.services() && !msg->world.empty() ? core.services()->find(msg->world) : nullptr;
-    if (!acp127::parse(msg->body, m, &err, msgform::rules_for(sv))) return error_reply("not an ACP 127 message: " + err);
+    if (!acp127::parse(msg->body, m, &err, msgform::rules_for(sv), msgform::built_in_rules().markings())) return error_reply("not an ACP 127 message: " + err);
     char dtg[32];
     std::snprintf(dtg, sizeof dtg, "%02d%02d%02d%c", m.dtg.day, m.dtg.hour, m.dtg.minute, m.dtg.zone);
     std::string routing;

@@ -8,6 +8,7 @@
 #include "../src/core.h"
 #include "../src/json.h"
 #include "../src/loopback_modem.h"
+#include "../src/msg_form.h"
 #include "../src/received.h"
 #include "check.h"
 #include "services_fixture.h"
@@ -232,7 +233,7 @@ int main() {
         m.from = {"", "TEST STATION ONE"};
         m.to = {{"UHXXXX", "TEST STATION TWO"}};
         m.text = "MARSSTATUS/182019/TEST/TEST/KY/AAR4XX/FULLYOPERATIONAL/Y/Y/Y/12//";
-        std::string err, out = acp127::build(m, &err);
+        std::string err, out = acp127::build(m, &err, msgform::built_in_rules());
         CHECK(!out.empty());
         received::Message r;
         CHECK(received::parse(out, r, &err) && r.form == received::Form::Acp127 && r.prec == 'O');
@@ -256,7 +257,7 @@ int main() {
         m.from = {"", "TEST STATION ONE"};
         m.to = {{"UHXXXX", "IRONCRANE"}};
         m.text = "MSGID/RRI/TEST STATION ONE/51//\nGENTEXT/REQUEST RESPONSE/RRI STRIPS FOLLOW//";
-        std::string err, out = acp126::build(m, &err);
+        std::string err, out = acp126::build(m, &err, msgform::built_in_rules());
         CHECK(!out.empty());
         CHECK(out.rfind("VZCZCQXA012\r\r\nIRONCRANE DE AAR4XX NR 051\r\r\nR 192109Z FEB 2025\r\r\n", 0) == 0);
         CHECK(out.find("BT\r\r\n\n\n\n\n\n\n\nNNNN") != std::string::npos);
@@ -273,7 +274,7 @@ int main() {
         n.serial = 175;
         n.unclas_line = false;
         n.text = "AAR4XX-NCS\nAAR4YY-1P\nAAR4ZZ";
-        out = acp126::build(n, &err);
+        out = acp126::build(n, &err, msgform::built_in_rules());
         CHECK(out.rfind("VZCZC\r\r\nNET DE AAR4XX NR 175\r\r\nBT\r\r\nAAR4XX-NCS\r\r\n", 0) == 0);
         CHECK(received::parse(out, r, &err) && r.form == received::Form::Acp126 && r.text.size() == 3);
 
@@ -281,7 +282,7 @@ int main() {
             acp126::Message x = m;
             change(x);
             std::string e;
-            return acp126::build(x, &e).empty() && !e.empty();
+            return acp126::build(x, &e, msgform::built_in_rules()).empty() && !e.empty();
         };
         CHECK(refused([](acp126::Message& x) { x.calls.clear(); }));
         CHECK(refused([](acp126::Message& x) { x.station = ""; }));
@@ -331,7 +332,7 @@ int main() {
                 {"SECRET", "     HH", "ZNY SSSSS", "S E C R E T"},
                 {"TOP SECRET", "     HH", "ZNY TTTTT", "T O P S E C R E T"},
             };
-            CHECK(sizeof wants / sizeof *wants == acp127::markings().size());
+            CHECK(sizeof wants / sizeof *wants == msgform::built_in_rules().markings().size());
             for (auto& w : wants) {
                 const std::string text = std::string(w.name) + " TEST TEXT ONLY";
                 for (const std::string proc : {"ACP127_PLAINDRESS", "ACP126_SIMPLE", "16L_P2P_FULL"}) {

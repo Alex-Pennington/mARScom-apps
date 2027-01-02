@@ -7,10 +7,6 @@
 namespace pna {
 namespace digest {
 
-std::string compute(const std::string& message) { return msgform::rules_for(nullptr).digest_of(message); }
-
-std::string written(const std::string& message) { return msgform::rules_for(nullptr).digest(message).value; }
-
 const char* check_name(Check c) {
     switch (c) {
         case Check::Pass: return "pass";

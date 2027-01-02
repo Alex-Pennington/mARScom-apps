@@ -2,6 +2,7 @@
 // cards out and in, fingerprints, signatures, key tapes sealed to one
 // station, the encrypted backup, and a keymaster bootstrapping a three-station
 // net from nothing, done twice from scratch. Calls and keys are made up.
+#include "../src/msg_form.h"
 #include "../src/acp127.h"
 #include "../src/api_server.h"
 #include "../src/codress.h"
@@ -99,7 +100,7 @@ static std::string plaindress(const std::string& text) {
     m.text = "\n" + text;
     m.limit_lines = false;
     std::string err;
-    return digest::append(acp127::build(m, &err));
+    return digest::append(acp127::build(m, &err, msgform::built_in_rules()));
 }
 
 static void unit(const fs::path& dir) {
@@ -198,7 +199,7 @@ static void unit(const fs::path& dir) {
     CHECK(station::check_signature(msg, card_for).state == "none");
     CHECK(digest::check(s1) == digest::Check::Pass);
     acp127::Message parsed;
-    CHECK(acp127::parse(s1, parsed, &err));
+    CHECK(acp127::parse(s1, parsed, &err, msgform::built_in_rules(), msgform::built_in_rules().markings()));
     // A relay station rewrites format lines 1 to 3: still good.
     std::string relayed = s1;
     relayed.replace(0, 11, "VZCZCRRR042");

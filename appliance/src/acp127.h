@@ -108,16 +108,9 @@ struct Marking {
     const char* line4;  // security warning operating signal and letters
     const char* text;   // the first words of format line 12
 };
-const std::vector<Marking>& markings();  // the station's (msg_form.h)
-// The marking of that name; an empty name is UNCLAS. nullptr when unknown.
-const Marking* find_marking(const std::string& name);
 class WriteRules;
+// The marking of that name in the rules; an empty name is UNCLAS. nullptr when unknown.
 const Marking* find_marking(const std::string& name, const WriteRules& rules);
-
-// How many of the words at the start of a text line are a marking; 0 for none.
-// Wider than markings(): it takes every form a received message is known to
-// carry, so the reader can name it.
-size_t marking_words(const std::vector<std::string>& words);
 
 // Builds the message as it goes: one string from start to NNNN for each
 // transmission section, one when the text needs no sections (208.e). Empty,
@@ -127,8 +120,6 @@ std::vector<std::string> build_sections(const Message& m, std::string* error, co
 // Builds a message of one transmission, start to NNNN. Returns "" and sets *error when a
 // field breaks the format (bad character, line over 69 when limit_lines,
 // missing field), and when the text needs transmission sections.
-std::string build(const Message& m, std::string* error);
-// The same with the given rules in place of the station's.
 std::string build(const Message& m, std::string* error, const WriteRules& rules);
 
 // The points of format lines 3 to 16 where a service's rules may depart from
@@ -173,8 +164,10 @@ public:
     // Whether a chat line's ending must carry the time. ACP 201(A) 316.a: not
     // where the application appends it; 316.c: K, AR or "+" ends it.
     virtual bool chat_needs_time() const { return false; }
-    // marking_words(). The default takes no form outside ACP 127 and its US
-    // supplement.
+    // How many of the words at the start of a text line are a marking; 0 for
+    // none. Wider than markings(): it takes every form a received message is
+    // known to carry, so the reader can name it. The default takes no form
+    // outside ACP 127 and its US supplement.
     virtual size_t marking_words(const std::vector<std::string>& words) const;
 };
 
@@ -215,9 +208,10 @@ public:
 // Parses a message built by build() or by another station that follows the
 // same edition. Accepts "\r\r\n", "\r\n" or "\n" line ends. Returns false and
 // sets *error (naming the format line) on anything it cannot place.
-bool parse(const std::string& text, Message& out, std::string* error);
-// The same with the given rules in place of the station's (msg_form.h).
-bool parse(const std::string& text, Message& out, std::string* error, const ReadRules& rules);
+// line12 is the markings that may head format line 12: those of the rules a
+// table with no module has, whatever rules read the rest.
+bool parse(const std::string& text, Message& out, std::string* error, const ReadRules& rules,
+           const std::vector<Marking>& line12);
 
 // One line of text as written, cut at spaces into lines of 69 characters or
 // fewer when limit is set (138.f); only the spaces at a cut are lost. False
@@ -261,10 +255,6 @@ bool chat_needs_time();
 
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);
-
-// True if s can stand where a routing indicator goes under the station's
-// rules (ReadRules::routing_indicator, msg_form.h).
-bool valid_ri(const std::string& s);
 
 // True if every character is one ACP 127 text may carry (134, 140): A-Z,
 // 0-9, space and - ? : ( ) . , /. Lower case is not allowed; upcase first.
