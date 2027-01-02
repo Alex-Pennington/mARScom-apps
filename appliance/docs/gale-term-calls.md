@@ -159,7 +159,7 @@ only; the core keeps the log.
 
 | Key | Call | Request | Reply |
 |---|---|---|---|
-| Open | `bbs_get` | — | `machine_mode`, `suffix`, `machine_call`, `accept`, `ack`, `ack_delay_ms`, `ack_to`, `commands_ct_only`, `max_errors`, `accept_malformed`, `zee_multi`, `zee_max_bytes`, `zee_limit`, `remote_sync`, `duplicates`, `purge_days`, `auto_mark_days`, `auto_sent_last_hour`, `routing`, `broadcast_ri`, `version`, `auto_send`, `auto_send_why_not` |
+| Open | `bbs_get` | — | `machine_mode`, `suffix`, `machine_call`, `machine_calls`, `accept`, `ack`, `ack_delay_ms`, `ack_to`, `commands_ct_only`, `max_errors`, `accept_malformed`, `zee_multi`, `zee_max_bytes`, `zee_limit`, `remote_sync`, `duplicates`, `purge_days`, `auto_mark_days`, `auto_sent_last_hour`, `routing`, `broadcast_ri`, `version`, `auto_send`, `auto_send_why_not` |
 | Save (confirm, default No; machine mode ON has its own confirm) | `bbs_set` | any of the keys above | same as `bbs_get`, or `ok` false with nothing changed |
 | Purge now: dry run | `purge` | `dry_run` Y, `days` (blank: `purge_days`) | `count`, `in`, `out`, `kept` (`pending`, `owed_qsl`, `routing_due`, `on_qru`, `part_resend`), `items[]` (`id`, `direction`, `state`, `age_days`) |
 | Purge now: after `y` on "Delete <count> messages?" | `purge` | `dry_run` N, same `days` | `purged` |

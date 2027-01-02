@@ -862,6 +862,10 @@ int main() {
         core->set_gale_key(gone);
         pna::JsonValue v = parsed(api(*core, R"({"cmd":"steps"})"));
         CHECK(!okv(v) && contains(str(v, "why"), "isn't running"));
+        // The keying status says it without the socket's path (web#67).
+        v = parsed(api(*core, R"({"cmd":"status"})"));
+        const pna::JsonValue* k = v.get("keying");
+        CHECK(k && contains(str(*k, "why"), "isn't running") && !contains(str(*k, "why"), socket_dir));
         core->set_gale_key(gk);
         CHECK(std::filesystem::remove(socket_dir));
     }
