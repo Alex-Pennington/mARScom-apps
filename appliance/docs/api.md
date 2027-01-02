@@ -2781,7 +2781,11 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   `all=Y`): each has `id`, `from`, `kind`, `tag`, `missing` and `states`, one
   per part: `waiting` (in the queue), `held` (for a net slot), `sent`,
   `not_ours` (never sent to that
-  station) or `unchecked` (the signature can't be checked here).
+  station) or `unchecked` (the signature can't be checked here). An
+  `unchecked` part is checked again at each `parts_list`, `parts_queue` and
+  `parts_queue_send`. When the signature then checks, the part becomes
+  `waiting` or `not_ours`, and its station is the signer. A `dropped` part of
+  the same request stays dropped and takes the signer as its station.
 - `parts_request {id}`: asks the set's sender for the missing parts, by
   number, in a signed message. Returns `to`, `tag`, `id` (the request sent)
   and `asked`.
@@ -2799,7 +2803,21 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   first part this station sent of that block, to open in MSG-VIEW), `kind`,
   `tag`, `title`, `station`, `parts` ("2 4"), `asked`, `age_s` and `state`:
   `WAIT` (can go now), `HELD-EMCON`, `HELD-NET` (held in the outbox
-  for a net slot), `SENT` or `DROPPED`.
+  for a net slot), `SENT` or `DROPPED`, and `name_unproven` (true on a
+  `DROPPED` row whose `station` no signature proves now: a request dropped
+  while unchecked, or whose message or card is gone).
+  `unchecked_rows` lists the requests whose signature can't be taken, newest
+  first, at most `limit`; `unchecked_more` is the number of such requests not
+  listed.
+  Each has `request`, `station` (the call the message says it
+  is from: not proven), `signer` (the call on the signature line, or empty),
+  `kind`, `tag`, `parts`, `asked`, `why` (`no_card`, `bad_signature`,
+  `not_signed` or `no_message`) and `reason` (the same in words). Nothing is
+  sent for these requests. For `no_card`: get the station card of `signer`,
+  load it (`card_import`) and check it by voice (`card_check`). The next
+  `parts_queue` then puts the request in the queue, and it waits there for
+  `parts_queue_send`. A card that is loaded and not yet checked by voice is
+  enough for the signature, as for a request that comes in after the card.
 - `parts_queue_send {when, net, request}`: sends the queue, or with `request`
   only the parts that request asked for, pooled with every station asking for the
   same part. Returns `request` when given. `when=NOW` (the default;
@@ -2809,9 +2827,9 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   `sent` (each `id`, `tag`, `part`, `to`, `stations`), `sends`, `stations`,
   `held`, `failed`
   and `left` (what stays in the queue).
-- `parts_queue_drop {request, part}`: drops a request's parts still waiting
-  (one of them with `part`). Returns
-  `request`, `station`, `dropped`. Refused when nothing is left to drop.
+- `parts_queue_drop {request, part}`: drops a request's parts still waiting,
+  `unchecked` or `not_ours` (one of them with `part`). Returns `request`,
+  `station`, `dropped`. Refused when nothing is left to drop.
 
 ### Keymaster
 
