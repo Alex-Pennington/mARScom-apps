@@ -318,8 +318,9 @@ Alex ruled on 2026-12-26 that the distributed program and its own PN cipher
 module follow the ACP standards as written, and that the MSC and MARS
 deviations go into the module of the MARS service. The MARS rules for reading
 and writing are in `modules/mars/`, behind the interface in `src/msg_form.h`.
-**They serve each service except one whose table sets `messages.module` to
-null.** Still in `src/`:
+**They serve a service whose table names `mars` or has no `messages.module`.
+One that names `ars` takes only the differences in `modules/ars/rules.h`, and
+one that sets it to null takes none.** Still in `src/`:
 the texts of the templates the traffic samples show, the `[SIG:]` line, and
 parts of the ACP 127 reader.
 
