@@ -324,12 +324,12 @@ WordLog read_word_log(const Paths& p) {
     WordLog L;
     L.file = newest_words_file(p.words);
     if (L.file.empty()) {
-        L.why = "no word log at " + p.words;
+        L.why = "no word log";  // no path: the reason is the same for each log
         return L;
     }
     std::string text;
     if (!read_tail(L.file, kWordsBacklog, &text, nullptr, &L.cut)) {
-        L.why = "can't read " + L.file;
+        L.why = "can't read the word log";
         return L;
     }
     L.available = true;
@@ -473,7 +473,8 @@ struct LogRead {
 // own; otherwise the newest log of every service with a table, then the
 // station's `words` log. Each file is read once, and a word already read from
 // one log is dropped from the next, so no word counts twice and no
-// transmission mixes two logs. *why gathers what could not be read.
+// transmission mixes two logs. *why gathers what could not be read, each
+// reason one time.
 std::vector<LogRead> read_logs(AleHost& core, const Paths& p, const Service* only, const ChannelNames& names,
                                std::string* why) {
     std::vector<std::pair<std::string, std::string>> want;  // (prefix, service)
@@ -495,7 +496,7 @@ std::vector<LogRead> read_logs(AleHost& core, const Paths& p, const Service* onl
         r.service = svc;
         r.log = read_word_log(q);
         if (!r.log.available) {
-            if (why) *why += (why->empty() ? "" : "; ") + r.log.why;
+            if (why && why->find(r.log.why) == std::string::npos) *why += (why->empty() ? "" : "; ") + r.log.why;
             continue;
         }
         if (!files.insert(file_key(r.log.file)).second) continue;

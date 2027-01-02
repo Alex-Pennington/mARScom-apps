@@ -1054,6 +1054,11 @@ else `a capture`. Each line goes to standard output as the log holds it.
 
 `sends` counts how many times a message went out whole on the air.
 
+For our own message (`direction` `out`), `to` is the station to which this row
+goes. For a message through another station, that is the next station, not the
+last addressee. The heading of the opened message keeps the address as it was
+written, for example the name of a collective.
+
 - `receipted` and `receipt`, on a message this station sent (`direction`
   `out`): whether its QSL receipt came back from the station it went to.
   `receipt` is `{"by","at","receipt_id"}`, or null while there is none.
@@ -2238,8 +2243,8 @@ doesn't edit it.
   table and the station's `words` log are read, each file once, and a word in
   two logs is counted once. `sources[]` is the logs read, `{service, file}`
   (`service` null for the station's own). `available` is false, with `why`,
-  only when no log could be read; `why` also names a log that could not be
-  read beside ones that could. On a station with no scanner fitted (below)
+  only when no log could be read; `why` also says that a log could not be
+  read beside ones that could (it names no log). On a station with no scanner fitted (below)
   and no log, `why` is "no scanner is fitted: the station controller's radio
   table has no receiver that scans".
 - `scanner {reachable, state, engine, clock, fitted?, why?}` or null. When the
