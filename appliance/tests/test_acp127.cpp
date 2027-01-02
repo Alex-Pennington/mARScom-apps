@@ -16,6 +16,7 @@
 #include <chrono>
 #include <filesystem>
 #include <functional>
+#include <iostream>
 #include <sstream>
 #include <thread>
 #include <unistd.h>
@@ -322,9 +323,13 @@ int main() {
         // successful message below must still carry QXA003 and #0003.
         sqlite3* fault = nullptr;
         CHECK(sqlite3_open((dir / "a.db").string().c_str(), &fault) == SQLITE_OK);
-        CHECK(sqlite3_exec(fault, "CREATE TRIGGER reject_insert BEFORE INSERT ON messages "
-                                  "BEGIN SELECT RAISE(ABORT, 'no space'); END",
-                           nullptr, nullptr, nullptr) == SQLITE_OK);
+        // The core runs and writes this store too: wait for its lock, as the store does.
+        CHECK(sqlite3_busy_timeout(fault, 10000) == SQLITE_OK);
+        const int made = sqlite3_exec(fault, "CREATE TRIGGER reject_insert BEFORE INSERT ON messages "
+                                             "BEGIN SELECT RAISE(ABORT, 'no space'); END",
+                                      nullptr, nullptr, nullptr);
+        if (made != SQLITE_OK) std::cerr << "reject_insert: " << sqlite3_errmsg(fault) << "\n";
+        CHECK(made == SQLITE_OK);
         CHECK(!field(send('R', "FAILED"), "error").empty());
         CHECK(a.list(3).empty());
         CHECK(sqlite3_exec(fault, "DROP TRIGGER reject_insert", nullptr, nullptr, nullptr) == SQLITE_OK);
