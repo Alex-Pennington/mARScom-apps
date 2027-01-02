@@ -1,0 +1,256 @@
+{
+  "schema": "marscom-setup-steps",
+  "version": 1,
+  "about": "The ten operator steps, from the USB stick to the first message (mARScom docs/ten-steps.md). An id never changes its meaning and is never used again. A step that changes its facts raises version. This file gives no permission to transmit: the keying service decides that alone.",
+  "owners": ["usb_program", "installer", "core", "station_controller", "keying_service"],
+  "states": {
+    "done": "Each required fact is true now.",
+    "next": "The first step that is not complete. Open this one.",
+    "check_again": "A stored fact does not agree with the present one. Open this step again.",
+    "unknown": "A required fact cannot be read. The reason is with it.",
+    "blocked": "An earlier step is not complete. The reason names it.",
+    "not_applicable": "This station does not have this step."
+  },
+  "fact_states": ["yes", "no", "unknown", "changed", "not_applicable"],
+  "paths": ["transmit", "receive_only", "unknown"],
+  "facts": {
+    "installed": {"from": "derived", "source": "the station controller setting, which only an installed station has"},
+    "call_set": {"from": "live", "source": "setup_status call"},
+    "service_on": {"from": "live", "source": "the services that this station works"},
+    "own_address": {"from": "live", "source": "identity_get"},
+    "service_keys": {"from": "live", "source": "guide_start KEYMASTER and KEYS, and the service table"},
+    "own_node": {"from": "none", "source": "no reply of the core gives the STANAG 5066 node address"},
+    "controller": {"from": "live", "source": "the station controller's status"},
+    "radio_found": {"from": "live", "source": "the station controller's radios"},
+    "sound_card": {"from": "live", "source": "audio_status"},
+    "ptt_line": {"from": "live", "source": "the ptt-line setting"},
+    "devices_confirmed": {"from": "recorded", "source": "station log, compared with the devices present now"},
+    "channels_present": {"from": "live", "source": "channels_list"},
+    "channels_agree": {"from": "live", "source": "channels_list: in_record and held"},
+    "channels_confirmed": {"from": "recorded", "source": "station log, compared with the channel list now"},
+    "clock_confirmed": {"from": "recorded", "source": "station log, compared with the clock now"},
+    "practice_done": {"from": "recorded", "source": "station log, compared with the practice store"},
+    "receive_check": {"from": "recorded", "source": "a message heard since the devices were confirmed, or the station log"},
+    "keying_service": {"from": "live", "source": "status keying"},
+    "dummy_load": {"from": "live", "source": "steps dummy_load"},
+    "bench_key": {"from": "live", "source": "steps bench"},
+    "ptt_confirmed": {"from": "live", "source": "steps ptt_line"},
+    "first_on_air": {"from": "live", "source": "steps first_on_air"},
+    "data_transmitter": {"from": "none", "source": "no reply of the core gives the state of the data transmitter"},
+    "peer": {"from": "live", "source": "book_list: another station with an ALE address"},
+    "peer_node": {"from": "none", "source": "no reply of the core gives the node address of another station"},
+    "test_message": {"from": "live", "source": "the newest message of the operator since the devices were confirmed"},
+    "delivered": {"from": "live", "source": "the delivery state of that message"}
+  },
+  "steps": [
+    {
+      "n": 1, "id": "start", "title": "Start the computer from the USB stick",
+      "owner": "usb_program", "after": [],
+      "start_when": "A supported computer and the USB stick are here. No radio cable is necessary.",
+      "action": "Select the stick in the start menu of the computer. Wait for the check of the stick.",
+      "complete_when": "The setup screen is open and the check of the stick passes.",
+      "facts": [{"id": "installed", "required": true}],
+      "invalid_when": ["Another stick is used. Each start checks the stick again."],
+      "recovery": "Restart the computer and select the stick. If a file is damaged, make the stick again.",
+      "can_key": false, "receive_only": "same", "service_dependent": false, "unknown_stops": false
+    },
+    {
+      "n": 2, "id": "disk", "title": "Examine the hardware and select the disk",
+      "owner": "usb_program", "after": ["start"],
+      "start_when": "Step 1 is complete.",
+      "action": "Examine the list of disks. Select one disk with the arrow keys and Enter.",
+      "complete_when": "One disk is selected. The other disks and the stick are marked as not changed.",
+      "facts": [{"id": "installed", "required": true}],
+      "invalid_when": ["A disk is added, removed or replaced."],
+      "recovery": "Select the disk again. Nothing was written.",
+      "can_key": false, "receive_only": "same", "service_dependent": false, "unknown_stops": false
+    },
+    {
+      "n": 3, "id": "install", "title": "Confirm the installation and restart",
+      "owner": "installer", "after": ["disk"],
+      "start_when": "A disk is selected.",
+      "action": "Confirm the disk. Set the password. At the end remove the stick and restart.",
+      "complete_when": "The computer starts without the stick, and the station screen opens.",
+      "facts": [{"id": "installed", "required": true}],
+      "invalid_when": ["The check of the installation finds a changed program."],
+      "recovery": "Start from the stick again. The setup continues, or starts over.",
+      "can_key": false, "receive_only": "same", "service_dependent": false, "unknown_stops": false
+    },
+    {
+      "n": 4, "id": "identity", "title": "Enter the station identity and the service",
+      "owner": "installer", "after": ["install"],
+      "start_when": "The station screen is open.",
+      "action": "Enter the station call, the service and the address of this station in that service.",
+      "complete_when": "Each value passes its check.",
+      "facts": [
+        {"id": "call_set", "required": true},
+        {"id": "service_on", "required": true},
+        {"id": "own_address", "required": true, "optional_on": ["receive_only"]},
+        {"id": "service_keys", "required": true},
+        {"id": "own_node", "required": false}
+      ],
+      "invalid_when": ["The service changes.", "The address of this station changes."],
+      "recovery": "Correct the value that the screen marks.",
+      "can_key": false, "receive_only": "different",
+      "receive_only_note": "The service address is optional. Without it this station only listens.",
+      "service_dependent": true,
+      "service_note": "A service with its own keys adds the card, the keymaster and the key tape. ARS needs none of them: its key is published.",
+      "unknown_stops": true
+    },
+    {
+      "n": 5, "id": "radio", "title": "Confirm the radio, the control port and the sound card",
+      "owner": "station_controller", "after": ["identity"],
+      "start_when": "Step 4 is complete. The radio is off, or on a dummy load.",
+      "action": "Examine the radio, the sound card and the PTT line on the screen. Confirm them.",
+      "complete_when": "The screen shows what the station can do, or receive only, and the person confirmed it.",
+      "facts": [
+        {"id": "controller", "required": true},
+        {"id": "radio_found", "required": true},
+        {"id": "sound_card", "required": true},
+        {"id": "ptt_line", "required": true, "not_on": ["receive_only"]},
+        {"id": "devices_confirmed", "required": true}
+      ],
+      "invalid_when": ["The radio changes.", "The sound card changes.", "The PTT line changes."],
+      "recovery": "Connect the cable and switch the radio on. Then examine the devices again.",
+      "can_key": false,
+      "key_note": "A port can raise its control lines for a moment when a program opens it. The dummy load is the guard.",
+      "receive_only": "different", "receive_only_note": "There is no PTT line.",
+      "service_dependent": false, "unknown_stops": true
+    },
+    {
+      "n": 6, "id": "channels", "title": "Examine the channels, the schedule and the clock",
+      "owner": "core", "after": ["radio"],
+      "start_when": "Step 5 is complete.",
+      "action": "Confirm that the licence permits these channels. Confirm that the time is correct.",
+      "complete_when": "The screen and the radio control have the same channels, and the person confirmed the channels and the time.",
+      "facts": [
+        {"id": "channels_present", "required": true},
+        {"id": "channels_agree", "required": true},
+        {"id": "channels_confirmed", "required": true},
+        {"id": "clock_confirmed", "required": true}
+      ],
+      "invalid_when": ["The channel list changes.", "The clock goes back.", "The service changes."],
+      "recovery": "Load the channels again, or correct the time. Then confirm again.",
+      "can_key": false, "receive_only": "same", "service_dependent": true,
+      "service_note": "The channel list is the list of the service.",
+      "unknown_stops": true
+    },
+    {
+      "n": 7, "id": "practice", "title": "Do the practice exercise and the receive checks",
+      "owner": "core", "after": ["channels"],
+      "start_when": "Step 6 is complete.",
+      "action": "Read a practice message and write an answer in TRAINING. Leave TRAINING. Then do the receive check.",
+      "complete_when": "The exercise is complete, the receive check passes, and the station transmitted nothing.",
+      "facts": [
+        {"id": "practice_done", "required": true},
+        {"id": "receive_check", "required": true}
+      ],
+      "invalid_when": ["The sound card or the receiver changes: the receive check is done again. The exercise stays complete."],
+      "recovery": "If there is no receive audio, examine the data cable first. Then examine the input level of the sound card.",
+      "can_key": false, "receive_only": "same", "service_dependent": false, "unknown_stops": true
+    },
+    {
+      "n": 8, "id": "ready", "title": "Examine the ready screen",
+      "owner": "keying_service", "after": ["practice"],
+      "start_when": "Step 7 is complete. The radio is on a dummy load.",
+      "action": "Do each transmit step that the screen shows, in its order.",
+      "complete_when": "Each line says ready, or the screen says ready, receive only.",
+      "facts": [
+        {"id": "controller", "required": true},
+        {"id": "keying_service", "required": true, "not_on": ["receive_only"]},
+        {"id": "dummy_load", "required": true, "not_on": ["receive_only"]},
+        {"id": "bench_key", "required": true, "not_on": ["receive_only"]},
+        {"id": "ptt_confirmed", "required": true, "not_on": ["receive_only"]},
+        {"id": "first_on_air", "required": true, "not_on": ["receive_only"]},
+        {"id": "data_transmitter", "required": false, "not_on": ["receive_only"]}
+      ],
+      "invalid_when": ["The antenna setup changes.", "The PTT line changes.", "The dummy load is cleared."],
+      "recovery": "Do the transmit step that the screen names. If the radio does not key, do step 5 again.",
+      "can_key": true,
+      "key_note": "The bench key and first on air key the radio, into the dummy load. Only the keying service keys it, after the y of the person.",
+      "receive_only": "different", "receive_only_note": "There is no dummy load step and no bench key. The setup is complete here.",
+      "service_dependent": false, "unknown_stops": true
+    },
+    {
+      "n": 9, "id": "message", "title": "Select the other station and examine the test message",
+      "owner": "core", "after": ["ready"],
+      "start_when": "The ready screen says ready. The other station is on a dummy load and knows this station.",
+      "action": "Select the other station. Examine the address and the text of the test message.",
+      "complete_when": "The address and the message are on the screen, and the check of the message says ready.",
+      "facts": [
+        {"id": "peer", "required": true},
+        {"id": "peer_node", "required": false},
+        {"id": "test_message", "required": true}
+      ],
+      "screen_fact": "The core stores no message before the y. The screen goes from step 9 to step 10 when compose_check says ready. After a restart it opens step 9 and makes a new message.",
+      "invalid_when": ["The entry of the other station changes.", "The last message failed or was cancelled.", "An earlier step is not complete."],
+      "recovery": "Correct the address of the other station. Then make a new message.",
+      "can_key": false, "receive_only": "none", "service_dependent": true,
+      "service_note": "The service gives the form of the message.",
+      "unknown_stops": true
+    },
+    {
+      "n": 10, "id": "transmit", "title": "Confirm one transmission",
+      "owner": "core", "after": ["message"],
+      "start_when": "Step 9 is complete. The two radios are on dummy loads.",
+      "action": "Examine what the screen shows. Press y to send the message one time.",
+      "complete_when": "The other station confirms the same message.",
+      "facts": [{"id": "delivered", "required": true}],
+      "invalid_when": ["The devices are confirmed again. An old result does not count."],
+      "recovery": "Read the reason and correct it. Then make a new message with a new y. Nothing is sent again by itself.",
+      "can_key": true,
+      "key_note": "The y at the station, the transmit steps and the end of EMCON are all necessary. This list gives none of them.",
+      "receive_only": "none", "service_dependent": true,
+      "service_note": "The service gives the channel and how a message is confirmed.",
+      "unknown_stops": true
+    }
+  ],
+  "installer_stages": [
+    {"stage": 0, "name": "Preflight", "step": "disk"},
+    {"stage": 1, "name": "Quiet the computer", "step": "install"},
+    {"stage": 2, "name": "Packages", "step": "install"},
+    {"stage": 3, "name": "Sources", "step": "install"},
+    {"stage": 4, "name": "Message core", "step": "install"},
+    {"stage": 5, "name": "Web screen", "step": "install"},
+    {"stage": 6, "name": "Settings and service", "step": "install"},
+    {"stage": 7, "name": "Station screen", "step": "install"},
+    {"stage": 8, "name": "Radio", "step": "radio", "note": "Its first part writes the service tables and the addresses of step 4."},
+    {"stage": 9, "name": "Receiver", "step": "radio", "note": "It also sets up the clock of step 6."},
+    {"stage": 10, "name": "Lock check", "step": "install", "note": "It runs at the end of every run."}
+  ],
+  "start_items": [
+    {"item": "SETUP", "step": "identity", "service_dependent": false},
+    {"item": "CARD", "step": "identity", "service_dependent": true},
+    {"item": "KEYMASTER", "step": "identity", "service_dependent": true},
+    {"item": "CHANNELS", "step": "channels", "service_dependent": false},
+    {"item": "SCHEDULE", "step": "channels", "service_dependent": false, "note": "The schedule can be empty."},
+    {"item": "KEYS", "step": "identity", "service_dependent": true},
+    {"item": "FIRST", "step": "transmit", "service_dependent": false}
+  ],
+  "ready_count": {
+    "about": "The count of keys from the ready screen to the first message. It is a separate measurement and no part of the ten steps (mARScom ROADMAP.md, step 2, item 3).",
+    "starts": "The ready screen is open, and no key is pressed yet.",
+    "ends": "The y that confirms the send. This key counts.",
+    "counts": [
+      "Each key press, one for each press.",
+      "Each letter and each digit that the person types.",
+      "Tab, Enter, the arrow keys and the function keys.",
+      "Ctrl, Alt and Shift, each as a key of its own.",
+      "The release of EMCON, when the station is in EMCON: its key and its y.",
+      "The y that confirms the send."
+    ],
+    "does_not_count": [
+      "The keys of the ten setup steps.",
+      "The start of the computer and the disk password.",
+      "The keys at the other station."
+    ],
+    "mouse": "The measurement uses the keyboard only.",
+    "passes_when": "The other station has the exact text of the message.",
+    "goal": "As few keys as possible. The number is not known yet. The limits show if the count grows. They are not the goal.",
+    "limits": [
+      {"case": "after_restart", "emcon": "on at the start, and its release counts", "most": 11},
+      {"case": "emcon_released", "emcon": "released before the start", "most": 9}
+    ],
+    "both_confirmations_stay": ["release of EMCON", "send"]
+  }
+}
