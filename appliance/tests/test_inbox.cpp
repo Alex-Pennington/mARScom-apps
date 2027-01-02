@@ -655,6 +655,24 @@ int main() {
         CHECK(r && str(*r, "to") == "AAR9AA");
     }
 
+    // ---- every address the BBS takes a machine command to -------------------
+    // The station's call, and two addresses in the amateur identity file.
+    {
+        const sv::Paths was = sv::paths();
+        fs::create_directories(dir / "gale" / "amateur");
+        std::ofstream(dir / "gale" / "amateur" / "own_address.txt") << "TEST-HAM1\nTEST-HAM2  # the second\n";
+        sv::Paths p = was;
+        p.gale_dir = (dir / "gale").string();
+        sv::set_paths(p);
+        const JsonValue got = call(a, {{"cmd", "bbs_get"}});
+        CHECK(str(got, "machine_call") == "AAM497-CM");
+        std::vector<std::string> calls;
+        if (const JsonValue* v = got.get("machine_calls"); v && v->is_array())
+            for (auto& x : v->arr) calls.push_back(x.s);
+        CHECK((calls == std::vector<std::string>{"AAM497-CM", "TEST-HAM1-CM", "TEST-HAM2-CM"}));
+        sv::set_paths(was);
+    }
+
     a.stop();
     b.stop();
     c.stop();

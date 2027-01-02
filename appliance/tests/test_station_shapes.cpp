@@ -23,8 +23,13 @@ using namespace rc;
 class FakeController : public pna::GaleKeyLink {
 public:
     std::string status = R"({"ok":true,"radios":[]})";
+    bool stopped = false;  // the controller program is not running
     pna::GaleKeyReply call(const std::string&) override {
         pna::GaleKeyReply r;
+        if (stopped) {
+            r.reason = "the station controller isn't running";
+            return r;
+        }
         r.reached = r.answered = true;
         pna::parse_json(status, r.body);
         r.ok = true;
@@ -175,6 +180,19 @@ int main() {
         v = parsed(api(*core, R"({"cmd":"key_status"})"));
         CHECK(str(sub(v, "keying"), "controller") == "answering" && str(sub(v, "keying"), "gale_key") == "not known");
         CHECK(strings(sub(sub(v, "station"), "why_not")) == std::vector<std::string>{"the state of gale-key is not known"});
+        ctl->status = with_keyer;
+        gk->refresh_radio();
+        // A station with no transmitter: status.keying says it (web#67). With a
+        // radio, the field is absent.
+        CHECK(!has(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "no_radio"));
+        ctl->status = with_keyer.substr(0, with_keyer.size() - 1) + R"(,"no_radio":true})";
+        gk->refresh_radio();
+        CHECK(bl(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "no_radio"));
+        // The controller stops: "no radio" does not stay.
+        ctl->stopped = true;
+        gk->refresh_radio();
+        CHECK(!has(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "no_radio"));
+        ctl->stopped = false;
         ctl->status = with_keyer;
         gk->refresh_radio();
         v = parsed(api(*core, R"({"cmd":"station_health"})"));
