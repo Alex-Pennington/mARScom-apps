@@ -19,14 +19,15 @@
     "service_on": {"from": "live", "source": "the services that this station works"},
     "own_address": {"from": "live", "source": "identity_get"},
     "service_keys": {"from": "live", "source": "guide_start KEYMASTER and KEYS, and the service table"},
+    "other_services": {"from": "live", "source": "the address and the keys of each other service that is on"},
     "own_node": {"from": "none", "source": "no reply of the core gives the STANAG 5066 node address"},
     "controller": {"from": "live", "source": "the station controller's status"},
-    "radio_found": {"from": "live", "source": "the station controller's radios"},
+    "radio_found": {"from": "live", "source": "the station controller's list of radios, and the reason that it gives for one that does not answer"},
     "sound_card": {"from": "live", "source": "audio_status"},
     "ptt_line": {"from": "live", "source": "the ptt-line setting"},
     "devices_confirmed": {"from": "recorded", "source": "station log, compared with the devices present now"},
     "channels_present": {"from": "live", "source": "channels_list"},
-    "channels_agree": {"from": "live", "source": "channels_list: in_record and held"},
+    "channels_agree": {"from": "live", "source": "channels_list: in_record and held, without the rows that no reload can load"},
     "channels_confirmed": {"from": "recorded", "source": "station log, compared with the channel list now"},
     "clock_confirmed": {"from": "recorded", "source": "station log, compared with the clock now"},
     "practice_done": {"from": "recorded", "source": "station log, compared with the practice store"},
@@ -39,7 +40,7 @@
     "data_transmitter": {"from": "none", "source": "no reply of the core gives the state of the data transmitter"},
     "peer": {"from": "live", "source": "book_list: another station with an ALE address"},
     "peer_node": {"from": "none", "source": "no reply of the core gives the node address of another station"},
-    "test_message": {"from": "live", "source": "the newest message of the operator since the devices were confirmed"},
+    "test_message": {"from": "live", "source": "the newest message that the operator wrote to another station since the devices were confirmed"},
     "delivered": {"from": "live", "source": "the delivery state of that message"}
   },
   "steps": [
@@ -81,12 +82,13 @@
       "owner": "installer", "after": ["install"],
       "start_when": "The station screen is open.",
       "action": "Enter the station call, the service and the address of this station in that service.",
-      "complete_when": "Each value passes its check.",
+      "complete_when": "The call is set, and one service has its address and its keys.",
       "facts": [
         {"id": "call_set", "required": true},
         {"id": "service_on", "required": true},
         {"id": "own_address", "required": true, "optional_on": ["receive_only"]},
         {"id": "service_keys", "required": true},
+        {"id": "other_services", "required": false},
         {"id": "own_node", "required": false}
       ],
       "invalid_when": ["The service changes.", "The address of this station changes."],
@@ -114,7 +116,8 @@
       "recovery": "Connect the cable and switch the radio on. Then examine the devices again.",
       "can_key": false,
       "key_note": "A port can raise its control lines for a moment when a program opens it. The dummy load is the guard.",
-      "receive_only": "different", "receive_only_note": "There is no PTT line.",
+      "receive_only": "different",
+      "receive_only_note": "There is no PTT line. With no receiver, the person confirms that there is none. The receive check then tells it.",
       "service_dependent": false, "unknown_stops": true
     },
     {
@@ -228,29 +231,30 @@
     {"item": "FIRST", "step": "transmit", "service_dependent": false}
   ],
   "ready_count": {
-    "about": "The count of keys from the ready screen to the first message. It is a separate measurement and no part of the ten steps (mARScom ROADMAP.md, step 2, item 3).",
-    "starts": "The ready screen is open, and no key is pressed yet.",
-    "ends": "The y that confirms the send. This key counts.",
+    "about": "The count of keys from the ready screen to the first message. It is a separate measurement and no part of the ten steps. Each rule names its source. What no source says is not here.",
+    "sources": {
+      "roadmap": "mARScom ROADMAP.md, step 2, item 3, and the text below its table of the ten steps",
+      "web_test": "mARScom-web e2e/first-send.spec.ts"
+    },
+    "starts": {"rule": "The ready screen is open.", "source": "roadmap"},
+    "ends": {"rule": "The y that confirms the send. This key counts.", "source": "web_test"},
     "counts": [
-      "Each key press, one for each press.",
-      "Each letter and each digit that the person types.",
-      "Tab, Enter, the arrow keys and the function keys.",
-      "Ctrl, Alt and Shift, each as a key of its own.",
-      "The release of EMCON, when the station is in EMCON: its key and its y.",
-      "The y that confirms the send."
+      {"rule": "Each key press, one for each press.", "source": "web_test"},
+      {"rule": "Each letter and each digit of the text.", "source": "web_test"},
+      {"rule": "Each modifier key, for example Ctrl, as a key of its own.", "source": "web_test"},
+      {"rule": "The release of EMCON after a restart: its key and its y.", "source": "roadmap"}
     ],
     "does_not_count": [
-      "The keys of the ten setup steps.",
-      "The start of the computer and the disk password.",
-      "The keys at the other station."
+      {"rule": "The ten setup steps: they are a different measurement.", "source": "roadmap"},
+      {"rule": "The release of EMCON before the operator comes to the keyboard.", "source": "web_test"},
+      {"rule": "The keys after the send, which only read the screen.", "source": "web_test"}
     ],
-    "mouse": "The measurement uses the keyboard only.",
-    "passes_when": "The other station has the exact text of the message.",
-    "goal": "As few keys as possible. The number is not known yet. The limits show if the count grows. They are not the goal.",
+    "passes_when": {"rule": "The other station has the exact text of the message.", "source": "roadmap"},
+    "goal": {"rule": "As few keys as possible. The number is not known yet. The limits show if the count grows. They are not the goal.", "source": "roadmap"},
     "limits": [
-      {"case": "after_restart", "emcon": "on at the start, and its release counts", "most": 11},
-      {"case": "emcon_released", "emcon": "released before the start", "most": 9}
+      {"case": "after_restart", "emcon": "on at the start, and its release counts", "most": 11, "source": "roadmap"},
+      {"case": "emcon_released", "emcon": "released before the start", "most": 9, "source": "roadmap"}
     ],
-    "both_confirmations_stay": ["release of EMCON", "send"]
+    "both_confirmations_stay": {"rule": ["release of EMCON", "send"], "source": "roadmap"}
   }
 }

@@ -107,6 +107,8 @@ std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, c
         if (auto out = setup.extra(line, cmd, set, run)) return utf8_text(*out);
     }
     if (cmd == "setup_status" || cmd == "status") {
+        const JsonValue* walk = cmd == "setup_status" ? req.get("walk") : nullptr;
+        if (walk && str_of(req, "walk") != "Y") return error_reply("walk is Y, or left out");
         JsonWriter w;
         w.begin_object().field("ok", true).field("setup_needed", !set);
         if (set) w.field("call", have);
@@ -116,7 +118,7 @@ std::string handle(const Setup& setup, const std::string& db_dir, int64_t now, c
                             ? "This box has no station call yet. Fill in form SETUP (or setup_station call=YOUR-CALL) "
                               "(" + rule + "). The box then makes its station keys and card."
                             : "This box has no station call yet. Send setup_station with call=YOUR-CALL (" + rule + ").");
-        if (setup.walk && str_of(req, "walk") == "Y") w.raw("walk", setup.walk(set));
+        if (setup.walk && walk) w.raw("walk", setup.walk(set));
         w.end_object();
         return w.str();
     }

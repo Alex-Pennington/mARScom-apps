@@ -236,7 +236,13 @@ Ops::Ops(std::string station, const std::string& db_path) : station_(book_key(st
         " off_at INTEGER DEFAULT 0, turnover TEXT DEFAULT '')");
     exec(
         "CREATE TABLE IF NOT EXISTS oplog (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, kind TEXT,"
-        " text TEXT, net TEXT, exercise INTEGER)");
+        " text TEXT, net TEXT, exercise INTEGER, seen INTEGER)");
+    {
+        bool has = false;
+        Stmt q(db_, "PRAGMA table_info(oplog)");
+        while (q.step()) has = has || q.text(1) == "seen";
+        if (!has) exec("ALTER TABLE oplog ADD COLUMN seen INTEGER");
+    }
     exec("CREATE TABLE IF NOT EXISTS ops_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)");
     exec(
         "CREATE TABLE IF NOT EXISTS schedules (name TEXT PRIMARY KEY, days TEXT, start INTEGER, minutes INTEGER,"
@@ -879,7 +885,10 @@ std::vector<Duty> Ops::duty_list(int64_t from, int64_t to) {
 
 int64_t Ops::log_add(const std::string& kind, const std::string& text, const std::string& net, bool exercise) {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    Stmt(db_, "INSERT INTO oplog(at, kind, text, net, exercise) VALUES(?,?,?,?,?)")
+    // `seen` in the same write: what the station had heard and sent by then.
+    Stmt(db_, has_table("events") ? "INSERT INTO oplog(at, kind, text, net, exercise, seen)"
+                                    " VALUES(?,?,?,?,?,(SELECT COALESCE(MAX(rowid), 0) FROM events))"
+                                  : "INSERT INTO oplog(at, kind, text, net, exercise) VALUES(?,?,?,?,?)")
         .bind(1, now())
         .bind(2, kind)
         .bind(3, text)
@@ -899,6 +908,58 @@ std::vector<LogEntry> Ops::log_list(int64_t from, int64_t to, int limit) {
     std::reverse(out.begin(), out.end());
     return out;
 }
+
+bool Ops::has_table(const char* name) {
+    Stmt s(db_, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+    s.bind(1, std::string(name));
+    return s.step();
+}
+
+std::optional<LogEntry> Ops::log_last(const std::string& head) {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    Stmt s(db_, "SELECT id, at, kind, text, net, exercise, COALESCE(seen, -1) FROM oplog"
+                " WHERE kind = 'note' AND substr(text, 1, length(?1)) = ?1 ORDER BY id DESC LIMIT 1");
+    s.bind(1, head);
+    if (!s.step()) return std::nullopt;
+    return LogEntry{s.i64(0), s.i64(1), s.text(2), s.text(3), s.text(4), s.i64(5) != 0, s.i64(6)};
+}
+
+// A message's place is its first event line: the store writes it with the
+// message, and a purge leaves it there.
+#define PNA_AFTER_SEEN                                                                              \
+    " AND m.id NOT IN (SELECT msg_id FROM events WHERE rowid <= ?1 AND msg_id IS NOT NULL)"         \
+    " AND EXISTS (SELECT 1 FROM events e WHERE e.rowid > ?1 AND e.msg_id = m.id)"
+
+bool Ops::heard_after(int64_t seen) {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    if (seen < 0 || !has_table("events") || !has_table("messages")) return false;
+    Stmt s(db_, "SELECT 1 FROM messages m WHERE m.direction = 'in'" PNA_AFTER_SEEN " LIMIT 1");
+    s.bind(1, seen);
+    return s.step();
+}
+
+std::optional<SentMessage> Ops::sent_after(int64_t seen, const std::function<bool(const SentMessage&)>& counts) {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    if (seen < 0 || !has_table("events") || !has_table("messages")) return std::nullopt;
+    const std::string got = "(m.state IN ('acked', 'delivered') OR EXISTS (SELECT 1 FROM out_receipts r WHERE r.out_id = m.id))";
+    // key_mode is the standing mode of an automatic send. The operator's requeue
+    // clears it, so the lists of answers and receipts are asked as well.
+    std::string from = " FROM messages m WHERE m.direction = 'out' AND m.key_mode = ''";
+    if (has_table("bbs_auto")) from += " AND m.id NOT IN (SELECT msg_id FROM bbs_auto)";
+    if (has_table("inbox_receipts")) from += " AND m.id NOT IN (SELECT out_id FROM inbox_receipts)";
+    from += PNA_AFTER_SEEN;
+    for (const bool confirmed : {true, false}) {
+        Stmt s(db_, ("SELECT m.id, m.dst, m.world, m.state, m.body" + from +
+                     (confirmed ? " AND " + got + " ORDER BY m.rowid" : " ORDER BY m.rowid DESC")).c_str());
+        s.bind(1, seen);
+        while (s.step()) {
+            SentMessage m{s.text(0), s.text(1), s.text(2), s.text(3), s.blob(4), confirmed};
+            if (counts(m)) return m;
+        }
+    }
+    return std::nullopt;
+}
+#undef PNA_AFTER_SEEN
 
 // ---- monthly report ----
 

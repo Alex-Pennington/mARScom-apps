@@ -96,15 +96,17 @@ is never the answer to either).
 
 `{"cmd":"setup_status","walk":"Y"}` adds `walk`: the ten operator steps, from the
 USB stick to the first message, as they are now. In setup mode too. Without
-`walk` the reply is as above; any other value than `Y` or `N` is refused. It
-asks the station controller (status, steps, audio, channels), so a screen asks
-it when it opens the list and after an action, not on every load.
+`walk` the reply is as above; any value but `Y` is refused. `status` has no
+`walk`. It asks the station controller (status, steps, audio, channels), so a
+screen asks it when it opens the list and after an action, not on every load. At
+most 3 walks run at once in the program: one more is `ok:false` at once, "The ten
+steps are being read for other screens. Ask again in a few seconds."
 
 The model is `setup/steps.json`, built into the core: a version, the step ids in
 order, and for each step its owner, start condition, action, facts, what makes it
 invalid, and its recovery. It also maps the installer's stages and the seven
 START items, and holds the key count of the ready screen, which is a separate
-measurement. `setup/steps-examples.json` has examples of states to give and of
+measurement; each of its rules names the document that gives it. `setup/steps-examples.json` has examples of states to give and of
 states to refuse.
 
 - `schema`, `version`: the model's. `path`: `transmit`, `receive_only` or
@@ -115,7 +117,8 @@ states to refuse.
   `can_key`, `facts[]` (`id`, `state`, `why`, `required`) and `confirm[]`.
   `state` is `done`, `next`, `check_again` (a stored fact does not agree with the
   present one), `unknown`, `blocked` (an earlier step is not complete) or
-  `not_applicable`.
+  `not_applicable`. A fact with `required` false stops nothing. A fact that is
+  `yes` can have a remark in `why`.
 - `message`: `null`, or the message the last steps look at: `id`, `state` (the
   core's) and `stage`: `queued`, `sent`, `confirmed`, `timeout`, `failed` or
   `cancelled`.
@@ -125,13 +128,27 @@ number. Steps 1 to 3 belong to the USB side: a station with a station controller
 set up proves them; without one they are `unknown`, and stop nothing.
 
 What the person confirms is a note in the station log. `confirm[]` gives the
-`log_add` request to send as it is, `fact` left out. The note holds what the
-person saw, and counts only while the station shows the same. It gives no
-permission to transmit: those steps are the keying service's own (`steps`).
+`log_add` request to send as it is, `fact` left out. The newest note of each kind
+decides, however old it is, and it counts only with exactly the text that
+`confirm[]` gives now. It gives no permission to transmit: those steps are the
+keying service's own (`steps`). Notes and messages are put in order by the log,
+never by the time, so a clock that is corrected makes nothing old. The clock is
+compared with the clock note alone.
+
+- One service with its address and its keys is enough. `other_services` names what
+  the other ones need.
+- `radio_found` is `no` when the controller says that the radio does not answer.
+  Its row of the one main radio does not tell it: then `why` says so.
+- With no radio and no receiver the person can confirm that there is none. The
+  setup goes on, and `receive_check` says that there is no receiver.
+- A channel row that no reload can load is named in `channels_agree`, and stops
+  nothing.
 In training `confirm[]` is empty, and a note made there stays in the practice log.
 
 `walk` sends nothing, and nothing sends a message again. A message counts for
-the last steps only when it was made after the devices were confirmed.
+the last steps only when the operator wrote it to another station after the
+devices were confirmed: no receipt, no automatic answer, nothing that the station
+sends for itself, and nothing to an address of this station.
 
 ## Web port: the operator screen (gale-web)
 
@@ -159,7 +176,8 @@ serves the kiosk screen, on 127.0.0.1 only, no TLS
     push (none are sent yet: a screen polls, as "Following a message to
     `written`, `sent` or `failed`" says).
   - A call that waits on the station controller (`key_confirm`, `step_prepare`, `step_confirm`,
-    `ale_call_prepare`, `ale_call_confirm`, `ale_call_release`, `help_ask`, `tx_state`;
+    `ale_call_prepare`, `ale_call_confirm`, `ale_call_release`, `help_ask`, `tx_state`,
+    `setup_status` with `walk` `Y`;
     a bench key's `step_confirm` waits up to 160 s) is answered on a thread of its own when its
     request carries `rid`. The frames sent after it are answered while it waits, so a screen's
     `steps`, `status`, `receivers_status` or `channels_list` poll is not held behind it, and its

@@ -167,6 +167,15 @@ static void setup_calls(const fs::path& dir) {
     std::string call;
     JsonValue r = parse(first_start::handle(d.string(), now, R"({"cmd":"setup_status"})", &call));
     CHECK(ok(r) && yes(r, "setup_needed") && str(r, "next").find("setup_station") != std::string::npos);
+    // The ten steps: with walk Y alone, and never in the reply of status.
+    r = parse(first_start::handle(d.string(), now, R"({"cmd":"setup_status","walk":"Y"})", &call));
+    CHECK(r.get("ok") && r.get("ok")->b && r.get("walk") && r.get("walk")->is_object());
+    for (const char* bad : {R"("maybe")", R"("N")", R"("")", "true"}) {
+        r = parse(first_start::handle(d.string(), now, std::string(R"({"cmd":"setup_status","walk":)") + bad + "}", &call));
+        CHECK(r.get("ok") && !r.get("ok")->b && !r.get("walk"));
+    }
+    r = parse(first_start::handle(d.string(), now, R"({"cmd":"status","walk":"Y"})", &call));
+    CHECK(r.get("ok") && r.get("ok")->b && !r.get("walk"));
     r = parse(first_start::handle(d.string(), now, R"({"cmd":"send","service":"mars","to":"X","text":"HI"})", &call));
     CHECK(!ok(r) && str(r, "error").find("setup_station") != std::string::npos);
     for (auto* bad : {"", "ALL", "STA B", "A_B", "WAY-TOO-LONG-A-CALL"}) {

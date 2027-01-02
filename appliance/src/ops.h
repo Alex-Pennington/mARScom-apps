@@ -89,6 +89,13 @@ struct LogEntry {
     std::string text;
     std::string net;    // net id, if any
     bool exercise = false;
+    int64_t seen = -1;  // the newest event line of the station when it was written; -1 not known
+};
+
+// A message of this station that no automatic mode made (Ops::sent_after).
+struct SentMessage {
+    std::string id, dst, world, state, body;
+    bool confirmed = false;  // acked, delivered, or a receipt for it came back
 };
 
 struct MonthlyReport {
@@ -281,12 +288,21 @@ public:
     int64_t log_add(const std::string& kind, const std::string& text, const std::string& net = "",
                     bool exercise = false);
     std::vector<LogEntry> log_list(int64_t from, int64_t to, int limit);
+    // The newest note whose text starts with `head`, however long ago.
+    std::optional<LogEntry> log_last(const std::string& head);
+    // What came after a log entry, by its `seen` and never by the time: a clock
+    // that is corrected changes no order. heard_after: a message came in.
+    // sent_after: the first confirmed message that `counts` takes, else the
+    // newest one that it takes. Automatic answers and receipts are left out.
+    bool heard_after(int64_t seen);
+    std::optional<SentMessage> sent_after(int64_t seen, const std::function<bool(const SentMessage&)>& counts);
 
     // The month's report. Reads the message store for traffic counts.
     bool monthly(const std::string& month, MonthlyReport* out, std::string* error);
 
 private:
     void exec(const char* sql);
+    bool has_table(const char* name);
     std::optional<Net> load_net(const std::string& id);
     std::optional<NetSitting> sitting_of(const NetSchedule& s, int64_t now);
     std::map<std::string, int64_t> told_;  // schedule name + what was said -> sitting start

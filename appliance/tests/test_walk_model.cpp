@@ -70,10 +70,23 @@ Problems check_model(const JsonValue& m) {
     for (size_t i = 0; i < items.size() && i < start.size(); ++i)
         if (at(items[i], "item").s != start[i].id || !known.count(at(items[i], "step").s)) bad("START item " + start[i].id);
     const JsonValue& c = at(m, "ready_count");
-    for (const char* k : {"starts", "ends", "passes_when", "goal"})
-        if (at(c, k).s.empty()) bad(std::string("ready_count ") + k);
-    if (at(c, "counts").arr.empty() || at(c, "does_not_count").arr.empty() || at(c, "both_confirmations_stay").arr.size() != 2)
-        bad("ready_count inputs");
+    // Each rule of the count names the document that gives it.
+    auto sourced = [&](const JsonValue& r, const std::string& what) {
+        if (at(at(c, "sources"), at(r, "source").s).s.empty()) bad("ready_count source: " + what);
+    };
+    for (const char* k : {"starts", "ends", "passes_when", "goal"}) {
+        if (at(at(c, k), "rule").s.empty()) bad(std::string("ready_count ") + k);
+        sourced(at(c, k), k);
+    }
+    for (const char* k : {"counts", "does_not_count", "limits"}) {
+        if (at(c, k).arr.empty()) bad(std::string("ready_count ") + k);
+        for (auto& r : at(c, k).arr) {
+            if (std::string(k) != "limits" && at(r, "rule").s.empty()) bad(std::string("ready_count rule: ") + k);
+            sourced(r, k);
+        }
+    }
+    sourced(at(c, "both_confirmations_stay"), "both_confirmations_stay");
+    if (at(at(c, "both_confirmations_stay"), "rule").arr.size() != 2) bad("ready_count confirmations");
     const auto& limits = at(c, "limits").arr;  // ROADMAP.md, step 2, item 3
     if (limits.size() != 2 || at(limits[0], "most").n != 11 || at(limits[1], "most").n != 9) bad("ready_count limits");
     return p;
@@ -113,6 +126,8 @@ int main() {
         {"an installer stage is missing", [](JsonValue& m) { m.obj["installer_stages"].arr.pop_back(); }},
         {"a START item is missing", [](JsonValue& m) { m.obj["start_items"].arr.pop_back(); }},
         {"another limit of keys", [](JsonValue& m) { m.obj["ready_count"].obj["limits"].arr[0].obj["most"].n = 12; }},
+        {"a rule of the count with no source",
+         [](JsonValue& m) { m.obj["ready_count"].obj["counts"].arr[0].obj.erase("source"); }},
         {"no version", [](JsonValue& m) { m.obj.erase("version"); }},
     };
     for (auto& [name, change] : wrong) {
