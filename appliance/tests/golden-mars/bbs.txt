@@ -1,4 +1,4 @@
-### bbs_set reply [592 bytes]
+### bbs_set reply [622 bytes]
 {"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","machine_calls":["AAM499-CM"],"accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":false,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":256,"zee_limit":256,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":false,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
 ### command QRU U,A queued 1 [225 bytes]
 id=AAM499-1 src=AAM499 dst=AAR9AA prec=R state=queued service=mars link= mode= transport= resend_of=
