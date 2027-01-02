@@ -4368,6 +4368,7 @@ dialog held by another connection is refused. `key_cancel` never drops an ALE ca
 
     {"ok":true,
      "ale":{"radio":"ft897d","running":true,"lqa_poll":true,"lqa_select":true,"service":"S","why":"",
+            "channel":{"state":"clear","over_db":1.5},
             "lqa":[{"service":"S","to":"<ADDRESS>","channel":"<LABEL>","failed":false,
                     "lqa":{"rx_ber":2,"rx_sinad":18,"tx_ber":4,"tx_sinad":15}}]},
      "calls":[{"claim":"C-1a2b","to":"<ADDRESS>","service":"S","channel":"<LABEL>","placed":"...Z",
@@ -4410,6 +4411,12 @@ dialog held by another connection is refused. `key_cancel` never drops an ALE ca
   `tx_ber` and `tx_sinad`, how the called station heard this station, as it reported them (BER the
   MIL-STD-188-141B Table A-XIII code, SINAD in dB, each 0 to 30, null for 31 or none). `lqa` is
   null in every other state. A row is the contract's `AleCallState`.
+- `ale.channel`: whether the channel is busy, a label only and always present: nothing is sent, held or
+  refused by it. `state` is `busy`, `clear` or `unknown`, from the controller's `status.ale.channel`
+  (mARScom-station `docs/station-controller.md`). `busy` and `clear` are given only in the controller's own
+  word, of a running ale-link and a reading with `age_s` of 6 or less; anything else is `unknown`, as with
+  a controller that gives no `channel`. `over_db` is the level over the noise floor, dB, and `why` a short
+  plain word saying more; each is left out when there is none.
 - `linked`: every link now, those this station called (`caller`) and those it answered (`called`).
 - `answers`: the controller's outcomes for calls to this station (`role` `called` in
   `status.ale.last`), newest first: `linked` when it answered, and `refused` when it would not
