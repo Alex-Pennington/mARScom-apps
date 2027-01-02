@@ -82,8 +82,10 @@ std::string build_cp_reply(const CpReply& r);
 std::string cp_chat_id(const std::string& call, int64_t unix_ms);
 
 // Reads one chat line (trailing CR/LF and spaces allowed). False with *error
-// when it has no " DE ", fewer than two "//", or no time and K at the end.
-bool parse(const std::string& line, Chat& out, std::string* error);
+// when it has no " DE ", and, where timed, when it has fewer than two "//" or no
+// time and K at the end. timed: a line must carry its time (ReadRules::
+// chat_needs_time); each caller of the program says true, whatever the service.
+bool parse(const std::string& line, Chat& out, std::string* error, bool timed);
 
 // True when raw has no VZCZC envelope and its first non-empty line reads as
 // chat. parse_traffic uses this to choose the reader.

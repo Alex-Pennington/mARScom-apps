@@ -815,7 +815,7 @@ std::string Engine::answer(const std::string& to, const std::string& body, const
 void Engine::command(const Held& m, const std::string& text, bool enciphered) {
     Settings s = load();
     acp201::Chat c;
-    if (!acp201::parse(text, c, nullptr)) return;
+    if (!acp201::parse(text, c, nullptr, true)) return;
     // The answer is from the address the command came in on (process() takes
     // only a command to an address of ours), never the station-wide call.
     const std::string me = strip_cm(first_word_of(c.to));

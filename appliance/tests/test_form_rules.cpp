@@ -601,12 +601,14 @@ void reading() {
 
     // ACP 201(A) 313 to 316: chat.
     acp201::Chat c;
-    CHECK(acp201::parse("All de XJ // Sitreps required by 1200Z// CHA Ack K", c, &err));
+    CHECK(acp201::parse("All de XJ // Sitreps required by 1200Z// CHA Ack K", c, &err, false));
     CHECK(c.from == "XJ" && c.text == "Sitreps required by 1200Z" && c.instructions == "CHA Ack" && c.hour == -1);
-    CHECK(acp201::parse("XJ de CHA // R +", c, &err) && c.text == "R" && c.over);
-    CHECK(acp201::parse("ORS/ANZ de XJ // INT SITREP // 2305Z K", c, &err) && c.hour == 23 && c.minute == 5);
-    CHECK(received::format_of("XJ de CHA // R +") == "ACP201_CHAT");
-    CHECK(!acp201::parse("XJ de CHA // R", c, &err));
+    CHECK(acp201::parse("XJ de CHA // R +", c, &err, false) && c.text == "R" && c.over);
+    CHECK(acp201::parse("ORS/ANZ de XJ // INT SITREP // 2305Z K", c, &err, false) && c.hour == 23 && c.minute == 5);
+    // The program passes acp201::parse timed, whatever the service: one "//"
+    // is no chat to it.
+    CHECK(received::format_of("XJ de CHA // R +").empty());
+    CHECK(!acp201::parse("XJ de CHA // R", c, &err, false));
 }
 
 std::vector<std::string> ciphered(const std::string& clear, const std::string& key) {

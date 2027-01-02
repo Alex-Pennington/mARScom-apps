@@ -250,9 +250,6 @@ std::string section_designation(int section, int sections);
 std::string cryptopart_designation(int part, int parts);  // parts up to 99
 // Reads a designation at words[at]: the number of words it takes, 0 for none.
 size_t read_designation(const std::vector<std::string>& words, size_t at, Designation& d);
-// ReadRules::chat_needs_time of the station's rules (msg_form.h).
-bool chat_needs_time();
-
 // Name of a precedence prosign letter ("IMMEDIATE"), or "" if not one.
 const char* prec_name(char p);
 

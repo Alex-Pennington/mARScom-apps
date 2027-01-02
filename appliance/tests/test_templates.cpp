@@ -76,7 +76,7 @@ static void check_dir(const std::string& name) {
             ++chats;
             acp201::Chat c;
             std::string err;
-            bool ok = acp201::parse(raw, c, &err) && acp201::looks_like_chat(raw);
+            bool ok = acp201::parse(raw, c, &err, true) && acp201::looks_like_chat(raw);
             CHECK(ok);
             if (!ok) std::fprintf(stderr, "  %s/%s: %s\n", name.c_str(), r.file.c_str(), err.c_str());
             if (ok) ++read;
@@ -126,7 +126,7 @@ static void check_batch2() {
     auto chat = [&](const char* f) {
         acp201::Chat c;
         std::string err;
-        acp201::parse(slurp(files[f]), c, &err);
+        acp201::parse(slurp(files[f]), c, &err, true);
         return c;
     };
 
@@ -197,7 +197,7 @@ static void check_chat_builder() {
     std::string line = acp201::build(c, &err);
     CHECK(line == "KAPPA71-CM DE AAR4XX // QRU U,A // 2001Z K");
     acp201::Chat r;
-    CHECK(acp201::parse(line + "\r\n", r, &err) && r.kind == acp201::Kind::QruUA && r.from == "AAR4XX" &&
+    CHECK(acp201::parse(line + "\r\n", r, &err, true) && r.kind == acp201::Kind::QruUA && r.from == "AAR4XX" &&
           r.warnings.empty());
 
     c.kind = acp201::Kind::Zee;
@@ -208,7 +208,7 @@ static void check_chat_builder() {
     c.kind = acp201::Kind::Text;
     c.text = "MARSSTATUS/182300/TEST/TEST/KY/AAR4XX/FULLYOPERATIONAL/Y/Y/Y/3//";
     line = acp201::build(c, &err);
-    CHECK(acp201::parse(line, r, &err) && r.text == c.text);
+    CHECK(acp201::parse(line, r, &err, true) && r.text == c.text);
 
     // The receipt, in MSC's compact spacing.
     acp201::Chat q;
@@ -224,14 +224,14 @@ static void check_chat_builder() {
     q.receipt_by = {"AAR4XX"};
     line = acp201::build(q, &err);
     CHECK(line == "ALL-CM DE AAR4XX-CM//QSL _R_UHXXXX #0025 3051616/AAR4XX  //2339K");
-    CHECK(acp201::parse(line, r, &err) && r.kind == acp201::Kind::Receipt && r.receipt_of == "UHXXXX" &&
+    CHECK(acp201::parse(line, r, &err, true) && r.kind == acp201::Kind::Receipt && r.receipt_of == "UHXXXX" &&
           r.receipt_serial == "0025" && r.receipt_by == q.receipt_by);
 
     // What the chat reader and builder refuse.
-    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX QRU U,A 2001Z K", r, &err));
-    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX // QRU U,A", r, &err));
-    CHECK(!acp201::parse("KAPPA71-CM AAR4XX // QRU U,A // 2001Z K", r, &err));
-    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX // QRU U,A // 2501Z K", r, &err));
+    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX QRU U,A 2001Z K", r, &err, true));
+    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX // QRU U,A", r, &err, true));
+    CHECK(!acp201::parse("KAPPA71-CM AAR4XX // QRU U,A // 2001Z K", r, &err, true));
+    CHECK(!acp201::parse("KAPPA71-CM DE AAR4XX // QRU U,A // 2501Z K", r, &err, true));
     CHECK(!acp201::looks_like_chat("VZCZC\r\nRR A DE B // x // 2001Z K\r\n"));
     acp201::Chat x = c;
     x.kind = acp201::Kind::SqlQuery;

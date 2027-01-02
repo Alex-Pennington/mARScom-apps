@@ -1454,7 +1454,7 @@ std::string reply_draft(Core& core, Db& db, std::map<std::string, std::string>& 
         v["to_station"] = to_station;
         if (proc == "ACP127_PLAINDRESS" && !rm.originator.empty()) v["routing"] = first_word(rm.originator);
         if (rm.prec) v["prec"] = std::string(1, rm.prec);
-    } else if (acp201::parse(first_line, chat, nullptr)) {
+    } else if (acp201::parse(first_line, chat, nullptr, true)) {
         tmpl = "FREE_FORM";
         proc = "ACP201_CHAT";
         to_station = strip_cm(chat.from.empty() ? r->m.src : chat.from);

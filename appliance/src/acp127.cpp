@@ -1,7 +1,6 @@
 // ACP 127(G) message format. See acp127.h for the edition and the conventions.
 #include "acp127.h"
 
-#include "msg_form.h"
 
 #include <algorithm>
 #include <cctype>
@@ -198,8 +197,6 @@ size_t ReadRules::marking_words(const std::vector<std::string>& words) const {
         if (head(w[0]) == k) return svc(1);
     return 0;
 }
-
-bool chat_needs_time() { return msgform::rules_for(nullptr).chat_needs_time(); }
 
 namespace {
 

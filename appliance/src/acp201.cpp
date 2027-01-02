@@ -129,7 +129,7 @@ const char* kind_name(Kind k) {
     return "";
 }
 
-bool parse(const std::string& raw, Chat& c, std::string* error) {
+bool parse(const std::string& raw, Chat& c, std::string* error, bool timed) {
     c = Chat();
     std::string line;
     std::string body = raw;
@@ -150,7 +150,7 @@ bool parse(const std::string& raw, Chat& c, std::string* error) {
                 if (!l.empty()) joined += (joined.empty() ? "" : " ") + l;
             }
             Chat inner;
-            if (!parse(joined, inner, error)) return false;
+            if (!parse(joined, inner, error, timed)) return false;
             c = inner;
             c.cp_id = id;
             return true;
@@ -171,7 +171,6 @@ bool parse(const std::string& raw, Chat& c, std::string* error) {
     size_t last = line.rfind("//");
     // As written (ACP 201(A) 313 to 316) the time may be left to the
     // application, and one "//" may set the text off from the heading.
-    const bool timed = acp127::chat_needs_time();
     if (last == first && timed) return fail(error, "chat: only one \"//\"; the time needs a second");
 
     auto head = words(line.substr(0, first));
@@ -244,7 +243,7 @@ bool parse(const std::string& raw, Chat& c, std::string* error) {
 bool looks_like_chat(const std::string& raw) {
     if (raw.find("VZCZC") != std::string::npos) return false;
     Chat c;
-    return parse(raw, c, nullptr);
+    return parse(raw, c, nullptr, true);
 }
 
 std::string build(const Chat& c, std::string* error) {

@@ -167,7 +167,7 @@ static void test_first_time_operator() {
             if (p == "ACP201_CHAT") {
                 acp201::Chat c;
                 std::string err;
-                CHECK(acp201::parse(r.message, c, &err));
+                CHECK(acp201::parse(r.message, c, &err, true));
                 CHECK(c.warnings.empty());
                 continue;
             }

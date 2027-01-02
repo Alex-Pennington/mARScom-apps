@@ -896,7 +896,7 @@ std::string parse_traffic(Core& core, std::map<std::string, std::string>& req) {
     std::string err;
     if (acp201::looks_like_chat(msg->body)) {
         acp201::Chat c;
-        acp201::parse(msg->body, c, &err);
+        acp201::parse(msg->body, c, &err, true);
         std::string by, warnings;
         for (auto& b : c.receipt_by) by += (by.empty() ? "" : " ") + b;
         for (auto& x : c.warnings) warnings += (warnings.empty() ? "" : "\n") + x;

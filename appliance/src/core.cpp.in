@@ -934,7 +934,7 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
             std::string line = head.substr(used, nl - used);
             acp201::Chat c;
             try {
-                if (acp201::parse(line, c, nullptr)) plain_chat(line, hearings);
+                if (acp201::parse(line, c, nullptr, true)) plain_chat(line, hearings);
             } catch (...) {
                 loose_.erase(0, nl + 1);  // given up here: its source has it again, or has none
                 throw;
@@ -944,7 +944,7 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
             if (flush) {
                 acp201::Chat c;
                 try {
-                    if (acp201::parse(head.substr(used), c, nullptr)) plain_chat(head.substr(used), hearings);
+                    if (acp201::parse(head.substr(used), c, nullptr, true)) plain_chat(head.substr(used), hearings);
                 } catch (...) {
                     loose_.clear();
                     throw;
@@ -1001,7 +1001,7 @@ void Core::cut_loose(bool flush, Hearings& hearings) {
 
 void Core::plain_chat(const std::string& text, Hearings& hearings) {
     acp201::Chat c;
-    if (!acp201::parse(text, c, nullptr)) return;
+    if (!acp201::parse(text, c, nullptr, true)) return;
     std::string dst = first_word(c.to);
     // Ours: to this station's call, or (a receipt to the originator) to an
     // address of ours in a service, -CM taken off.
@@ -1074,7 +1074,7 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
 
     if (u.compare(0, 5, "chat|") == 0) {
         acp201::Chat c;
-        if (complete && acp201::parse(u, c, nullptr)) {
+        if (complete && acp201::parse(u, c, nullptr, true)) {
             plain_chat(u, hearings);
             return;
         }

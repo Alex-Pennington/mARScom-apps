@@ -79,7 +79,7 @@ std::string read_of(const std::string& body) {
     if (acp201::looks_like_chat(body) || body.compare(0, 5, "chat|") == 0) {
         acp201::Chat c;
         std::string why;
-        const bool ok = acp201::parse(body, c, &why);
+        const bool ok = acp201::parse(body, c, &why, true);
         o << "chat ok=" << ok << " " << why << "\n";
         if (ok)
             o << "to=" << c.to << " from=" << c.from << " kind=" << acp201::kind_name(c.kind) << " number=" << c.number
