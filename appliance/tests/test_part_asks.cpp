@@ -181,7 +181,8 @@ void run(const fs::path& dir) {
     q = call(*A, {{"cmd", "parts_queue"}});
     CHECK(str(row(q, "rows", edge), "state") == "WAIT" && str(row(q, "rows", edge), "station") == "STA-D");
     bool found = false;
-    for (auto& r : arr(call(*A, {{"cmd", "parts_list"}}), "requests"))
+    const JsonValue list = call(*A, {{"cmd", "parts_list"}});
+    for (auto& r : arr(list, "requests"))
         if (str(r, "id") == edge) {
             found = true;
             const auto& states = arr(r, "states");
