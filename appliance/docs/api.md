@@ -984,7 +984,7 @@ station's key; `"sign":"N"` sends it unsigned, and `signed` in the reply says
 which. A message is signed only in a service whose address is the keypair's call
 (Services, "One keypair, one call"). In any other service it goes unsigned,
 `signed` is false, and the reply carries `unsigned_why`: "the S service's address
-A is not this station's keypair C: sent unsigned". The same line is logged on
+A is not this station's keypair C: not signed". The same line is logged on
 each copy. Codress (`ACP127_CODRESS`) takes `key`, one of the indicators
 `compose_form` offers, and each copy is enciphered under it; `codress_key` in
 the reply names the key used. `"hold":"Y"` queues it held, to go when it is
