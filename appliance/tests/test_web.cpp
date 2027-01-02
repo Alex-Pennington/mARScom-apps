@@ -213,6 +213,8 @@ int main() {
     write_file(root / "icon.svg", "<svg/>");
     write_file(root / "data.json", "{}");
     write_file(root / "logo.png", "\x89PNG");
+    std::string guide = "%PDF-1.7\n" + std::string(3 * 1024 * 1024, 'g') + "\n%%EOF\n";
+    write_file(root / "references" / "GUIDE.pdf", guide);
     write_file(root / ".env", "hidden");
     write_file(dir / "secret.txt", "outside the root");
     fs::create_symlink(dir / "secret.txt", root / "link.txt");
@@ -245,6 +247,7 @@ int main() {
     CHECK(web::content_type("/x/a.svg") == "image/svg+xml");
     CHECK(web::content_type("/x/a.json") == "application/json");
     CHECK(web::content_type("/x/a.png") == "image/png");
+    CHECK(web::content_type("/x/a.PDF") == "application/pdf");
     CHECK(web::content_type("/x.d/noext") == "application/octet-stream");
 
     // ---- handshake key (RFC 6455 section 1.3's example) and UTF-8 ----
@@ -349,6 +352,10 @@ int main() {
           r.find("Content-Length: 38\r\n") != std::string::npos);
     r = get(port, "/assets/app.js");
     CHECK(code_of(r) == 200 && r.find("Content-Type: text/javascript") != std::string::npos);
+    // The GUIDE screen shows it in a frame: with nosniff, only this type is shown and not offered as a download.
+    r = get(port, "/references/GUIDE.pdf");
+    CHECK(code_of(r) == 200 && r.find("Content-Type: application/pdf\r\n") != std::string::npos &&
+          r.find("Content-Length: " + std::to_string(guide.size()) + "\r\n") != std::string::npos && body_of(r) == guide);
     r = get(port, "/assets/font.woff2");
     CHECK(code_of(r) == 200 && r.find("Content-Type: font/woff2") != std::string::npos && body_of(r).size() == 6);
     r = get(port, "/logo.png", "localhost:" + std::to_string(port));

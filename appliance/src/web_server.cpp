@@ -130,7 +130,8 @@ std::string content_type(const std::string& path) {
         {"map", "application/json"},           {"woff2", "font/woff2"},
         {"woff", "font/woff"},                 {"svg", "image/svg+xml"},
         {"png", "image/png"},                  {"ico", "image/x-icon"},
-        {"txt", "text/plain; charset=utf-8"},  {"webmanifest", "application/manifest+json"}};
+        {"txt", "text/plain; charset=utf-8"},  {"webmanifest", "application/manifest+json"},
+        {"pdf", "application/pdf"}};
     size_t slash = path.rfind('/');
     size_t dot = path.rfind('.');
     if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) return "application/octet-stream";
