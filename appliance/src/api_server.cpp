@@ -1638,6 +1638,30 @@ std::string part_text_sent(Core& core, const std::string& station, const std::st
     return "";
 }
 
+// A resend to ALL is a message of one service, the one its part went in (docs/api.md,
+// "The one route function"). Why part n of tag may not go to ALL in `service` for
+// `stations` (those that asked, or ALL itself), "" when it may. With no service
+// named the send itself refuses the broadcast.
+std::string all_refusal(Core& core, const std::set<std::string>& stations, const std::string& tag, int n,
+                        const std::vector<Message>& msgs, const std::string& service) {
+    std::set<std::string> sent_in;
+    for (auto& m : msgs) {
+        parts::Head h;
+        if (m.direction == "out" && stations.count(m.dst) && parts::head(m.body, h) && h.tag == tag && h.n == n)
+            sent_in.insert(m.world);
+    }
+    if (sent_in.size() > 1)
+        return "refused: crossing: the part went in more than one service (" + *sent_in.begin() + ", " +
+               *std::next(sent_in.begin()) + "), so it can't go to ALL: send it to each station by itself (parts_resend)";
+    if (service.empty() || sent_in.empty()) return "";
+    if (!sent_in.count(service))
+        return "refused: crossing: the part went in the " + *sent_in.begin() + " service, so it can't go to ALL in the " +
+               service + " service";
+    for (auto& st : stations)
+        if (Route rt = core.route_for(service, st); !rt.ok) return rt.refusal;
+    return "";
+}
+
 // Takes requests that came in into the queue, once each.
 void sync_asks(Core& core, const std::vector<Message>& msgs) {
     std::set<std::string> known;
@@ -1971,7 +1995,10 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             std::string text;
             for (auto& st : g.stations)
                 if (text.empty()) text = part_text_sent(core, st, g.tag, g.part, msgs);
-            std::string err, id = text.empty() ? std::string() : send_block(core, g.to(), text, &err, held, req["service"]);
+            std::string err, id;
+            if (!text.empty() && g.stations.size() > 1)
+                err = all_refusal(core, g.stations, g.tag, g.part, msgs, req["service"]);
+            if (!text.empty() && err.empty()) id = send_block(core, g.to(), text, &err, held, req["service"]);
             if (id.empty()) {
                 failed.push_back(g.tag + " part " + std::to_string(g.part) + ": " + (text.empty() ? "not found" : err));
                 left.push_back(g);
@@ -2039,7 +2066,13 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             return error_reply("give the request's id, or to, tag and the part numbers (parts=\"2 4\")");
     }
     std::map<int, std::string> sent_before;
-    for (auto& m : core.list(5000)) {
+    const std::vector<Message> msgs = core.list(5000);
+    // Before any part is queued: to ALL only in the service the parts went in.
+    if (to == "ALL")
+        for (int n : want)
+            if (const std::string why = all_refusal(core, {to}, tag, n, msgs, req["service"]); !why.empty())
+                return error_reply(why);
+    for (auto& m : msgs) {
         parts::Head h;
         if (m.direction != "out" || m.dst != to || !parts::head(m.body, h) || h.tag != tag) continue;
         if (!sent_before.count(h.n)) sent_before[h.n] = parts::cut(m.body);

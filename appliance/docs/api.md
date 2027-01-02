@@ -2784,7 +2784,8 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
 - `parts_resend {id} | {to, tag, parts}`: sends parts again, for a request
   that came in (`id`; its signature must check) or as named (`parts="2 4"`).
   Only to a station they were sent to before. Returns `to`, `tag`,
-  `resent` (each `part` and `id`), `not_found` and `failed`.
+  `resent` (each `part` and `id`), `not_found` and `failed`. With `to`
+  `ALL`, only in the service the parts went in ("The one route function").
 - `parts_queue`: the resend queue, pooled. Returns `summary` (one line for the
   operator), `sends`, `stations`, `items` (each `kind`, `tag`, `part`, `to`:
   a station or `ALL` when several asked, and `asked_by`), `held` (each `id`, `tag`, `part`, `goes_at`), `unchecked`,
@@ -2796,6 +2797,11 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   `tag`, `title`, `station`, `parts` ("2 4"), `asked`, `age_s` and `state`:
   `WAIT` (can go now), `HELD-EMCON`, `HELD-NET` (held in the outbox
   for a net slot), `SENT` or `DROPPED`.
+- A send to `ALL` from the queue is of one service: the one the part went in.
+  The request's `service` must be that service. A part that went to the
+  asking stations in two services, or to another service than the request's,
+  is not queued: `failed` gives the reason, and the requests stay in the queue.
+  `parts_resend` with each request's `id` sends to that station by itself.
 - `parts_queue_send {when, net, request}`: sends the queue, or with `request`
   only the parts that request asked for, pooled with every station asking for the
   same part. Returns `request` when given. `when=NOW` (the default;
