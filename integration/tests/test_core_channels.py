@@ -4,12 +4,14 @@
 
   python3 -I tests/test_core_channels.py
 
-Every plan, designator and frequency here is made up. A fake message core on a free
-loopback port answers channels_list and channel_put in the shapes the core's docs/api.md
-gives (phoenix_nest_mars src/appliance-core, "Station files" and "Services"): never a
-frequency back, and a channel_put with no service, or one that names no table, is refused.
-The service tables are the loader's own fixtures (tests/fixtures/services), copied so that
-they are this user's and writable by no one else.
+Every plan, designator and frequency here is made up. Each case that talks to a message core
+runs the real one, never a hand-written one: a fresh core with its own folder and free
+loopback ports for each such case. The service tables are the loader's own fixtures
+(tests/fixtures/services), copied so that they are this user's and writable by no one else.
+
+The core is the program GALE_REHEARSE_CORE names (mARScom-harness, branch
+draft/core-services-c14, sets it for unit:core-services). No other place is searched, so an old
+build is never taken silently. Without it, those cases fail: they are not skipped.
 """
 import contextlib
 import io
@@ -17,9 +19,12 @@ import json
 import os
 import shutil
 import socket
+import socketserver
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,80 +48,107 @@ def plan(path, text):
     return path
 
 
-class FakeCore:
-    """channels_list and channel_put, as the core answers them since it keeps labels only
-    (phoenix_nest_mars 663423c, docs/api.md "Services" and channel_put): no frequency and no
-    mode in or out. held: name -> service, or name -> {"service", "label", "use", "ant_rx",
-    "ant_tx"}. Each row comes back with its service as the core holds it, "" for none (`world`
-    is the same value, for one release). says_service=False is a core from before rows carried
-    `service`. A frequency, unit or mode sent is ignored and named in `ignored`, as the core
-    does for one release; the tests assert none is ever sent."""
-    TABLES = (SVC, "amateur")
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def ask(port, line):
+    """One request line to the core on port, and its reply line, as bytes."""
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as c:
+        c.sendall(line)
+        with c.makefile("rb") as f:
+            reply = f.readline()
+    if not reply.endswith(b"\n"):
+        raise OSError("no reply from the core")
+    return reply
+
+
+class Relay(socketserver.StreamRequestHandler):
+    def handle(self):
+        line = self.rfile.readline()
+        req = json.loads(line)
+        if req["cmd"] == "channel_put":
+            self.server.puts.append(req)
+        self.wfile.write(ask(self.server.core_port, line))
+
+
+class RealCore:
+    """The real message core on loopback. `port` is a relay that passes each request and reply
+    unchanged and keeps each channel_put in `puts`. The plan is read from the core itself.
+    start: name -> service ("" for none), or name -> {"service", "label", "use", "ant_rx",
+    "ant_tx"}: the rows the core holds at its start, written into its channel plan file (a row
+    with no service cannot be put by channel_put). The core has no station controller here, so
+    channels_list gives no tuner port: the ports are read from the plan file (`ports`)."""
+
     DEFAULT = {"service": "", "label": "", "use": "", "ant_rx": 1, "ant_tx": 1}
 
-    def __init__(self, held=None, says_service=True):
-        self.says_service = says_service
-        self.held = {n: dict(self.DEFAULT, **(v if isinstance(v, dict) else {"service": v}))
-                     for n, v in (held or {}).items()}
-        self.puts = []
-        self.sock = socket.socket()
-        self.sock.bind(("127.0.0.1", 0))
-        self.sock.listen(8)
-        self.port = self.sock.getsockname()[1]
-        self.t = threading.Thread(target=self.serve, daemon=True)
-        self.t.start()
-
-    def serve(self):
+    def __init__(self, case, binary, tables, start=None):
+        d = tempfile.TemporaryDirectory()
+        case.addCleanup(d.cleanup)
+        start = {n: dict(self.DEFAULT, **(v if isinstance(v, dict) else {"service": v}))
+                 for n, v in (start or {}).items()}
+        os.mkdir(os.path.join(d.name, "db"))
+        self.plan_file = os.path.join(d.name, "db", "A.channels")
+        if start:
+            plan(self.plan_file, "PNA CHANNEL PLAN 1\n" + "".join(
+                f"{n}|0||{r['use']}|entered by hand|{r['ant_rx']}|{r['ant_tx']}|{r['service']}|{r['label']}\n"
+                for n, r in start.items()))
+        self.api = free_port()
+        proc = subprocess.Popen([os.path.abspath(binary), "--db-dir", os.path.join(d.name, "db"), "--station", "A",
+                                 "--api-port", str(self.api), "--link", "appa", "--appa-port", str(free_port()),
+                                 "--gale-dir", d.name, "--services-dir", tables, "--services-unlocked",
+                                 "--controller-socket", "none"],
+                                cwd=d.name, env=dict(os.environ, HOME=d.name), stdout=subprocess.DEVNULL)
+        case.addCleanup(self.stop, proc)
+        deadline = time.monotonic() + 20
         while True:
+            case.assertIsNone(proc.poll(), "the message core ended at its start")
             try:
-                c, _ = self.sock.accept()
+                ask(self.api, b'{"cmd":"status"}\n')
+                break
             except OSError:
-                return
-            with c:
-                buf = b""
-                while b"\n" not in buf:
-                    d = c.recv(65536)
-                    if not d:
-                        break
-                    buf += d
-                req = json.loads(buf.split(b"\n")[0])
-                c.sendall((json.dumps(self.answer(req)) + "\n").encode())
+                case.assertLess(time.monotonic(), deadline, "the message core did not answer")
+                time.sleep(0.05)
+        relay = socketserver.TCPServer(("127.0.0.1", 0), Relay)
+        relay.core_port, relay.puts = self.api, []
+        self.port, self.puts = relay.server_address[1], relay.puts
+        thread = threading.Thread(target=relay.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        case.addCleanup(relay.server_close)
+        case.addCleanup(thread.join, 5)
+        case.addCleanup(relay.shutdown)
+        held = self.held
+        said = ("service", "label", "use")
+        case.assertEqual({n: {k: held.get(n, {}).get(k) for k in said} for n in start},
+                         {n: {k: r[k] for k in said} for n, r in start.items()}, "the core did not take the start rows")
+        case.assertEqual(sorted(held), sorted(start))
 
-    def answer(self, req):
-        if req["cmd"] == "channels_list":
-            rows = [dict(r, name=n, world=r["service"], source="entered by hand") for n, r in sorted(self.held.items())]
-            if not self.says_service:
-                rows = [{k: v for k, v in r.items() if k != "service"} for r in rows]
-            return {"ok": True, "channels": rows}
-        if req["cmd"] == "channel_put":
-            self.puts.append(dict(req))
-            name = req["name"].upper()
-            if name == "REFUSEME":
-                return {"ok": False, "error": "not a designator"}
-            old = self.held.get(name)
-            svc = req.get("service") or (old or {}).get("service")
-            if not svc:
-                return {"ok": False, "error": "a channel needs its service"}
-            if svc not in self.TABLES:
-                return {"ok": False, "error": "no table for service `%s`" % svc}
-            new = dict(old or self.DEFAULT, service=svc)
-            for k in ("label", "use"):
-                if k in req:
-                    new[k] = req[k]
-            self.held[name] = new
-            res = "same" if old == new else "replaced" if old is not None else "added"
-            reply = dict(new, ok=True, name=name, result=res, world=svc)
-            ignored = [k for k in ("frequency", "unit", "mode") if k in req]
-            if ignored:
-                reply.update(ignored=ignored, note="frequency and mode are the station controller's: not stored")
-            return reply
-        return {"ok": False, "error": "unknown command"}
+    @staticmethod
+    def stop(proc):
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+    @property
+    def held(self):
+        reply = json.loads(ask(self.api, b'{"cmd":"channels_list"}\n'))
+        if not reply.get("ok"):
+            raise AssertionError(reply)
+        return {r["name"]: r for r in reply["channels"]}
+
+    def ports(self, name):
+        """(ant_rx, ant_tx) of a row, from the core's own plan file (fields 6 and 7)."""
+        with open(self.plan_file) as f:
+            fields = next(line.split("|") for line in f if line.split("|")[0] == name)
+        return fields[5], fields[6]
 
     def services(self):
         return {n: r["service"] for n, r in self.held.items()}
-
-    def close(self):
-        self.sock.close()
 
 
 def run(argv):
@@ -258,12 +290,9 @@ class Build(Base):
         self.assertTrue(t["unreadable"][0].startswith("checkerboard.json: "))
 
 
-class Cli(Base):
+class WithCore(Base):
     def setUp(self):
         super().setUp()
-        os.makedirs(os.path.join(self.d, "net_plans"))
-        plan(os.path.join(self.d, "net_plans", "a.plan"),
-             f"record {F1}:M901 {F2}:M902\nvoice {F3}:TVX\nwindow 6000000 {F1} {F2} {F3} {F4}\n")
         # The fixture tables, this user's and writable by no one else (the loader's rule).
         self.tables = os.path.join(self.d, "services")
         os.makedirs(self.tables, mode=0o755)
@@ -272,11 +301,22 @@ class Cli(Base):
             shutil.copy(os.path.join(FIXTURES, n), os.path.join(self.tables, n))
             os.chmod(os.path.join(self.tables, n), 0o644)
 
+    def real_core(self, start=None):
+        binary = os.environ.get("GALE_REHEARSE_CORE")
+        if not binary or not os.access(binary, os.X_OK):
+            self.fail(f"no message core at {binary!r}: set GALE_REHEARSE_CORE to a built appliance-core")
+        return RealCore(self, binary, self.tables, start)
+
     def core_run(self, core, *argv):
-        try:
-            return run([*argv, "--core-port", str(core.port)])
-        finally:
-            core.close()
+        return run([*argv, "--core-port", str(core.port)])
+
+
+class Cli(WithCore):
+    def setUp(self):
+        super().setUp()
+        os.makedirs(os.path.join(self.d, "net_plans"))
+        plan(os.path.join(self.d, "net_plans", "a.plan"),
+             f"record {F1}:M901 {F2}:M902\nvoice {F3}:TVX\nwindow 6000000 {F1} {F2} {F3} {F4}\n")
 
     def test_dry_run_names_only(self):
         rc, out = run([self.d, "--service", SVC])
@@ -305,7 +345,7 @@ class Cli(Base):
             self.assertEqual(e.exception.code, 2, bad)
 
     def test_check_is_read_only(self):
-        core = FakeCore({"M901": SVC})
+        core = self.real_core({"M901": SVC})
         rc, out = self.core_run(core, self.d, "--check")
         self.assertEqual(rc, 3)
         self.assertIn("core holds 1 channels; 1 of 3 from the plan", out)
@@ -315,7 +355,7 @@ class Cli(Base):
 
     def test_check_all_held(self):
         """The core's rows carry no mode now (labels only): a mode is never asked of it."""
-        core = FakeCore({"M901": SVC, "M902": SVC, "TVX": SVC})
+        core = self.real_core({"M901": SVC, "M902": SVC, "TVX": SVC})
         rc, out = self.core_run(core, self.d, "--check")
         self.assertEqual(rc, 0, out)
         self.assertIn("missing from the core: none", out)
@@ -334,7 +374,7 @@ class Cli(Base):
         """channel_put takes name, label, service and use, never a frequency, a mode or a port
         (the core's docs/api.md, channel_put). With no table of record row, use stays the
         core's."""
-        core = FakeCore({"M901": "", "M902": {"service": "", "use": "Net", "ant_tx": 2}})
+        core = self.real_core({"M901": "", "M902": {"service": "", "use": "NET", "ant_tx": 2}})
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
         self.assertEqual(rc, 0, out)
         self.assertEqual({p["name"] for p in core.puts}, {"M901", "M902", "TVX"})
@@ -346,7 +386,7 @@ class Cli(Base):
             self.assertNotIn("ant_rx", p)
         self.assertLabelsOnly(core)
         self.assertEqual(core.services(), {"M901": SVC, "M902": SVC, "TVX": SVC})
-        self.assertEqual((core.held["M902"]["use"], core.held["M902"]["ant_tx"]), ("Net", 2))
+        self.assertEqual((core.held["M902"]["use"], core.ports("M902")), ("NET", ("1", "2")))
         self.assertIn("channel_put: added 1, replaced 2", out)
         self.assertNotIn("ignored", out)
         self.assertNoFrequency(out)
@@ -356,7 +396,7 @@ class Cli(Base):
         service, so the controller tunes none of them (a row with no service belongs to
         none). One run gives each row its service; nothing else about a row changes."""
         hfx = plan(os.path.join(self.d, "hfx"), f"world amateur\nchan {F4} 05XALE amateur plus auto\n")
-        core = FakeCore({"M901": "", "M902": "", "TVX": "", "05XALE": {"service": "amateur", "label": "05XALE"}})
+        core = self.real_core({"M901": "", "M902": "", "TVX": "", "05XALE": {"service": "amateur", "label": "05XALE"}})
         rc, out = self.core_run(core, self.d, hfx, "--service", SVC, "--apply")
         self.assertEqual(rc, 0, out)
         self.assertEqual(core.services(), {"M901": SVC, "M902": SVC, "TVX": SVC, "05XALE": "amateur"})
@@ -365,17 +405,11 @@ class Cli(Base):
         self.assertNoFrequency(out)
 
     # ---- a row the core already holds in another service (review of #18 stage 1 item 7, M7) ----
-    @staticmethod
-    def usb(hz, svc=""):
-        """A row the core holds in svc ("" for none). hz is the plan's dial, which the core
-        no longer holds: it is kept here so the cases read as before."""
-        return {"service": svc, "label": ""}
-
     def test_apply_does_not_move_a_row_the_core_holds_in_another_service(self):
         """A row's service decides its transmit rules: bands, station ID, caps, automatic
         modes. A wrong --service over a directory would re-home every row whose source names
         none, and the core answers only "replaced". Such a row is not sent, and is named."""
-        core = FakeCore({"M901": self.usb(F1, "amateur"), "M902": self.usb(F2, SVC)})
+        core = self.real_core({"M901": "amateur", "M902": SVC})
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
         self.assertEqual(rc, 1, out)
         self.assertEqual(core.held["M901"]["service"], "amateur", "held as it was")
@@ -390,7 +424,7 @@ class Cli(Base):
         """The same for a row whose source names its service (a chan line, a plan's service
         line): what the core holds in another service is not moved by a plan that says else."""
         plan(os.path.join(self.d, "net_plans", "b.plan"), f"service {SVC}\nrecord {F4}:M904\n")
-        core = FakeCore({"M904": self.usb(F4, "amateur")})
+        core = self.real_core({"M904": "amateur"})
         rc, out = self.core_run(core, os.path.join(self.d, "net_plans", "b.plan"), "--apply")
         self.assertEqual(rc, 1, out)
         self.assertEqual(core.puts, [])
@@ -398,7 +432,7 @@ class Cli(Base):
         self.assertIn("channel_put: nothing sent", out)
 
     def test_move_service_moves_the_row_and_says_so(self):
-        core = FakeCore({"M901": self.usb(F1, "amateur"), "M902": self.usb(F2, SVC)})
+        core = self.real_core({"M901": "amateur", "M902": SVC})
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply", "--move-service")
         self.assertEqual(rc, 0, out)
         self.assertEqual(core.held["M901"]["service"], SVC)
@@ -414,33 +448,19 @@ class Cli(Base):
                     core_channels.main(argv)
             self.assertEqual(e.exception.code, 2, argv)
 
-    def test_a_core_that_does_not_say_the_service_is_not_guessed_at(self):
-        """A core from before its rows carried `service`: what it holds a row in is not known,
-        so the row is not sent (it is never read from `world`, which that core mapped)."""
-        core = FakeCore({"M901": self.usb(F1, "amateur")}, says_service=False)
-        rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
-        self.assertEqual(rc, 1, out)
-        self.assertEqual(sorted(p["name"] for p in core.puts), ["M902", "TVX"])
-        self.assertIn("refused, the core does not say which service it holds: M901", out)
-        core = FakeCore({"M901": self.usb(F1, "amateur")}, says_service=False)
-        rc, out = self.core_run(core, self.d, "--check")
-        self.assertEqual(rc, 3, out)
-        self.assertIn("the core does not say the service of: M901", out)
-
     def test_check_exits_3_on_a_row_held_with_no_service(self):
         """The controller never tunes a row with no service (it belongs to none)."""
-        core = FakeCore({"M901": self.usb(F1), "M902": self.usb(F2, SVC), "TVX": self.usb(F3, SVC)})
+        core = self.real_core({"M901": "", "M902": SVC, "TVX": SVC})
         for argv in ((), ("--service", SVC)):
             rc, out = run([self.d, "--check", "--core-port", str(core.port), *argv])
             self.assertEqual(rc, 3, out)
             self.assertIn("missing from the core: none", out)
             self.assertIn("no service in the core: M901 (", out)
             self.assertNotIn("service differs", out)
-        core.close()
         self.assertEqual(core.puts, [])
 
     def test_check_exits_3_on_a_row_held_in_another_service(self):
-        core = FakeCore({"M901": self.usb(F1, "amateur"), "M902": self.usb(F2, SVC), "TVX": self.usb(F3, SVC)})
+        core = self.real_core({"M901": "amateur", "M902": SVC, "TVX": SVC})
         rc, out = run([self.d, "--check", "--core-port", str(core.port), "--service", SVC])
         self.assertEqual(rc, 3, out)
         self.assertIn("service differs from what the core holds: M901 (", out)
@@ -448,7 +468,6 @@ class Cli(Base):
         # With no service named for the row there is nothing to compare it with.
         rc, out = run([self.d, "--check", "--core-port", str(core.port)])
         self.assertEqual(rc, 0, out)
-        core.close()
         self.assertEqual(core.puts, [])
         self.assertNoFrequency(out)
 
@@ -460,7 +479,7 @@ class Cli(Base):
         self.assertEqual(e.exception.code, 2)
 
     def test_apply_twice_is_same(self):
-        core = FakeCore()
+        core = self.real_core()
         run([self.d, "--service", SVC, "--apply", "--core-port", str(core.port)])
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
         self.assertEqual(rc, 0)
@@ -468,7 +487,7 @@ class Cli(Base):
 
     def test_apply_leaves_out_rows_that_name_no_service(self):
         plan(os.path.join(self.d, "net_plans", "b.plan"), f"service {SVC}\nrecord {F4}:M904\n")
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, self.d, "--apply")
         self.assertEqual(rc, 1)
         self.assertEqual([p["name"] for p in core.puts], ["M904"])
@@ -476,7 +495,7 @@ class Cli(Base):
 
     def test_apply_rows_keep_their_own_service(self):
         hfx = plan(os.path.join(self.d, "hfx"), f"world amateur\nchan {F4} 05XALE amateur plus auto\n")
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, self.d, hfx, "--service", SVC, "--apply")
         self.assertEqual(rc, 0, out)
         self.assertEqual({p["name"]: p["service"] for p in core.puts},
@@ -484,21 +503,51 @@ class Cli(Base):
         self.assertIn("service amateur: 05XALE", out)
         self.assertNoFrequency(out)
 
+    def test_a_name_of_the_form_freq_and_digits_is_refused_by_the_core(self):
+        """The tool's is_designator takes such a name and the core's channel_put refuses it. For
+        every other name here the two agree."""
+        core = self.real_core()
+
+        def put(name):
+            line = json.dumps({"cmd": "channel_put", "name": name, "service": SVC}) + "\n"
+            return json.loads(ask(core.api, line.encode()))
+
+        for name in ("FREQ1", "FREQA2", "XFREQ9"):
+            self.assertTrue(core_channels.is_designator(name), name)
+            reply = put(name)
+            self.assertFalse(reply.get("ok"), (name, reply))
+            self.assertTrue(reply["error"].startswith("designator: "), (name, reply))
+            self.assertNotIn(name, core.held)
+        for name in ("M901", "TVX", "A5KC", "5KCX", "FREQ", "FREQ-1", "FREQUENCY", "7MHZ", "A-5KC", "901",
+                     "M_1", "ABCDEFGHIJKLM"):
+            reply = put(name)
+            self.assertEqual(core_channels.is_designator(name), bool(reply.get("ok")), (name, reply))
+
     def test_apply_refusal_named(self):
-        plan(os.path.join(self.d, "net_plans", "r.plan"), f"record {F4}:REFUSEME\n")
-        core = FakeCore()
-        rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
-        self.assertEqual(rc, 1)
-        self.assertIn("refused by the core: REFUSEME (not a designator)", out)
+        """FREQ1 passes this tool's is_designator, and the core refuses it: its text reads as a
+        frequency (the core's docs/formats.md, a designator that looks like one is refused)."""
+        plan(os.path.join(self.d, "net_plans", "r.plan"), f"record {F4}:FREQ1\n")
+        core = self.real_core()
+        rc, out = run([self.d, "--service", SVC, "--apply", "--core-port", str(core.port)])
+        self.assertEqual(rc, 1, out)
+        reply = json.loads(ask(core.api, (json.dumps({"cmd": "channel_put", "name": "FREQ1", "label": "FREQ1",
+                                                      "service": SVC}) + "\n").encode()))
+        self.assertFalse(reply.get("ok"), reply)
+        self.assertIn("never a frequency", reply["error"])
+        self.assertIn(f"refused by the core: FREQ1 ({reply['error']})", out)
+        self.assertEqual(sorted(p["name"] for p in core.puts), ["FREQ1", "M901", "M902", "TVX"])
+        self.assertEqual(sorted(core.held), ["M901", "M902", "TVX"], "the other rows are loaded")
+        self.assertLabelsOnly(core)
         self.assertNoFrequency(out)
 
     def test_apply_service_without_a_table_is_the_cores_refusal(self):
-        core = FakeCore()
-        rc, out = self.core_run(core, self.d, "--service", "no-such", "--apply")
-        self.assertEqual(rc, 1)
+        core = self.real_core()
+        rc, out = run([self.d, "--service", "no-such", "--apply", "--core-port", str(core.port)])
+        self.assertEqual(rc, 1, out)
         self.assertEqual(core.held, {})
+        self.assertEqual(sorted(p["name"] for p in core.puts), ["M901", "M902", "TVX"])
         self.assertLabelsOnly(core)
-        self.assertIn("refused by the core: M901 M902 TVX (no table for service `no-such`)", out)
+        self.assertIn("refused by the core: M901 M902 TVX (refused: no table for service `no-such`)", out)
 
     def test_a_refusal_that_names_a_number_is_not_shown(self):
         self.assertEqual(core_channels.why_shown(f"bad frequency {F1}"), "the core's reason named a number; not shown")
@@ -520,7 +569,7 @@ class Cli(Base):
         on a channel of that service, and tunes a park only as a row of the channel table
         (docs/station-controller.md). So the dial in gale-rx's park.txt is loaded under the
         label the service's table names, in that service."""
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, self.d, "--service", SVC, "--park", self.park(),
                                 "--services-dir", self.tables, "--apply")
         self.assertEqual(rc, 0, out)
@@ -538,7 +587,7 @@ class Cli(Base):
         with open(os.path.join(os.path.dirname(HERE), "plans", "services", "amateur.json")) as f:
             label = json.load(f)["receive"]["park_channel"]
         self.assertTrue(label)
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, "--service", "amateur", "--park", self.park(),
                                 "--services-dir", self.tables, "--apply")
         self.assertEqual(rc, 0, out)
@@ -548,13 +597,13 @@ class Cli(Base):
         self.assertNoFrequency(out)
 
     def test_park_alone(self):
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, "--service", SVC, "--park", self.park(), "--services-dir", self.tables, "--apply")
         self.assertEqual(rc, 0, out)
         self.assertEqual([p["name"] for p in core.puts], [PARK_LABEL])
 
     def test_park_refusals_send_nothing(self):
-        core = FakeCore()
+        core = self.real_core()
         # An amateur table with no park channel (the shipped one names one): the dial is not loaded.
         none_path = os.path.join(self.tables, "amateur.json")
         with open(none_path) as f:
@@ -562,22 +611,19 @@ class Cli(Base):
         t["receive"]["park_channel"] = None
         with open(none_path, "w") as f:
             json.dump(t, f)
-        try:
-            base = ["--core-port", str(core.port), "--services-dir", self.tables, "--apply", self.d]
-            for argv, why in (
-                    (["--service", "amateur", "--park", self.park()],
-                     "service amateur names no park channel (receive.park_channel): the park dial is not loaded"),
-                    (["--service", "no-such", "--park", self.park()], "no table for service `no-such`"),
-                    (["--service", SVC, "--park", self.park("mode = DIG\n")], "park.txt: no dial (hz = N, whole Hz)"),
-                    (["--service", SVC, "--park", self.park("hz = 12\n")], "park.txt: no dial (hz = N, whole Hz)"),
-                    (["--service", SVC, "--park", os.path.join(self.d, "none.txt")], "none.txt: cannot be read")):
-                rc, out = run(base + argv)
-                self.assertEqual(rc, 2, (argv, out))
-                self.assertIn(why, out)
-                self.assertIn("nothing sent", out)
-                self.assertNoFrequency(out)
-        finally:
-            core.close()
+        base = ["--core-port", str(core.port), "--services-dir", self.tables, "--apply", self.d]
+        for argv, why in (
+                (["--service", "amateur", "--park", self.park()],
+                 "service amateur names no park channel (receive.park_channel): the park dial is not loaded"),
+                (["--service", "no-such", "--park", self.park()], "no table for service `no-such`"),
+                (["--service", SVC, "--park", self.park("mode = DIG\n")], "park.txt: no dial (hz = N, whole Hz)"),
+                (["--service", SVC, "--park", self.park("hz = 12\n")], "park.txt: no dial (hz = N, whole Hz)"),
+                (["--service", SVC, "--park", os.path.join(self.d, "none.txt")], "none.txt: cannot be read")):
+            rc, out = run(base + argv)
+            self.assertEqual(rc, 2, (argv, out))
+            self.assertIn(why, out)
+            self.assertIn("nothing sent", out)
+            self.assertNoFrequency(out)
         self.assertEqual(core.puts, [])
 
     def test_park_needs_the_service_named(self):
@@ -603,7 +649,7 @@ class Cli(Base):
 
     def test_park_label_held_at_another_dial_is_refused(self):
         plan(os.path.join(self.d, "net_plans", "p.plan"), f"record {F4}:{PARK_LABEL}\n")
-        core = FakeCore()
+        core = self.real_core()
         rc, out = self.core_run(core, self.d, "--service", SVC, "--park", self.park(),
                                 "--services-dir", self.tables, "--apply")
         self.assertEqual(rc, 1)
@@ -613,7 +659,7 @@ class Cli(Base):
         self.assertNoFrequency(out)
 
 
-class TableOfRecord(Base):
+class TableOfRecord(WithCore):
     """--channels-dir: the channel table of record (tools/channels.py) as the source, each row with
     its own file's service (docs/station-controller.md, "The channel table")."""
 
@@ -625,8 +671,7 @@ class TableOfRecord(Base):
             master = f.read()
         plan(os.path.join(cdir, "amateur.json"), master)
         os.chmod(os.path.join(cdir, "amateur.json"), 0o644)
-        core = FakeCore()
-        self.addCleanup(core.close)
+        core = self.real_core()
         rc, out = run(["--channels-dir", cdir, "--apply", "--core-port", str(core.port)])
         self.assertEqual(rc, 0, out)
         self.assertEqual(sorted(core.held), ["01BALE", "03DALE", "07DALE", "10DALE", "14ALE-DATA", "14ALE-VOICE",
@@ -646,15 +691,14 @@ class TableOfRecord(Base):
                 {"label": "M902", "dial_hz": F2, "mode": "USB"}]
         plan(os.path.join(cdir, SVC + ".json"), json.dumps({"version": 1, "service": SVC, "channels": rows}))
         os.chmod(os.path.join(cdir, SVC + ".json"), 0o644)
-        core = FakeCore({"M902": {"service": SVC, "use": "Net", "ant_rx": 2}})
-        self.addCleanup(core.close)
+        core = self.real_core({"M902": {"service": SVC, "use": "NET", "ant_rx": 2}})
         rc, out = run(["--channels-dir", cdir, "--apply", "--core-port", str(core.port)])
         self.assertEqual(rc, 0, out)
         puts = {p["name"]: p for p in core.puts}
         self.assertEqual(puts["M901"]["use"], "Calling")
         self.assertFalse({"ant_rx", "ant_tx"} & (set(puts["M901"]) | set(puts["M902"])))
         self.assertNotIn("use", puts["M902"])
-        self.assertEqual((core.held["M902"]["use"], core.held["M902"]["ant_rx"]), ("Net", 2))
+        self.assertEqual((core.held["M902"]["use"], core.ports("M902")), ("NET", ("2", "1")))
         self.assertLabelsOnly(core)
         self.assertNoFrequency(out)
 
