@@ -348,6 +348,49 @@ int main() {
         CHECK(ctl->count("claim") == 1);
     }
 
+    // ---- ale_calls' ale.channel: the controller's label, and never "clear" without its "clear" (mARScom-link#14).
+    {
+        const std::string before = ctl->replies["status"];
+        // The controller's status with `channel` as given ("" for an old controller) and its ale running or not.
+        auto label = [&](const std::string& channel, bool running = true) {
+            std::string s = status();
+            if (!channel.empty()) s.insert(s.size() - 2, R"(,"channel":)" + channel);
+            if (!running) s.replace(s.find(R"("running":true)"), 14, R"("running":false)");
+            ctl->replies["status"] = s;
+            return sub(sub(parsed(api(*core, R"({"cmd":"ale_calls"})")), "ale"), "channel");
+        };
+        auto c = label(R"({"state":"clear","over_db":1.5,"age_s":0.4})");
+        CHECK(str(c, "state") == "clear" && code_of(&c, "over_db") == 1.5 && c.obj.size() == 2);
+        c = label(R"({"state":"busy","over_db":12,"age_s":6.0,"why":"frame-or-handshake"})");
+        CHECK(str(c, "state") == "busy" && code_of(&c, "over_db") == 12 && str(c, "why") == "frame-or-handshake" &&
+              c.obj.size() == 3);
+        c = label(R"({"state":"unknown","age_s":1.0,"why":"muted"})");
+        CHECK(str(c, "state") == "unknown" && str(c, "why") == "muted" && c.obj.size() == 2);
+        // No over_db that is not a number, and no why that is not a short plain word.
+        for (const char* more : {R"("over_db":"3","why":"on 1 MHz")", R"("over_db":null,"why":1000000)",
+                                 R"("why":"abcdefghijklmnopqrstuvwxyzabcdefg")"}) {
+            c = label(std::string(R"({"state":"busy","age_s":1,)") + more + "}");
+            CHECK(str(c, "state") == "busy" && c.obj.size() == 1);
+        }
+        // Unknown, and nothing else: no channel field (an old controller, or one without ale_ctl.py), another word,
+        // no object, an old reading or one with no age, and an ale-link that is not running.
+        for (const char* given : {"", R"({})", R"("clear")", R"({"state":"CLEAR","age_s":1})",
+                                  R"({"state":"quiet","age_s":1,"over_db":1,"why":"muted"})",
+                                  R"({"state":"clear","age_s":6.1,"over_db":1})", R"({"state":"busy","age_s":60})",
+                                  R"({"state":"clear","over_db":1})", R"({"state":"clear","age_s":"1"})",
+                                  R"({"state":"clear","age_s":-1})"}) {
+            c = label(given);
+            CHECK(str(c, "state") == "unknown" && c.obj.size() == 1);
+        }
+        c = label(R"({"state":"clear","age_s":1,"over_db":1})", false);
+        CHECK(str(c, "state") == "unknown" && c.obj.size() == 1);
+        // A controller with no ale object at all.
+        ctl->replies["status"] = R"({"ok":true,"radios":[]})";
+        c = sub(sub(parsed(api(*core, R"({"cmd":"ale_calls"})")), "ale"), "channel");
+        CHECK(str(c, "state") == "unknown" && c.obj.size() == 1);
+        ctl->replies["status"] = before;
+    }
+
     // ---- ale_calls: the call's state from the controller's status.
     {
         // Calling: a radio holds the claim.
