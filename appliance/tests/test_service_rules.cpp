@@ -219,7 +219,20 @@ void routed(const std::shared_ptr<const Services>& s) {
         const std::string e = error_of(call(core, {{"cmd", "compose_form"}, {"template", "FREE_FORM"},
                                                    {"procedure", "ACP127_PLAINDRESS"}, {"to_station", "UHBBBBB"}}));
         CHECK(has(e, "nonesuch"));
+        // A raw send is refused in the same words.
+        const std::string raw = error_of(call(core, {{"cmd", "send"}, {"to", "UHBBBBB"}, {"body", "TEST MESSAGE"}}));
+        CHECK(raw == "refused: " + msgform::rules_for(s->find("odd")).refusal());
         CHECK(core.list(10).empty());
+        // A module that is there, and a table that names none, keep the raw send.
+        for (const auto& [name, service] : {std::pair<const char*, const char*>{"UHCCCCC", "mars"},
+                                            std::pair<const char*, const char*>{"UHDDDDD", "acp"}}) {
+            call(core, {{"cmd", "book_put"}, {"name", name}, {"kind", "station"}, {"call", name}, {"service", service}});
+            CHECK(core.route_for("", name).service == service);
+            const JsonValue sent = call(core, {{"cmd", "send"}, {"to", name}, {"body", "TEST MESSAGE"}});
+            if (!error_of(sent).empty()) std::cout << service << ": " << error_of(sent) << "\n";
+            CHECK(error_of(sent).empty());
+        }
+        CHECK(core.list(10).size() == 2);
     }
     fs::remove_all(dir);
 }

@@ -3236,6 +3236,11 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         if (svcs.size() > 1)
             return error_reply("refused for " + req["to"] + ": its stations are of two services (" + *svcs.begin() +
                                ", " + *std::next(svcs.begin()) + "): send each service its own message");
+        // A service whose module is not there composes nothing, and a raw send
+        // of it goes nowhere either. A table that names no module keeps it.
+        const msgform::Rules& rules =
+            msgform::rules_for(core.services() ? core.services()->find(*svcs.begin()) : nullptr);
+        if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
         // Then the mode, against the message's one service, before any copy is queued.
         if (const auto why = core.payload_mode_refusal(*svcs.begin(), payload_mode); !why.empty()) return error_reply(why);
         // A raw send is checked by the format its text reads as.

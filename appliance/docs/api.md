@@ -850,7 +850,8 @@ fits:
 
 The table's optional `messages.module` names the service's message rules: `mars`, `ars`, or
 null for ACP as written. It sets the templates, procedures and bytes of a composed message. A
-name that the program does not have composes nothing for that service, and received traffic is
+name that the program does not have composes nothing for that service (`send` is also refused,
+and nothing is stored), and received traffic is
 then read by ACP as written. A table without the column takes the MARS rules.
 
 Three defaults name the sender: `from` (the FM line), `msgid_from` (the MSGID
