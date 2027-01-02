@@ -301,7 +301,7 @@ std::optional<Page> find(const Context& ctx, const std::string& id_in) {
     return std::nullopt;
 }
 
-// The page laid out for 80 columns: what gale-term scrolls.
+// The page laid out for 80 columns: what a terminal scrolls.
 std::vector<std::string> lines_of(const Page& p, bool training) {
     std::vector<std::string> L;
     if (training) L.push_back("TRAINING: practice traffic only. Nothing here goes on the air.");

@@ -44,8 +44,8 @@ constexpr double kGapS = 1.2;          // lqa_db.py GAP_S
 constexpr double kCloseS = 5.0;        // lqa_db.py CLOSE_S
 constexpr double kMinUnix = 1.75e9;    // lqa_db.py MIN_UNIX: older stamps are replay tests
 constexpr size_t kWordsBacklog = 512 * 1024;
-constexpr double kWwvLiveS = 60;       // gale_term.py WWV_LOG_LIVE_S
-constexpr double kClockMaxH = 8;       // gale_term.py --clock-max-h
+constexpr double kWwvLiveS = 60;       // WWV_LOG_LIVE_S of the former text terminal
+constexpr double kClockMaxH = 8;       // --clock-max-h of the former text terminal
 constexpr double kGpsStaleS = 10;
 constexpr double kHealthStaleS = 900;
 constexpr double kEngineStaleS = 60;
@@ -140,7 +140,7 @@ bool is_false(const JsonValue& o, const char* k) {
     return v && v->type == JsonValue::Type::Bool && !v->b;
 }
 
-// Printable ASCII only, as gale_term.py's printable().
+// Printable ASCII only, as the former text terminal's printable().
 std::string printable(const std::string& s) {
     std::string o;
     for (unsigned char c : s) o += (c >= 0x20 && c <= 0x7E) ? static_cast<char>(c) : '?';
@@ -547,7 +547,7 @@ std::string scanner_status(AleHost& core) {
         .field("last_ok_at", s.last_ok_at);
     if (!s.reachable) w.field("error", s.error);
     // Incoming: a call to our own address heard in the last minute, from the
-    // word log (gale_term.py's Incoming).
+    // word log (the former text terminal's Incoming).
     std::string view;
     {
         OwnCalls own = own_calls(core, p, nullptr);
@@ -1020,7 +1020,7 @@ std::string heard_stations(AleHost& core, std::map<std::string, std::string>& re
             rows.push_back(a.r);
         }
     } else {
-        // No database readable: the word logs, as gale_term.py's Stations.
+        // No database readable: the word logs, as the former text terminal's Stations.
         if (!logs.empty()) {
             source = "word log";
             std::map<std::string, Row> by;
@@ -1116,7 +1116,7 @@ std::string station_health(AleHost& core) {
     double now = now_d();
     JsonWriter w;
     w.begin_object().field("ok", true);
-    // Clock: WWV first, then GPS (gale_term.py panel_clock, read_gps).
+    // Clock: WWV first, then GPS (the former text terminal: panel_clock, read_gps).
     JsonValue clock, gps;
     double cmt = 0, gmt = 0;
     std::string cwhy, gwhy;
@@ -1296,7 +1296,7 @@ std::string station_health(AleHost& core) {
         }
         w.end_object();
     }
-    // Scanner log counts (gale_term.py ScanLog).
+    // Scanner log counts (the former text terminal: ScanLog).
     {
         ScanLog sl = read_scan_log(p.scan_log);
         w.begin_object("scanner_log").field("available", sl.available);

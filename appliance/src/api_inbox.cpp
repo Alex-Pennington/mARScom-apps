@@ -2054,7 +2054,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
 }
 
 // report_export: the same report as `report`, written to the station's export
-// folder as KIND-FROM-TO.txt (gale-term's name), the way export writes a message.
+// folder as KIND-FROM-TO.txt (the name the operator screen gives it), the way export writes a message.
 std::string report_export(Core& core, Db& db, std::map<std::string, std::string>& req) {
     std::string rep = report(core, db, req);
     JsonValue v;

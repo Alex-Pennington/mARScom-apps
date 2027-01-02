@@ -7,7 +7,7 @@ handouts and backups. Every form is drawn from a plain-text template, so a
 region can change a form, or add one of its own, on the box and send it out
 signed in a startup bundle. No rebuild, no restart.
 
-gale-term draws any form from `form_get` and sends it back with
+The operator web page draws any form from `form_get` and sends it back with
 `form_submit`. It needs no code per form.
 
 ## Where the idea comes from

@@ -1,3 +1,4 @@
+> The text terminal (gale_term.py) was removed. This spec stays: the operator web page builds against these screens and calls.
 # gale-term: Message Machine screens (inbox, BBS, routing) — build spec v1.2 (v1.1: mouse added, section 1a; v1.2: RESENDS screen, key e)
 
 Owner of this spec: MARS core coordinator (pilot). Builder: Ymir (gale-term, greybeard-ale).

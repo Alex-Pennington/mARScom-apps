@@ -32,7 +32,7 @@ bool truthy(const std::string& v) { return v == "true" || v == "1" || v == "yes"
 // Each address to which the BBS takes a machine command: the station's call,
 // and each address in the identity file of each service, with -CM. The
 // station's call is first.
-std::vector<std::string> machine_calls(Core& core) {
+std::vector<std::string> machine_calls(Core& core, const IdentityFile& identity_file) {
     std::vector<std::string> out{core.station() + bbs::kSuffix};
     const auto add = [&](const std::string& a) {
         if (a.empty() || !core.is_own_address(a)) return;
@@ -41,10 +41,9 @@ std::vector<std::string> machine_calls(Core& core) {
     };
     const Services* all = core.services();
     if (!all) return out;
-    const sv::Paths p = sv::paths();
     for (const Service* x : all->all()) {
         add(core.service_address(x->name));
-        const std::string file = sv::service_own(p, *x);
+        const std::string file = identity_file(*x);
         if (file.empty()) continue;
         // service_address gives the first address only.
         std::ifstream f(file);
@@ -60,7 +59,7 @@ std::vector<std::string> machine_calls(Core& core) {
     return out;
 }
 
-std::string settings_reply(Core& core, bbs::Engine& e) {
+std::string settings_reply(Core& core, bbs::Engine& e, const IdentityFile& identity_file) {
     bbs::Settings s = e.settings();
     std::string gate = e.gate(false);
     JsonWriter w;
@@ -70,7 +69,7 @@ std::string settings_reply(Core& core, bbs::Engine& e) {
         .field("suffix", bbs::kSuffix)
         .field("machine_call", core.station() + bbs::kSuffix)
         .begin_array("machine_calls");
-    for (const auto& c : machine_calls(core)) w.field("", c);
+    for (const auto& c : machine_calls(core, identity_file)) w.field("", c);
     w.end_array()
         .field("accept", s.accept)
         .field("ack", s.ack)
@@ -139,7 +138,8 @@ bool parse_id(const std::string& s, int64_t& id) {
 
 }  // namespace
 
-std::optional<std::string> handle_bbs(Core& core, const std::string& cmd, std::map<std::string, std::string>& req) {
+std::optional<std::string> handle_bbs(Core& core, const std::string& cmd, std::map<std::string, std::string>& req,
+                                      const IdentityFile& identity_file) {
     static const std::set<std::string> kCmds = {"bbs_get",   "bbs_set",   "guard_list", "guard_set",  "alias_list",
                                                 "alias_set", "alias_del", "route_list", "route_set",  "route_del",
                                                 "route_move", "route_rerun", "bbs_qsl"};
@@ -147,12 +147,12 @@ std::optional<std::string> handle_bbs(Core& core, const std::string& cmd, std::m
     bbs::Engine& e = bbs::engine(core);
     std::string why;
 
-    if (cmd == "bbs_get") return settings_reply(core, e);
+    if (cmd == "bbs_get") return settings_reply(core, e, identity_file);
     if (cmd == "bbs_set") {
         std::map<std::string, std::string> kv = req;
         kv.erase("cmd");
         if (!e.set(kv, &why)) return err(why);
-        return settings_reply(core, e);
+        return settings_reply(core, e, identity_file);
     }
     if (cmd == "guard_list") {
         JsonWriter w;

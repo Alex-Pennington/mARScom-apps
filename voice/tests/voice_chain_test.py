@@ -48,7 +48,7 @@ PY = [sys.executable, "-I"]
 VOICE = ROOT / "tools" / "gale_voice.py"
 VERDICT = ROOT / "tools" / "modem_verdict.py"
 SPEECH = ROOT / "tests" / "make_speech_wav.py"
-FAKE_KHZ = 1234.5  # a made-up channel, as tests/test_gale_term.py uses
+FAKE_KHZ = 1234.5  # a made-up channel, as the other tests use
 LEAD_MS = TAIL_MS = 200
 
 

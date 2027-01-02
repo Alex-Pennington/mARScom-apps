@@ -83,7 +83,7 @@ mode: the API port answers only these two calls until the call is given.
   `station` setting take the same. A station that has another call, up to 16
   characters, keeps it and starts. A host with no messages takes 1 to 16.
 
-gale-term shows this as its first-run screen when `setup_needed` is true.
+The operator web page shows this as its first-run screen when `setup_needed` is true.
 In setup mode the form calls below also answer, for the SETUP form only.
 
 Once the call is set, the running station answers `setup_status` too, so a
@@ -146,7 +146,7 @@ serves the kiosk screen, on 127.0.0.1 only, no TLS
 ## Forms
 
 Every document a box needs from level zero is entered by a form drawn from
-a template (docs/forms.md). gale-term needs no code per form: it draws what
+a template (docs/forms.md). The web page needs no code per form: it draws what
 `form_get` returns and sends it back with `form_submit`. Field values go at
 the top level of the request, beside `cmd` and `form`.
 
@@ -2227,7 +2227,7 @@ doesn't edit it.
   overloads_total?, gap_visits?, local_visits?}`.
 - `scanner_log {available, state: running|stopped|stale (2 min), age_s, since,
   stopped, link: up|down|null, last_visit: engine|local|null, overloads,
-  restarts}`: counts since the last start, read as gale-term read them.
+  restarts}`: counts since the last start, read as the operator screen reads them.
 - `radio_table {radios[], status_at, status_age_s, status_ok, radios_why?}`:
   the station's radios, one row per row of the station controller's radio
   table, exactly as `receivers_status` gives `radios` and its status fields
@@ -3603,7 +3603,7 @@ UTC days, both included; default today. Lines are 69 characters or fewer.
 
 `{"cmd":"report_export","kind":...,"from":...,"to":...}` (the same fields as
 `report`) writes that report's `text` to the station's export folder, beside the
-database, as `KIND-FROM-TO.txt` (gale-term's name; an earlier file of the same
+database, as `KIND-FROM-TO.txt` (the name the operator screen gives it; an earlier file of the same
 name is replaced), and returns `{"ok":true,"kind","from","to","folder","file","bytes"}`.
 It is MSG-REPORTS `e`. A bad kind or day gets `report`'s own error and writes
 nothing. In training it writes to the practice station's folder, as `export` does.

@@ -369,7 +369,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     } else if (cmd == "form") {
-        // Forms from templates (docs/forms.md): what gale-term draws.
+        // Forms from templates (docs/forms.md): what the operator web page draws.
         std::string sub = i < argc ? argv[i++] : "";
         w = JsonWriter();
         auto pairs = [&](int from) {
