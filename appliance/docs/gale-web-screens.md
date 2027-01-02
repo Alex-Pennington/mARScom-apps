@@ -7,7 +7,7 @@ just that style"; option 1 (kiosk web screen); Vite + React like Alex's other ap
 hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps the text terminal until then (since removed).
 
 Everything here is decided. The screens, screen ids, keys, core calls and safety rules are the ones in
-operator-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
+gale-term-mm-bbs-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
 and what changes from the text version. Where the two differ, this spec wins for gale-web.
 
 ## 0. Stack and layout of the code
@@ -50,7 +50,7 @@ action bar and help line in place (section 4). The browser's own menus, back but
 
 ## 3. Keys
 
-Every key from operator-screens.md v1.2 works the same here (single letters from the main screen:
+Every key from gale-term-mm-bbs-screens.md v1.2 works the same here (single letters from the main screen:
 m p o c s a r b g u e; on screens: k x X d D e E t T y R A s, `/` filter, Enter, Esc, Up/Down/PgUp/PgDn,
 Left/Right for tabs, `?` guide). Added in gale-web:
 - F-keys as in section 2. `Tab`/`Shift+Tab` move between panes and fields.

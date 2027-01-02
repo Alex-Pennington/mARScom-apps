@@ -3016,7 +3016,7 @@ saying why the file can't be read (no file, cut short, wrong size or CRC).
 ## BBS: machine mode, guard list, routing
 
 The core side of the BBS-SETUP, BBS-GUARD and BBS-ROUTES screens
-(docs/operator-screens.md, section 3). Code in src/bbs.h. State lives
+(docs/gale-term-mm-bbs-screens.md, section 3). Code in src/bbs.h. State lives
 in the station's database (`bbs_*` tables). All of it is off until the
 operator turns it on.
 
@@ -3139,7 +3139,7 @@ line). Traffic this station originated isn't routed.
 
 ## In box: the message screens (MSG-INBOX, MSG-PENDING, MSG-VIEW, MSG-SEARCH, MSG-ACTIVITY, MSG-REPORTS)
 
-The core side of docs/operator-screens.md, section 3. The operator's
+The core side of docs/gale-term-mm-bbs-screens.md, section 3. The operator's
 marks (read, processed, discarded, QSL, tag, a corrected copy) are kept in
 the station's database (`inbox_flags`); the message as received is never
 changed. Each mark is written to the message's own events. Training mode

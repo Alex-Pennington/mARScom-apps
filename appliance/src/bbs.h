@@ -1,6 +1,6 @@
 // The station as a BBS (Message Machine's machine mode and routing), the core
 // side of the BBS-SETUP, BBS-GUARD and BBS-ROUTES screens
-// (docs/operator-screens.md, section 3; docs/api.md, "BBS").
+// (docs/gale-term-mm-bbs-screens.md, section 3; docs/api.md, "BBS").
 //
 // What it does, all of it off until the operator turns it on:
 //

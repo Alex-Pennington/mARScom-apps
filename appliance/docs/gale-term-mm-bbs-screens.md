@@ -1,14 +1,16 @@
-# Operator screens: Message Machine screens (inbox, BBS, routing) — build spec v1.2 (v1.1: mouse added, section 1a; v1.2: RESENDS screen, key e)
+> The text terminal (gale_term.py) was removed. This spec stays: the operator web page builds against these screens and calls.
+# gale-term: Message Machine screens (inbox, BBS, routing) — build spec v1.2 (v1.1: mouse added, section 1a; v1.2: RESENDS screen, key e)
 
-Owner of this spec: MARS core coordinator (pilot). Builder: Ymir (greybeard-ale). The screens are shown by the operator web page (gale-web-screens.md).
+Owner of this spec: MARS core coordinator (pilot). Builder: Ymir (gale-term, greybeard-ale).
 Reference: Message Machine user manual (GRSS, 2020) and MultitermBasic guide, as uploaded by Alex.
 Everything here is decided. Where a core call is not yet in the core, build the screen against an
 adapter with the exact names below and a stub; the core thread ships the real ops.
 
 ## 0. Fix first (blocks everything)
 
-Retired. It was the launch flag of the text terminal, which has been removed. The operator web page talks to
-the core on its own. Done when: `m` appears on the main screen and opens MSG-INBOX.
+Gangleri shows no `m` key because gale-term is not launched with `--core-port 4100`.
+Add `--core-port 4100` to the gale-term launcher/service on the image and on Gangleri.
+Done when: `m` appears on the main screen on Gangleri and opens MSG-INBOX.
 
 ## 1. Rules for every screen
 
@@ -24,7 +26,8 @@ the core on its own. Done when: `m` appears on the main screen and opens MSG-INB
 ## 1a. Mouse (added v1.1, Alex Nov 24)
 
 The mouse is a second way in; the keyboard stays complete. Nothing is mouse-only.
-- Console: tty1 has no X, so the image runs `gpm` (console mouse daemon); the web page reads the mouse from the browser. If no mouse is present, nothing changes.
+- Console: tty1 has no X, so the image runs `gpm` (console mouse daemon) and gale-term uses curses mouse events
+  (works the same under an xterm/SSH). If no mouse is present, nothing changes.
 - Left click: on a list row selects it, double click opens it (same as Enter). On a tab label switches tab.
   On an action-bar item does that action. On a key in the main-screen key map opens that screen.
 - Right click: anywhere = Esc (back).
@@ -34,7 +37,7 @@ The mouse is a second way in; the keyboard stays complete. Nothing is mouse-only
   routing on, or discards/marks all needs the keyboard `y` (a click on Yes does nothing but flash "press y").
   This keeps a stray click from transmitting.
 - Fields: click puts the cursor in the field; typing is keyboard.
-- Load: gpm is a few hundred KB and idle when the mouse is still; the screen only redraws on events.
+- Load: gpm is a few hundred KB and idle when the mouse is still; gale-term only redraws on events.
 Tests: the screen-walk test also drives each screen by synthetic mouse events (click row, tab, action, right-click back).
 
 ## 2. Key map from main screen
@@ -126,7 +129,7 @@ Edit panel: match (RI, partial RI, or callsign wildcard like UHE*), route (strea
 circuit key name (our cipher keys only), schedule (none / HHMMZ), compress yes/no, mark routed as processed yes/no.
 Keys: `a` add, Enter edit, `Del` remove, `+`/`-` reorder (first match wins), `R` re-run rules over unprocessed (confirm, default No; shows count first).
 Core: `route_list`, `route_set`, `route_del`, `route_move`, `route_rerun` `{"dry_run":true}` then `{"dry_run":false}`.
-ALE calling is greybeard-ale's: the core hands the ordered address list to the link controller; the operator screen only edits it.
+ALE calling is greybeard-ale's: the core hands the ordered address list to the link controller; gale-term only edits it.
 
 ### RESENDS (added v1.2)
 The pooled resend queue for long key tapes and bundles sent in numbered parts.

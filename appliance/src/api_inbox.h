@@ -1,6 +1,6 @@
 // The in-box calls behind the Message Machine screens MSG-INBOX, MSG-PENDING,
 // MSG-VIEW, MSG-SEARCH, MSG-ACTIVITY and MSG-REPORTS
-// (docs/operator-screens.md, section 3; docs/api.md, "In box").
+// (docs/gale-term-mm-bbs-screens.md, section 3; docs/api.md, "In box").
 //
 //   list {"dir":"in",...}   the in-box, with each message's in-box state
 //   get                     adds the in-box state, events, props, decoded text

@@ -1,12 +1,14 @@
-# Operator screens: core calls by screen
+> The text terminal (gale_term.py) was removed. This spec stays: the operator web page builds against these screens and calls.
+# gale-term: core calls by screen
 
-Every core call the operator screens need for the screens in
-docs/operator-screens.md (v1.2), one screen per section. The full text of
+Every core call gale-term needs for the screens in
+docs/gale-term-mm-bbs-screens.md (v1.2), one screen per section. The full text of
 each call is in docs/api.md; this file is the checklist to build against.
 
 ## How to call
 
-- One JSON object per line over TCP to `127.0.0.1:4100` (the local core port). One reply line comes back.
+- One JSON object per line over TCP to `127.0.0.1:4100` (gale-term's
+  `--core-port 4100`). One reply line comes back.
 - The request is one flat object: `{"cmd":"name","key":"value",...}`. Send
   values as strings. Yes/no is `"Y"`/`"N"` (`"true"`/`"false"` also work).
 - Every reply has `ok`. When `ok` is false, `error` says why in words fit
@@ -91,7 +93,7 @@ Line 3: `Pending: <pending_count>   Errors: <errors_count>   Last processed: <la
 | `k` QSL | `qsl` | `id`, `send` | as in MSG-INBOX |
 | `x` / `d` | `mark` | `id`, `state` "processed" / "discarded" | `state` |
 | `e` export | `export` | `id` | `folder`, `files[]` |
-| `y` copy groups | — | the screen's own clipboard, from `body` | |
+| `y` copy groups | — | gale-term's own clipboard, from `body` | |
 | `T` transmit, after `y` on the confirm panel | `retransmit` | `id`, `to`, `ale`, `de` (blank or this station), `key` (an indicator or net name from `keys_list`), `compress`, `lines` ("3-5,9"), `prec`, `route`, `confirm` "Y" | `out_id`, `to`, `key`, `route`, `route_note`, `emcon`, `compress` |
 
 `props`: `precedence`, `compress`, `encrypt`, `key` (the indicator only),
@@ -152,7 +154,7 @@ only; the core keeps the log.
 | `1` station log | `report` | `kind` "station_log", `from`, `to` (YYYY-MM-DD UTC), `lines_per_page` | `text`, `pages[]`, `lines`, `from`, `to` |
 | `2` COMTRAFSTAT | `report` | `kind` "comtrafstat" (status now; dates unused) | same |
 | `3` COMTRAFICSUM | `report` | `kind` "comtrafsum", `from`, `to` | same, and `draft`: open MSG-COMPOSE with it |
-| `e` export | — | the screen writes `text` to the export folder | |
+| `e` export | — | gale-term writes `text` to the export folder | |
 
 ## BBS-SETUP (`b`)
 
