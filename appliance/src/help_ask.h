@@ -50,11 +50,17 @@ bool build_question(const std::string& unit, int64_t now, const std::string& que
 // is not that.
 bool parse_runner(const std::string& addr, std::string* host, int* port);
 
+// The program is stopping: every wait in post_json ends within 200 ms, and
+// none starts after it. The wait for an answer is minutes long and the
+// server's stop joins the thread that holds it.
+void stop_waiting();
+
 // POST `body` (JSON) to http://host:port/path, waiting at most timeout_ms in
 // all. True with the HTTP status and body when an answer came; false with
-// *why when none did (refused, no route, timed out, closed).
+// *why when none did (refused, no route, timed out, closed, stopping).
+// *nobody (optional) is set when the connection was refused: nothing listens.
 bool post_json(const std::string& host, int port, const std::string& path, const std::string& body, int timeout_ms,
-               int* status, std::string* reply, std::string* why);
+               int* status, std::string* reply, std::string* why, bool* nobody = nullptr);
 
 // The reply to gale-web. The runner's answer is passed on member for member
 // when it has the answer schema's shape; anything else, or no answer, is

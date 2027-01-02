@@ -18,9 +18,11 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <csignal>
 #include <netinet/in.h>
 #include <set>
 #include <sys/socket.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 
@@ -37,6 +39,8 @@ struct FakeRunner {
     std::string answer;
     int code = 200;
     bool silent = false;
+    int silent_ms = 3000;  // how long a silent one holds the connection
+    std::atomic<bool> closing{false};
     std::string path, body;
     std::atomic<int> asked{0};
     std::thread th;
@@ -79,7 +83,7 @@ struct FakeRunner {
                 }
                 ++asked;
                 if (silent) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+                    for (int t = 0; t < silent_ms && !closing; t += 50) std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 } else {
                     std::string r = "HTTP/1.0 " + std::to_string(code) + " X\r\nContent-Type: application/json\r\nContent-Length: " +
                                     std::to_string(answer.size()) + "\r\n\r\n" + answer;
@@ -90,6 +94,7 @@ struct FakeRunner {
         });
     }
     void stop() {
+        closing = true;
         if (fd >= 0) {
             ::shutdown(fd, SHUT_RDWR);
             ::close(fd);
@@ -212,16 +217,18 @@ void ask_through_core() {
     };
     const std::string call = R"({"cmd":"help_ask","question":"How do I open it?","screen":")" + quoted(kScreen) + "\"}";
 
-    // No unit set: refused, and the runner is not asked.
+    // No help-unit line, or one the runner would refuse (a call sign, an old
+    // station word): the runner is asked all the same, as alpha-1.
+    runner.answer = kAnswer;
     set({{"help-runner", "127.0.0.1:" + std::to_string(runner.port)}});
     JsonValue r = parsed(ApiServer::handle(core, call));
-    CHECK(r.get("ok") && !r.get("ok")->b && r.get("error")->s.find("help-unit") != std::string::npos);
-    CHECK(runner.asked == 0);
-
-    // A call sign is not a unit.
-    set({{"help-unit", "TEST-HELP"}, {"help-runner", "127.0.0.1:" + std::to_string(runner.port)}});
-    r = parsed(ApiServer::handle(core, call));
-    CHECK(r.get("ok") && !r.get("ok")->b && runner.asked == 0);
+    CHECK(r.get("ok")->b && runner.asked == 1 && parsed(runner.body).get("unit")->s == "alpha-1");
+    for (const char* old : {"TEST-HELP", "har", "alpha-", "alpha-x"}) {
+        set({{"help-unit", old}, {"help-runner", "127.0.0.1:" + std::to_string(runner.port)}});
+        r = parsed(ApiServer::handle(core, call));
+        CHECK(r.get("ok")->b && parsed(runner.body).get("unit")->s == "alpha-1");
+    }
+    runner.asked = 0;
 
     // The answer comes back as the runner gave it, member for member.
     set({{"help-unit", "alpha-07"}, {"help-runner", "127.0.0.1:" + std::to_string(runner.port)}});
@@ -260,9 +267,11 @@ void ask_through_core() {
     CHECK(r.get("status")->s == "not-reachable");
     runner.stop();
 
-    // A closed port: not-reachable.
+    // A closed port: nothing is installed or nothing runs, and the core says so.
     r = parsed(ApiServer::handle(core, call));
-    CHECK(r.get("ok")->b && r.get("status")->s == "not-reachable" && r.get("lines")->arr.empty());
+    CHECK(!r.get("ok")->b && r.get("error")->s ==
+                                 "Ask is not installed on this station, or it is not running. "
+                                 "See https://github.com/Alex-Pennington/mARScom-ask");
 
     // A runner that never answers: not-reachable at the timeout.
     FakeRunner slow;
@@ -326,10 +335,82 @@ void ask_through_core() {
     fs::remove_all(dir);
 }
 
+// A port nothing listens on: bound once, then let go.
+int free_port() {
+    int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    ::bind(fd, reinterpret_cast<sockaddr*>(&a), sizeof a);
+    socklen_t len = sizeof a;
+    ::getsockname(fd, reinterpret_cast<sockaddr*>(&a), &len);
+    ::close(fd);
+    return ntohs(a.sin_port);
+}
+
+// The real program: a question is open on a runner that never answers, and a
+// stop (SIGTERM, as systemd sends it) ends the program all the same.
+void stop_with_a_question_open() {
+    fs::path dir = fs::temp_directory_path() / ("pna_help_ask_stop_" + std::to_string(::getpid()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    FakeRunner runner;
+    runner.silent = true;
+    runner.silent_ms = 60000;  // never, for this test
+    runner.start();
+    const int api = free_port();
+    free_port();  // the second station of the pair takes api + 1
+    const std::string bin = std::string(PNA_BUILD_DIR) + "/appliance-core";
+    const std::string services = std::string(PNA_SOURCE_DIR) + "/tests/fixtures/services";
+    const std::string addr = "127.0.0.1:" + std::to_string(runner.port);
+    const std::string port = std::to_string(api), db = dir.string();
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        ::execl(bin.c_str(), bin.c_str(), "--loopback-pair", "TEST-A,TEST-B", "--db-dir", db.c_str(), "--api-port",
+                port.c_str(), "--services-dir", services.c_str(), "--help-unit", "alpha-1", "--help-runner",
+                addr.c_str(), static_cast<char*>(nullptr));
+        ::_exit(127);
+    }
+    CHECK(pid > 0);
+    auto pause = [] { std::this_thread::sleep_for(std::chrono::milliseconds(50)); };
+
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = htons(static_cast<uint16_t>(api));
+    int fd = -1;
+    for (int i = 0; i < 200 && fd < 0; ++i) {
+        fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        if (::connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a) != 0) ::close(fd), fd = -1, pause();
+    }
+    CHECK(fd >= 0);
+    const std::string ask = R"({"cmd":"help_ask","question":"q","screen":")" + quoted(kScreen) + "\"}\n";
+    CHECK(::send(fd, ask.data(), ask.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(ask.size()));
+    for (int i = 0; i < 200 && runner.asked == 0; ++i) pause();
+    CHECK(runner.asked == 1);
+
+    const auto t0 = std::chrono::steady_clock::now();
+    ::kill(pid, SIGTERM);
+    int status = 0;
+    bool ended = false;
+    while (!ended && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(15))
+        if (!(ended = ::waitpid(pid, &status, WNOHANG) == pid)) pause();
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    std::printf("stop with a question open: %s after %lld ms\n", ended ? "ended" : "STILL RUNNING",
+                static_cast<long long>(ms));
+    CHECK(ended && ms < 1500);  // 200 ms main loop, 200 ms wait, and the program's own stop
+    CHECK(ended && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    if (!ended) ::kill(pid, SIGKILL), ::waitpid(pid, &status, 0);
+    ::close(fd);
+    runner.stop();
+    fs::remove_all(dir);
+}
+
 }  // namespace
 
 int main() {
     question_shape();
     ask_through_core();
+    stop_with_a_question_open();
     return check::report("test_help_ask");
 }
