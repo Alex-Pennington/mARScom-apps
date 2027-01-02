@@ -5,6 +5,7 @@
 // The ACP forms that a service with no module composes are compared with
 // tests/golden-acp/compose.txt. To write it again: test_service_rules --record DIR.
 // Every call, routing indicator and key is invented.
+#include "../src/acp126.h"
 #include "../src/api_server.h"
 #include "../src/compose.h"
 #include "../src/core.h"
@@ -194,6 +195,61 @@ std::string error_of(const JsonValue& v) {
     return e ? e->s : std::string();
 }
 
+// An error text asks for what the service's rule takes: ACP as written takes no
+// digit in a routing indicator and no "-" in a call sign.
+void station_texts(const Services& s) {
+    struct Want {
+        const char *service, *tape_call, *tape_stations, *slash, *call, *stations, *example, *call_up;
+    };
+    const char* const mars = "Use 3 to 12 capital letters, digits and -, with at least one letter.";
+    const char* const many = "Use 3 to 12 capital letters, digits and -, separated by spaces.";
+    const char* const slash = "Before the slash goes a routing indicator: 3 to 12 capital letters and digits.";
+    const Want wants[] = {
+        {"acp", "Use 3 to 12 capital letters.", "Use 3 to 12 capital letters, separated by spaces.",
+         "Before the slash goes a routing indicator: 3 to 12 capital letters.",
+         "Use 3 to 12 capital letters and digits, with at least one letter.",
+         "Use 3 to 12 capital letters and digits, separated by spaces.", "",
+         "3 to 12 of A-Z and 0-9, with at least one letter"},
+        {"mars", mars, many, slash, mars, many, "AAR4XX", "3 to 12 of A-Z, 0-9 and -"},
+        {"ars", mars, many, slash, mars, many, "AAR4XX", "3 to 12 of A-Z, 0-9 and -"},
+    };
+    for (const Want& w : wants) {
+        const compose::Context ctx = context(s.find(w.service));
+        auto issue = [&](const char* proc, const compose::Values& values, const std::string& field) {
+            for (const auto& i : compose::check({"FREE_FORM", proc, values}, ctx).issues)
+                if (i.field == field && i.level == "error") return i;
+            return compose::Issue{};
+        };
+        auto same = [&](const std::string& got, const std::string& want) {
+            if (got != want) std::cout << w.service << ": got \"" << got << "\", want \"" << want << "\"\n";
+            CHECK(got == want);
+        };
+        const compose::Values tape = {{"originator", "TEST-"}, {"routing", "TEST-"}, {"to", "TEST-/NAME"}};
+        const compose::Issue from = issue("ACP127_PLAINDRESS", tape, "originator");
+        same(from.fix, w.tape_call);
+        same(from.example, w.example);
+        same(issue("ACP127_PLAINDRESS", tape, "routing").fix, w.tape_stations);
+        same(issue("ACP127_PLAINDRESS", tape, "to").fix, w.slash);
+        const compose::Values voice = {{"station", "TEST-"}, {"calls", "TEST-"}};
+        same(issue("ACP126_SIMPLE", voice, "station").fix, w.call);
+        same(issue("ACP126_SIMPLE", voice, "calls").fix, w.stations);
+
+        const msgform::Rules& rules = msgform::rules_for(s.find(w.service));
+        acp126::Message m;
+        m.calls = {"TEST-"};
+        m.station = "TESTAA";
+        m.serial = 1;
+        m.text = "TEST";
+        std::string err;
+        CHECK(acp126::build(m, &err, rules).empty());
+        same(err, std::string("call-up: 'TEST-' must be ") + w.call_up);
+        m.calls = {"TESTAA"};
+        m.station = "TEST-";
+        CHECK(acp126::build(m, &err, rules).empty());
+        same(err, std::string("call-up: calling station must be ") + w.call_up);
+    }
+}
+
 // A send that names no service takes the rules of the one the route picks.
 void routed(const std::shared_ptr<const Services>& s) {
     namespace fs = std::filesystem;
@@ -290,6 +346,7 @@ int main(int argc, char** argv) {
     if (s && s->find("acp") && s->find("old")) {
         composed(*s->find("acp"), record);
         modules(*s);
+        station_texts(*s);
         routed(s);
         screen_service_message();
         refused_names();

@@ -66,10 +66,10 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     if (m.calls.empty()) return bad("call-up: at least one called station");
     std::string call;
     for (auto& c : m.calls) {
-        if (!rules.call_sign(c)) return bad("call-up: '" + c + "' must be 3 to 12 of A-Z, 0-9 and -");
+        if (!rules.call_sign(c)) return bad("call-up: '" + c + "' must be " + rules.call_sign_form());
         call += c + " ";
     }
-    if (!rules.call_sign(m.station)) return bad("call-up: calling station must be 3 to 12 of A-Z, 0-9 and -");
+    if (!rules.call_sign(m.station)) return bad("call-up: calling station must be " + rules.call_sign_form());
     if (m.serial < 1 || m.serial > 999) return bad("call-up: NR must be 1 to 999");
     std::snprintf(b, sizeof b, "DE %s NR %03d", m.station.c_str(), m.serial);
     std::string line = call + b;
