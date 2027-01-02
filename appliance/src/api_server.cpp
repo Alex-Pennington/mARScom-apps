@@ -3256,7 +3256,8 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
     if (auto r = handle_forms(core, cmd, req)) return *r;
     if (auto r = handle_guide(core, cmd, req)) return *r;
     if (auto r = settings::handle(cmd, req, static_cast<int64_t>(std::time(nullptr)))) return *r;
-    if (auto r = handle_bbs(core, cmd, req)) return *r;
+    const auto identity_file = [](const Service& s) { return sv::service_own(sv::paths(), s); };
+    if (auto r = handle_bbs(core, cmd, req, identity_file)) return *r;
     if (auto r = handle_key(core, cmd, req)) return *r;
     if (auto r = handle_steps(core, cmd, req)) return *r;
     if (auto r = handle_audio(core, cmd, req)) return *r;
