@@ -24,6 +24,7 @@ public:
     bool routing_indicator(const std::string& s) const override { return mars_.routing_indicator(s); }
     std::string routing_indicator_form() const override { return mars_.routing_indicator_form(); }
     bool call_sign(const std::string& s) const override { return mars_.call_sign(s); }
+    std::string call_sign_form() const override { return mars_.call_sign_form(); }
     bool text_as_written() const override { return mars_.text_as_written(); }
     bool pages() const override { return mars_.pages(); }
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,

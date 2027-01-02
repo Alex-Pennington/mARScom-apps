@@ -14,6 +14,7 @@ public:
     // MARS has one rule for both: what stands as a routing indicator also
     // stands as a call sign in ACP 126.
     bool call_sign(const std::string& s) const override { return routing_indicator(s); }
+    std::string call_sign_form() const override { return routing_indicator_form(); }
     bool text_as_written() const override;
     bool pages() const override;
     Line3 line3(const std::string& serial, const std::string& filed, acp127::Message& m,
