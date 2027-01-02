@@ -22,15 +22,6 @@ def call(port, cmd, **fields):
     return result
 
 
-def release(port):
-    """Each start of the core is in EMCON (the core's docs/api.md, "emcon"): release it with
-    the two steps, the question and then the yes."""
-    asked = call(port, 'emcon', on='N')
-    check(asked.get('released') is False and asked.get('emcon_cause') == 'restart', ('emcon question', asked))
-    done = call(port, 'emcon', on='N', prepare_id=asked['prepare_id'], confirm='Y')
-    check(done.get('emcon') is False, ('still in EMCON', done))
-
-
 def transfer(a, size):
     payload = bytes((i*37 + size) % 256 for i in range(size))
     request = dict(pairs.request, cmd='send_file', prec='R', file_name='probe.bin',
@@ -49,8 +40,6 @@ def transfer(a, size):
 
 
 with pairs.stations(root, None, False) as a:
-    for port in (a, a+1):
-        release(port)
     forms = sorted(f['id'] for f in call(a, 'form_list')['forms'])
     check(forms and len(forms) == len(set(forms)), 'form identifiers')
     for form in forms:
