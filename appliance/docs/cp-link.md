@@ -20,7 +20,9 @@ slot (`docs/cipher-slot.md`) stands in its place, at the hand-off below.
   expects an old ack on the air. The cost: a message that the sender keyed
   once stays "unacked" there, although we have it. The sender can send it
   again, and the repeat gets a new ack. A SIS indication carries no time, so
-  a late one gets the full time again.
+  a late one gets the full time again. The plain socket key request and a
+  direct 5066 node get no TTL: there the age is checked only before the
+  hand-over.
 - **A gap before keying up.** The core waits `tx_gap_s` after its last send
   or the last byte it heard before it keys up again, acks included, so a
   half-duplex station has turned round. The appliance waits 6 s, as CP does
