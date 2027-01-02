@@ -93,8 +93,7 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
   `alias_del`, `route_list`, `route_set`, `route_del`, `route_move`, `route_rerun`, `parts_queue`,
   `parts_queue_send`, `parts_queue_drop`, `status`, `key_prepare`, `key_confirm`, `key_cancel`, `standing_prepare`,
   `standing_off`, `key_status`, plus compose/outbox calls gale-term already uses).
-  Same names, same fields as the text spec. A stub (`src/core/stub.ts`) answers all of them from fixtures for
-  dev and Playwright; `?stub=1` selects it in dev builds only.
+  Same names, same fields as the text spec.
 - Polling: `status` every 1 s; activity tails every 2 s with `after`; lists refresh after any action that changes them.
 - Connection lost: the status strip shows CORE DOWN in red, screens keep the last data greyed, reconnect every 2 s.
   No action that changes anything is allowed while down.
