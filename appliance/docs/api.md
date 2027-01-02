@@ -3075,6 +3075,10 @@ slashes (`AAM499-CM DE AAR9AA / QRU / 1737Z K`) are read the same. The answer
 goes to the sender as one block: `HHMMZ`, `DE <address>-CM` (the address the
 command was sent to), the lines, `AR`.
 
+A command lists, sends and marks only traffic of its own service. Traffic of
+another service is not on its list, and `ZDK` does not give pages that a `ZEE`
+of another service made.
+
 - `VER`: `VER PNA MESSAGE CORE BBS 1`.
 - `QRU [pattern,...]`: what is held here for those calls or RIs (default: the
   sender). `QTC n [patterns]`, then one line each:

@@ -842,6 +842,11 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
         answer(req, block("ERROR MACHINE COMMANDS ARE TAKEN ONLY ON AN ENCRYPTED CIRCUIT"), "error");
         return;
     }
+    // A command lists, sends and marks only traffic of its own service: the
+    // other direction is a crossing (docs/api.md, "The one route function").
+    const auto in_service = [&](const std::string& id) {
+        return !answer_service_.empty() && msg_service(id) == answer_service_;
+    };
     if (verb == "VER") {
         answer(req, block(std::string("VER ") + kVersion), "VER");
         return;
@@ -863,7 +868,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
         auto guard_list = guard();
         std::vector<std::pair<Held, std::vector<std::string>>> hits;
         for (auto& h : pool()) {
-            if (!held_for(h, s, guard_list)) continue;
+            if (!held_for(h, s, guard_list) || !in_service(h.id)) continue;
             {
                 Stmt q(db_, "SELECT 1 FROM bbs_qsl WHERE msg_id = ? AND by = ?");
                 q.bind(1, h.id).bind(2, req);
@@ -908,14 +913,14 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
             int line = 0;
             if (as_int(p, 1, 9999, line)) {
                 q.bind(1, req).bind(2, static_cast<int64_t>(line));
-                if (q.step()) {
+                if (q.step() && in_service(q.text(0))) {
                     ids.push_back(q.text(0));
                     continue;
                 }
             } else {
                 Stmt q2(db_, "SELECT msg_id FROM bbs_qru WHERE requester = ? AND msg_id = ?");
                 q2.bind(1, req).bind(2, p);
-                if (q2.step()) {
+                if (q2.step() && in_service(q2.text(0))) {
                     ids.push_back(q2.text(0));
                     continue;
                 }
@@ -965,6 +970,9 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
         if (pages.size() > 1)
             for (size_t i = 0; i < pages.size(); ++i)
                 pages[i] = "PAGE " + std::to_string(i + 1) + " OF " + std::to_string(pages.size()) + "\n" + pages[i];
+        // The service the pages were made in, for ZDK. Cleared while they change.
+        const std::string zee_service = "zee_service." + req;
+        set_meta(zee_service, "");
         {
             Stmt d(db_, "DELETE FROM bbs_zee WHERE requester = ?");
             d.bind(1, req);
@@ -975,6 +983,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
             ins.bind(1, req).bind(2, static_cast<int64_t>(i + 1)).bind(3, pages[i]);
             ins.step();
         }
+        set_meta(zee_service, answer_service_);
         if (comp) core_.note("BBS: " + req + " asked for [COMP]; sent uncompressed (no compression on this station yet)");
         for (auto& p : pages)
             if (answer(req, p, "ZEE").empty()) break;  // the gate closed: the rest can be asked again with ZDK
@@ -991,7 +1000,7 @@ void Engine::command(const Held& m, const std::string& text, bool enciphered) {
             want.push_back(n);
         }
         std::vector<std::string> pages;
-        {
+        if (!answer_service_.empty() && meta("zee_service." + req) == answer_service_) {
             Stmt q(db_, "SELECT page, text FROM bbs_zee WHERE requester = ? ORDER BY page");
             q.bind(1, req);
             while (q.step()) {
