@@ -15,7 +15,9 @@ take some minutes.
 The answer comes from the station owner's own AI. It has full tools and
 works as the user of the station. It does not only answer. It can change the
 station, its messages, records and settings, without asking first. It can
-transmit. Do not ask for a change that you do not want.
+transmit. It can give the transmit confirmations itself. It can turn radio
+silence (EMCON) off. So neither one protects you from it. Do not ask for a
+change that you do not want.
 
 What it sees: your question as you type it; the station's unit name,
 software version, screen language, services, radios, EMCON and present

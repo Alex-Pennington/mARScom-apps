@@ -210,7 +210,9 @@ to draw. These answer in setup mode too, from the built-in pages.
 - `help_ask {question, screen, thread?, choice?}`: GUIDE's Ask (greybeard-ale #167). The core
   itself changes nothing, keys nothing and sends no message. The program behind
   the runner is the station owner's: mARScom-ask runs the user's own AI with full
-  tools, and it can change the station and transmit. The
+  tools, and it can change the station and transmit. It can give the transmit
+  confirmations itself and can turn EMCON off, so neither protects the operator
+  from it. The
   `question` is what the operator typed. The `screen` is the snapshot gale-web
   took, as the JSON text of `{id, lines[], elements[{testid, text}]}` (a request
   is one flat object, so the lists ride in a string); any other member is

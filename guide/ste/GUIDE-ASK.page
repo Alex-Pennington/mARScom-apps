@@ -1,4 +1,4 @@
-; EN_SHA256 36bd09e4de0694ba1283fe0b60a98e7b020b75eadeb731e54bab21c3cf86b486
+; EN_SHA256 58b2f5d6f83d7bebdd9c27ff15921ffaea4d6851dcccde47368a0f057eb807e4
 PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
@@ -14,9 +14,11 @@ some minutes.
 The AI of the station owner answers you. It has full tools. It operates as
 the user of the station. It does not only answer. It can change the station,
 its messages, records and settings. It does not ask you first. It can
-transmit. Do not ask for a change that you do not want.
+transmit. The AI can give the transmit confirmations itself. The AI can set
+radio silence (EMCON) to off. Thus the confirmations and EMCON do not
+protect you from the AI. Do not ask for a change that you do not want.
 
-The agent sees the text of your question. It sees the unit name,
+The AI sees the text of your question. It sees the unit name,
 software version, screen language, services, radios, EMCON state and
 current faults of the station. It sees the screen titles, labels, key hints
 and the IDs of screen parts. It does not take message text, keys,
@@ -41,7 +43,7 @@ network or the help service is unavailable. Try again later.
 "Ask is not installed on this station, or it is not running" is a correct
 statement. To install Ask, see https://github.com/Alex-Pennington/mARScom-ask.
 
-"Help cannot answer this question" means the agent refused the question.
+"Help cannot answer this question" means the AI refused the question.
 Use different words to ask the question.
 
 An error line that starts with "not asked" or gives the name of a setting
