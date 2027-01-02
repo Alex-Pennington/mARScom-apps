@@ -3,7 +3,9 @@
 
 #include "json.h"
 
+#include <algorithm>
 #include <arpa/inet.h>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstring>
@@ -25,6 +27,9 @@ constexpr size_t kMaxQuestion = 2000;   // bytes of the question
 constexpr size_t kMaxLines = 200;
 constexpr size_t kMaxElements = 400;
 constexpr size_t kMaxReply = 1 << 20;   // bytes of the runner's reply
+constexpr long long kSliceMs = 200;     // how often a wait looks for a stop
+
+std::atomic<bool> g_stopping{false};
 
 // At most `max` bytes, cut on a character's edge.
 std::string cut(std::string s, size_t max) {
@@ -177,8 +182,10 @@ bool parse_runner(const std::string& addr, std::string* host, int* port) {
     return true;
 }
 
+void stop_waiting() { g_stopping = true; }
+
 bool post_json(const std::string& host, int port, const std::string& path, const std::string& body, int timeout_ms,
-               int* status, std::string* reply, std::string* why) {
+               int* status, std::string* reply, std::string* why, bool* nobody) {
     auto fail = [&](const std::string& m) {
         if (why) *why = m;
         return false;
@@ -196,21 +203,27 @@ bool post_json(const std::string& host, int port, const std::string& path, const
     } closer{fd};
     ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) | O_NONBLOCK);
     auto wait = [&](short ev) {
-        long long left = end - now_ms();
-        if (left <= 0) return false;
         pollfd p{fd, ev, 0};
-        int r;
-        do r = ::poll(&p, 1, static_cast<int>(left));
-        while (r < 0 && errno == EINTR);
-        return r > 0;
+        while (!g_stopping) {
+            const long long left = end - now_ms();
+            if (left <= 0) break;
+            const int r = ::poll(&p, 1, static_cast<int>(std::min(left, kSliceMs)));
+            if (r > 0) return true;
+            if (r < 0 && errno != EINTR) break;
+        }
+        return false;
+    };
+    auto not_connected = [&](int err) {
+        if (nobody && err == ECONNREFUSED) *nobody = true;
+        return fail("not connected");
     };
     if (::connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a) != 0) {
-        if (errno != EINPROGRESS) return fail("not connected");
+        if (errno != EINPROGRESS) return not_connected(errno);
         if (!wait(POLLOUT)) return fail("no connection in time");
         int err = 0;
         socklen_t len = sizeof err;
         ::getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len);
-        if (err) return fail("not connected");
+        if (err) return not_connected(err);
     }
     const std::string req = "POST " + path + " HTTP/1.1\r\nHost: " + host + ":" + std::to_string(port) +
                             "\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) +

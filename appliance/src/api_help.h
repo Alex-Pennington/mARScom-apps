@@ -12,6 +12,10 @@ namespace pna {
 
 class AleHost;
 
+// The program is stopping: Ask ends its wait for an answer, and starts none.
+// A server's stop joins the thread that waits, so this comes before it.
+void stop_help_waiting();
+
 std::optional<std::string> handle_help(AleHost& host, const std::string& cmd, std::map<std::string, std::string>& req,
                                        bool training = false);
 

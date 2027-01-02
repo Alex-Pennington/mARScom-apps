@@ -443,7 +443,7 @@ int main() {
     v = parsed(AleApi::handle(host, R"({"cmd":"guide_list"})"));
     CHECK(ok_of(v) && v.get("pages") && !v.get("pages")->arr.empty());
     v = parsed(AleApi::handle(host, R"({"cmd":"help_ask","question":"q","screen":"{}"})"));
-    CHECK(!ok_of(v));  // no help-unit set here: refused, not failed
+    CHECK(!ok_of(v));  // a screen with no id: refused, not failed
     v = parsed(AleApi::handle(host, R"({"cmd":"keying_settings"})"));
     CHECK(ok_of(v));
     v = parsed(AleApi::handle(host, R"({"cmd":"send","to":"X"})"));
