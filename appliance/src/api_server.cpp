@@ -743,7 +743,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     const bool would_sign = core.identity() && req["sign"] != "N" && r.procedure != "ACP201_CHAT" &&
                             r.procedure != "PLAIN" && send_rules(core, msg_service, "").signs();
     const std::string mismatch = would_sign ? keypair_mismatch(core, msg_service) : std::string();
-    const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": sent unsigned";
+    const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": not signed";
     const bool signed_msg = would_sign && mismatch.empty();
     // A long message's transmission sections go one after another, each signed.
     std::vector<std::string> parts = r.sections.empty() ? std::vector<std::string>{r.message} : r.sections;
