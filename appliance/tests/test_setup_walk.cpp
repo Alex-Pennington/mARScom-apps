@@ -738,6 +738,27 @@ void no_receiver(const fs::path& dir) {
     CHECK(str(b.walk(), "result") == "ready_receive_only");
 }
 
+// A message that is heard after the devices were confirmed is the receive
+// check; one from before is not.
+void a_message_heard(const fs::path& dir) {
+    Ready b(dir, 7);
+    for (const char* on : {"Y", "N"}) b.ok(std::string(R"({"cmd":"training","on":")") + on + "\"}");
+    b.confirm("practice_done");
+    auto hear = [&](const std::string& id) {
+        b.sql("INSERT INTO messages (id, direction, src, dst, prec, body, state, created_at, updated_at)"
+              " VALUES ('" + id + "', 'in', 'TESTB', 'STA-A', 'R', 'X', 'received', 1, 1)");
+        b.sql("INSERT INTO events (ts, msg_id, text) VALUES (1, '" + id + "', 'received ROUTINE from TESTB')");
+    };
+    CHECK(open_at(b.walk(), "practice", "next") && fact(b.walk(), "receive_check") == "no");
+    hear("TESTB-1");
+    CHECK(open_at(b.walk(), "ready", "next") && fact(b.walk(), "receive_check") == "yes");
+    b.ctl.radio("ft897d", "Device");
+    b.confirm("devices_confirmed");
+    CHECK(open_at(b.walk(), "practice", "next") && fact(b.walk(), "receive_check") == "no");
+    hear("TESTB-2");
+    CHECK(fact(b.walk(), "receive_check") == "yes");
+}
+
 // The facts that a wrong evaluator got past the tests with.
 void each_fact_counts(const fs::path& dir) {
     Ready b(dir, 9);
@@ -1029,5 +1050,6 @@ int main() {
     no_receiver(s.dir / "o");
     each_fact_counts(s.dir / "p");
     many_walks(s.dir / "q");
+    a_message_heard(s.dir / "r");
     return check::report("test_setup_walk");
 }
