@@ -6,7 +6,11 @@ LEVEL ZERO
 ORDER 86
 ACTION parts_resend
 FIELD id Request(@parts_requests) required
+FIELD service Service(@services)
 BEGIN_HELP
+Service:
+The service to send the parts in. It must be the service in which they went to this station before. Leave it empty when the station book gives the station that service.
+END
 Request:
 Each request names the station and the part numbers it lacks. Only parts already sent to that station go again, and only when its signature checks.
 END

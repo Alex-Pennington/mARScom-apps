@@ -294,9 +294,10 @@ At the receiver:
   PARTS_QUEUE): one row per station and part, with repeat asks from a
   station merged. A part several stations asked for goes once, to the whole
   net (`ALL`, which every station takes and nobody acks); a part only one
-  station asked for goes to that station. `ALL` is of one service, the one
-  the part went in: when the stations' parts went in two services, or the
-  operator names another, that part is not queued. The operator sees one line, such as
+  station asked for goes to that station. A resend is of the service its part
+  went in: one station gets it only in a service it got it in, and `ALL` only
+  when all of the asking stations got it in one service and the operator names
+  no other. Else that part is not queued. The operator sees one line, such as
   "Resend queue: 7 sends for 20 stations", and sends it with one press, now or
   held for the next sitting of a net on the schedule (the held parts go out by
   themselves when the slot starts). The box never keys up on its own for a

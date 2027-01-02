@@ -1,6 +1,6 @@
-// A resend to ALL is of one service (docs/api.md, "The one route function"): the
-// one the part went in. Net control and two members on one channel, all real
-// cores; only the air is simulated. Calls and data are made up.
+// A resend, to one station or to ALL, is of the service its part went in
+// (docs/api.md, "The one route function"). Net control and two members on one
+// channel, all real cores; only the air is simulated. Calls and data are made up.
 #include "../src/api_server.h"
 #include "../src/core.h"
 #include "../src/json.h"
@@ -11,6 +11,8 @@
 #include "../src/station.h"
 #include "check.h"
 #include "services_fixture.h"
+
+#include <sqlite3.h>
 
 #include <chrono>
 #include <filesystem>
@@ -139,6 +141,52 @@ size_t waiting(Box& A) {
     return count(r, "items");
 }
 
+// The request id of `station`'s waiting request for parts of `tag`, once it is in.
+std::string request_of(Box& A, const std::string& station, const std::string& tag) {
+    std::string id;
+    CHECK(wait_for([&] {
+        const JsonValue r = call(*A.core, {{"cmd", "parts_queue"}});
+        const JsonValue* rows = r.get("rows");
+        if (rows)
+            for (const JsonValue& x : rows->arr)
+                if (str(x, "station") == station && str(x, "tag") == tag && str(x, "state") == "WAIT")
+                    id = str(x, "request");
+        return !id.empty();
+    }));
+    return id;
+}
+
+// Part messages of `tag` that net control has queued or sent to `to`.
+int parts_to(Box& A, const std::string& to, const std::string& tag) {
+    int n = 0;
+    for (const Message& m : A.core->list(1000)) {
+        parts::Head h;
+        n += m.direction == "out" && m.dst == to && parts::head(m.body, h) && h.tag == tag;
+    }
+    return n;
+}
+
+bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
+
+std::string first_failed(const JsonValue& r) {
+    const JsonValue* f = r.get("failed");
+    return f && !f->arr.empty() ? f->arr[0].s : std::string();
+}
+
+JsonValue resend(Box& A, const std::string& to, const std::string& tag, const std::string& service) {
+    return call(*A.core, {{"cmd", "parts_resend"}, {"service", service}, {"to", to}, {"tag", tag}, {"parts", "1"}});
+}
+
+// Messages sent before an update carry no service on record.
+void forget_services(const std::string& db_path) {
+    sqlite3* db = nullptr;
+    CHECK(sqlite3_open(db_path.c_str(), &db) == SQLITE_OK);
+    sqlite3_busy_timeout(db, 5000);
+    CHECK(sqlite3_exec(db, "UPDATE messages SET world = '' WHERE direction = 'out'", nullptr, nullptr, nullptr) ==
+          SQLITE_OK);
+    sqlite3_close(db);
+}
+
 }  // namespace
 
 int main() {
@@ -214,9 +262,96 @@ int main() {
         CHECK(str(r, "error").find("refused: crossing") != std::string::npos);
         CHECK(to_all(A) == 1);
 
-        // One station by itself is as before.
-        r = call(*A.core, {{"cmd", "parts_resend"}, {"service", "mars"}, {"to", "STA-B"}, {"tag", mixed_tag},
-                           {"parts", "1"}});
+        // One station by itself, in the service its part went in: it goes.
+        r = resend(A, "STA-B", mixed_tag, "mars");
+        CHECK(ok(r) && count(r, "resent") == 1);
+        // The other got the same block in the other service, and gets it only there.
+        const int c_mixed = parts_to(A, "STA-C", mixed_tag);
+        CHECK(has(str(resend(A, "STA-C", mixed_tag, "mars"), "error"), "refused: crossing"));
+        CHECK(parts_to(A, "STA-C", mixed_tag) == c_mixed);
+
+        // To ALL in the service of the part: it goes.
+        r = resend(A, "ALL", same_tag, "mars");
+        CHECK(ok(r) && count(r, "resent") == 1);
+        CHECK(to_all(A) == 2);
+
+        // One station asks, by the queue: never in another service than the part's.
+        const std::string one = make_bundle(A, dir / "one.pnb", "PRACTICE-003");
+        send_bundle(A, "mars", "STA-B", one);
+        const std::string one_tag = new_tag(A, "STA-B", {mixed_tag, same_tag});
+        CHECK(!one_tag.empty());
+        CHECK(wait_for([&] { return A.core->queue(100).empty(); }));
+        ask(B, one_tag);
+        const std::string one_ask = request_of(A, "STA-B", one_tag);
+        const int b_one = parts_to(A, "STA-B", one_tag);
+        r = call(*A.core, {{"cmd", "parts_queue_send"}, {"service", "amateur"}, {"request", one_ask}});
+        CHECK(ok(r) && count(r, "sent") == 0 && count(r, "failed") == 1);
+        CHECK(has(first_failed(r), "refused: crossing"));
+        CHECK(has(first_failed(r), "PARTS_REPEAT") && has(first_failed(r), "pick the mars service"));
+
+        // Nor held for a net slot.
+        CHECK(ok(call(*A.core, {{"cmd", "sched_put"}, {"name", "TEST NET"}, {"days", "daily"}, {"time", "1200"},
+                                {"minutes", "60"}})));
+        r = call(*A.core, {{"cmd", "parts_queue_send"}, {"service", "amateur"}, {"request", one_ask},
+                           {"when", "NET"}, {"net", "TEST NET"}});
+        CHECK(ok(r) && count(r, "sent") == 0 && count(r, "failed") == 1);
+
+        // Named directly: the same. With none named and no book entry, the
+        // reason says which to pick.
+        CHECK(has(str(resend(A, "STA-B", one_tag, "amateur"), "error"), "refused: crossing"));
+        std::string why = str(resend(A, "STA-B", one_tag, ""), "error");
+        CHECK(has(why, "PARTS_REPEAT") && has(why, "pick the mars service"));
+        CHECK(parts_to(A, "STA-B", one_tag) == b_one);
+
+        // That screen takes the service, and it holds to the same rule.
+        r = call(*A.core, {{"cmd", "form_get"}, {"form", "PARTS_REPEAT"}});
+        bool field = false;
+        if (const JsonValue* fields = r.get("fields"))
+            for (const JsonValue& x : fields->arr) field = field || str(x, "key") == "service";
+        CHECK(field);
+        call(*A.core, {{"cmd", "form_submit"}, {"form", "PARTS_REPEAT"}, {"id", one_ask}, {"service", "amateur"}});
+        CHECK(parts_to(A, "STA-B", one_tag) == b_one);
+        CHECK(ok(call(*A.core, {{"cmd", "form_submit"}, {"form", "PARTS_REPEAT"}, {"id", one_ask},
+                                {"service", "mars"}})));
+        CHECK(parts_to(A, "STA-B", one_tag) == b_one + 1);
+
+        // By the queue in the part's service, one station goes.
+        ask(B, one_tag);
+        r = call(*A.core, {{"cmd", "parts_queue_send"}, {"service", "mars"},
+                           {"request", request_of(A, "STA-B", one_tag)}});
+        CHECK(ok(r) && count(r, "sent") == 1 && count(r, "failed") == 0);
+
+        // The station book refuses one of those who asked: nothing to ALL.
+        const std::string booked = make_bundle(A, dir / "booked.pnb", "PRACTICE-004");
+        send_bundle(A, "mars", "STA-B", booked);
+        send_bundle(A, "mars", "STA-C", booked);
+        const std::string booked_tag = new_tag(A, "STA-B", {mixed_tag, same_tag, one_tag});
+        CHECK(!booked_tag.empty());
+        CHECK(wait_for([&] { return A.core->queue(100).empty(); }));
+        ask(B, booked_tag);
+        ask(C, booked_tag);
+        const std::string c_ask = request_of(A, "STA-C", booked_tag);
+        request_of(A, "STA-B", booked_tag);
+        CHECK(ok(call(*A.core, {{"cmd", "book_put"}, {"world", "amateur"}, {"name", "STA-C"}, {"call", "STA-C"}})));
+        const int all_before = to_all(A);
+        r = call(*A.core, {{"cmd", "parts_queue_send"}, {"service", "mars"}, {"request", c_ask}});
+        CHECK(ok(r) && count(r, "sent") == 0 && count(r, "failed") == 1);
+        CHECK(has(first_failed(r), "refused: crossing"));
+        CHECK(to_all(A) == all_before);
+
+        // A station of the book, with none named: its own service, where its part went.
+        r = resend(A, "STA-C", mixed_tag, "");
+        CHECK(ok(r) && count(r, "resent") == 1);
+
+        // A part with no service on record, and two services on: not sent.
+        forget_services((dir / "NCS-A" / "NCS-A.db").string());
+        CHECK(has(str(resend(A, "STA-B", one_tag, "mars"), "error"), "not recorded"));
+        CHECK(has(str(resend(A, "ALL", same_tag, "mars"), "error"), "not recorded"));
+        // With one service on it can only have been that one.
+        A.core->set_services_on({"mars"});
+        r = resend(A, "STA-B", one_tag, "mars");
+        CHECK(ok(r) && count(r, "resent") == 1);
+        r = resend(A, "ALL", same_tag, "mars");
         CHECK(ok(r) && count(r, "resent") == 1);
     }
     fs::remove_all(dir);
