@@ -389,7 +389,7 @@ It is left out when no tuner socket is set or nothing answers on it.
 its state; `gale_key` is the state of gale-key itself:
 
     "keying":{"controller":"not answering","gale_key":"not known","socket":"/run/gale-rx/control.sock",
-      "why":"the station controller isn't running (no socket at /run/gale-rx/control.sock): nothing is keyed, bursts stay written",
+      "why":"the station controller isn't running: nothing is keyed, bursts stay written",
       "standing":[],"held":0,"answers_written":0}
 
 - `controller`: `answering` (the last request had its reply), `busy` (the

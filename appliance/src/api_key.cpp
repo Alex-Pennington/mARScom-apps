@@ -94,8 +94,8 @@ void write_keying(JsonWriter& w, AleHost& core) {
     const std::string where = gk->where();
     if (!where.empty() && !std::filesystem::exists(where, ec)) {
         state = "not answering";
-        why = "the station controller isn't running (no socket at " + where +
-              "): nothing is keyed, bursts stay written";
+        // The path is in `socket`; the operator's words do not carry it.
+        why = "the station controller isn't running: nothing is keyed, bursts stay written";
     } else if (state.empty()) {
         state = "not asked yet";
     }
