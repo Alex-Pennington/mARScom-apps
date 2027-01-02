@@ -1,4 +1,4 @@
-; EN_SHA256 58b2f5d6f83d7bebdd9c27ff15921ffaea4d6851dcccde47368a0f057eb807e4
+; EN_SHA256 b1b9f57a5f4973d4bf324d676016f69879c468f56f048ac4a9d444c010942f22
 PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
@@ -39,9 +39,6 @@ to remove the outlines and numbers.
 
 "Help cannot be reached from this station now" means the station has no
 network or the help service is unavailable. Try again later.
-
-"Ask is not installed on this station, or it is not running" is a correct
-statement. To install Ask, see https://github.com/Alex-Pennington/mARScom-ask.
 
 "Help cannot answer this question" means the AI refused the question.
 Use different words to ask the question.
