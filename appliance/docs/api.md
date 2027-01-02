@@ -3038,7 +3038,10 @@ nothing by itself.
 ### Settings
 
 - `bbs_get` returns the settings: `machine_mode`, `suffix` (`-CM`),
-  `machine_call` (this call with `-CM`), `accept`, `ack`, `ack_delay_ms`,
+  `machine_call` (this call with `-CM`), `machine_calls` (the list of all
+  addresses to which this station takes a machine command: this call, then
+  each address of each service's identity file, each with `-CM`), `accept`,
+  `ack`, `ack_delay_ms`,
   `ack_to`, `commands_ct_only`, `max_errors`, `accept_malformed`,
   `zee_multi`, `zee_max_bytes`, `zee_limit` (the
   ZEE answer size used), `remote_sync`, `duplicates` (the rule, as text),

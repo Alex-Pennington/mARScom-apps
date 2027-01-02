@@ -4,8 +4,12 @@
 #include "core.h"
 #include "json.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
+#include <fstream>
 #include <set>
+#include <sstream>
 
 namespace pna {
 
@@ -25,6 +29,37 @@ std::string ok() {
 
 bool truthy(const std::string& v) { return v == "true" || v == "1" || v == "yes" || v == "on" || v == "Y"; }
 
+// Each address to which the BBS takes a machine command: the station's call,
+// and each address in the identity file of each service, with -CM. The
+// station's call is first.
+std::vector<std::string> machine_calls(Core& core) {
+    std::vector<std::string> out{core.station() + bbs::kSuffix};
+    const auto add = [&](const std::string& a) {
+        if (a.empty() || !core.is_own_address(a)) return;
+        const std::string cm = a + bbs::kSuffix;
+        if (std::find(out.begin(), out.end(), cm) == out.end()) out.push_back(cm);
+    };
+    const Services* all = core.services();
+    if (!all) return out;
+    const sv::Paths p = sv::paths();
+    for (const Service* x : all->all()) {
+        add(core.service_address(x->name));
+        const std::string file = sv::service_own(p, *x);
+        if (file.empty()) continue;
+        // service_address gives the first address only.
+        std::ifstream f(file);
+        for (std::string line; std::getline(f, line);) {
+            std::istringstream in(line.substr(0, line.find('#')));
+            std::string a;
+            if (!(in >> a)) continue;
+            a.erase(std::remove(a.begin(), a.end(), '@'), a.end());
+            for (char& c : a) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            add(a);
+        }
+    }
+    return out;
+}
+
 std::string settings_reply(Core& core, bbs::Engine& e) {
     bbs::Settings s = e.settings();
     std::string gate = e.gate(false);
@@ -34,6 +69,9 @@ std::string settings_reply(Core& core, bbs::Engine& e) {
         .field("machine_mode", s.machine_mode)
         .field("suffix", bbs::kSuffix)
         .field("machine_call", core.station() + bbs::kSuffix)
+        .begin_array("machine_calls");
+    for (const auto& c : machine_calls(core)) w.field("", c);
+    w.end_array()
         .field("accept", s.accept)
         .field("ack", s.ack)
         .field("ack_delay_ms", s.ack_delay_ms)

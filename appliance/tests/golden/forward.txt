@@ -1,5 +1,5 @@
 ### bbs_set reply [589 bytes]
-{"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":true,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":0,"zee_limit":8192,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":true,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
+{"ok":true,"machine_mode":true,"suffix":"-CM","machine_call":"AAM499-CM","machine_calls":["AAM499-CM"],"accept":"all","ack":"auto","ack_delay_ms":0,"ack_to":"","commands_ct_only":true,"max_errors":3,"accept_malformed":false,"zee_multi":false,"zee_max_bytes":0,"zee_limit":8192,"remote_sync":false,"duplicates":"an exact copy, or the same message id with the same sender and recipients (a re-file with a new FL2 is not a duplicate)","purge_days":30,"auto_mark_days":0,"auto_sent_last_hour":0,"routing":true,"broadcast_ri":"","version":"PNA MESSAGE CORE BBS 1","auto_send":true,"auto_send_why_not":"","store_mode":"real"}
 ### route_set reply [38 bytes]
 {"ok":true,"id":1,"store_mode":"real"}
 ### plain traffic for us queued 1 [172 bytes]
