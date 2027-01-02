@@ -874,6 +874,37 @@ int main(int argc, char** argv) {
     // 204.a: call signs and tactical calls do not stand for routing indicators.
     CHECK(!acp127::valid_ri("AAR4XX"));
     CHECK(!acp127::valid_ri("UHAAAAA-OP"));
+    // 204.a also binds the originator on format line 3, what is written, and
+    // the length.
+    CHECK(!acp127::parse(message("UHBBBBB", "DE AAR4XX 12 02/0009Z", line5, ""), m, &err) &&
+          err.find("format line 3: bad originating routing indicator") != std::string::npos);
+    {
+        acp127::Message w = sample();
+        w.routing = {"AAR4XX"};
+        CHECK(acp127::build(w, &err).empty() && has(err, "format line 2: routing indicator 'AAR4XX'"));
+        w = sample();
+        w.originator_ri = "AAR4XX";
+        CHECK(acp127::build(w, &err).empty() && has(err, "format line 3: originating routing indicator"));
+    }
+    CHECK(!acp127::valid_ri("UH"));
+    CHECK(!acp127::valid_ri("UHAAAAAAAAAAA"));
+    // The two ends of the length: 3 and 12.
+    CHECK(acp127::valid_ri("UHA"));
+    CHECK(acp127::valid_ri("UHAAAAAAAAAA"));
+    // The error text states the rule in force: letters alone here.
+    {
+        acp127::Message w = sample();
+        w.routing = {"AAR4XX"};
+        CHECK(acp127::build(w, &err).empty() &&
+              err == "format line 2: routing indicator 'AAR4XX' must be 3 to 12 letters, A-Z");
+        w = sample();
+        w.originator_ri = "AAR4XX";
+        CHECK(acp127::build(w, &err).empty() &&
+              err == "format line 3: originating routing indicator must be 3 to 12 letters, A-Z");
+        w = sample();
+        w.to = {acp127::Address{"AAR4XX", "TEST TWO"}};
+        CHECK(acp127::build(w, &err).empty() && has(err, ": routing indicator must be 3 to 12 letters, A-Z"));
+    }
     CHECK(!acp127::parse(message("AAR4XX", line3, line5, ""), m, &err));
     // No "#0012" serial with a Julian time filed.
     CHECK(!acp127::parse(message("UHBBBBB", "DE UHAAAAA #0012 0330009", line5, ""), m, &err));

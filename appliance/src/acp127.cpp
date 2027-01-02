@@ -59,7 +59,7 @@ std::string address_text(const Address& a) {
 
 bool check_address(const Address& a, const std::string& what, const ReadRules& rules, std::string* error) {
     if (a.ri.empty() && a.plain.empty()) return fail(error, what + ": empty address");
-    if (!a.ri.empty() && !rules.routing_indicator(a.ri)) return fail(error, what + ": routing indicator must be 3 to 12 of A-Z, 0-9 and -");
+    if (!a.ri.empty() && !rules.routing_indicator(a.ri)) return fail(error, what + ": routing indicator must be " + rules.routing_indicator_form());
     char bad = 0;
     if (!valid_chars(a.plain, &bad)) return fail(error, what + ": character '" + std::string(1, bad) + "' not allowed");
     if (a.plain.find('/') != std::string::npos) return fail(error, what + ": '/' only separates the RI");
@@ -352,7 +352,7 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     std::string fl2(2, m.prec);
     for (size_t i = 0; i < m.routing.size(); ++i) {
         const std::string& ri = m.routing[i];
-        if (!rules.routing_indicator(ri)) return bad("format line 2: routing indicator '" + ri + "' must be 3 to 12 of A-Z, 0-9 and -");
+        if (!rules.routing_indicator(ri)) return bad("format line 2: routing indicator '" + ri + "' must be " + rules.routing_indicator_form());
         const auto first = std::find(m.routing.begin(), m.routing.end(), ri);
         if (!rules.repeats_routing() && first != m.routing.begin() + static_cast<long>(i)) continue;
         fl2 += " " + ri;
@@ -360,7 +360,7 @@ bool parts_of(const Message& m, const WriteRules& rules, Parts& out, std::string
     L.push_back(fl2);
 
     // Format line 3.
-    if (!rules.routing_indicator(m.originator_ri)) return bad("format line 3: originating routing indicator must be 3 to 12 of A-Z, 0-9 and -");
+    if (!rules.routing_indicator(m.originator_ri)) return bad("format line 3: originating routing indicator must be " + rules.routing_indicator_form());
     if (m.filing_hour < 0 || m.filing_hour > 23 || m.filing_minute < 0 || m.filing_minute > 59)
         return bad("format line 3: filing time out of range");
     std::string fl3;

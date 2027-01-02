@@ -177,6 +177,11 @@ int main() {
         CHECK(p.routing == m.routing && acp127::build(p, &err) == out);
         m.station_serial = "12345";
         CHECK(acp127::build(m, &err).empty());
+        // The error text states the MARS rule, which takes digits and -.
+        m.station_serial = "38";
+        m.routing = {"AAR4MW-"};
+        CHECK(acp127::build(m, &err).empty() &&
+              err == "format line 2: routing indicator 'AAR4MW-' must be 3 to 12 of A-Z, 0-9 and -");
     }
 
     // Lines are wrapped to 69 characters at spaces.
