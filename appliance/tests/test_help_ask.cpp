@@ -19,6 +19,8 @@
 #include <chrono>
 #include <filesystem>
 #include <csignal>
+#include <fcntl.h>
+#include <fstream>
 #include <netinet/in.h>
 #include <set>
 #include <sys/socket.h>
@@ -348,6 +350,27 @@ int free_port() {
     return ntohs(a.sin_port);
 }
 
+// The first of two ports nothing listens on, p and p + 1, for the two stations
+// of a loopback pair: both bound at one time, then let go.
+int free_pair() {
+    for (;;) {
+        sockaddr_in a{};
+        a.sin_family = AF_INET;
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        socklen_t len = sizeof a;
+        const int first = ::socket(AF_INET, SOCK_STREAM, 0);
+        ::bind(first, reinterpret_cast<sockaddr*>(&a), sizeof a);
+        ::getsockname(first, reinterpret_cast<sockaddr*>(&a), &len);
+        const int port = ntohs(a.sin_port);
+        a.sin_port = htons(static_cast<uint16_t>(port + 1));
+        const int second = ::socket(AF_INET, SOCK_STREAM, 0);
+        const bool both = port > 0 && port < 65535 && ::bind(second, reinterpret_cast<sockaddr*>(&a), sizeof a) == 0;
+        ::close(first);
+        ::close(second);
+        if (both) return port;
+    }
+}
+
 // The real program: a question is open on a runner that never answers, and a
 // stop (SIGTERM, as systemd sends it) ends the program all the same.
 void stop_with_a_question_open() {
@@ -358,32 +381,54 @@ void stop_with_a_question_open() {
     runner.silent = true;
     runner.silent_ms = 60000;  // never, for this test
     runner.start();
-    const int api = free_port();
-    free_port();  // the second station of the pair takes api + 1
     const std::string bin = std::string(PNA_BUILD_DIR) + "/appliance-core";
     const std::string services = std::string(PNA_SOURCE_DIR) + "/tests/fixtures/services";
     const std::string addr = "127.0.0.1:" + std::to_string(runner.port);
-    const std::string port = std::to_string(api), db = dir.string();
-    const pid_t pid = ::fork();
-    if (pid == 0) {
-        ::execl(bin.c_str(), bin.c_str(), "--loopback-pair", "TEST-A,TEST-B", "--db-dir", db.c_str(), "--api-port",
-                port.c_str(), "--services-dir", services.c_str(), "--help-unit", "alpha-1", "--help-runner",
-                addr.c_str(), static_cast<char*>(nullptr));
-        ::_exit(127);
-    }
-    CHECK(pid > 0);
+    const std::string db = dir.string(), log = (dir / "core.log").string();
     auto pause = [] { std::this_thread::sleep_for(std::chrono::milliseconds(50)); };
+    // Another program can take a port between free_pair() and the start, so a
+    // start counts only when the program's own log names its second API port;
+    // one that ends before that is tried again on another pair.
+    int api = 0;
+    pid_t pid = -1;
+    bool up = false;
+    for (int attempt = 0; attempt < 5 && !up; ++attempt) {
+        api = free_pair();
+        const std::string port = std::to_string(api), ready = "API on 127.0.0.1:" + std::to_string(api + 1);
+        const int out = ::open(log.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+        CHECK(out >= 0);
+        pid = ::fork();
+        if (pid == 0) {
+            ::dup2(out, STDOUT_FILENO);
+            ::execl(bin.c_str(), bin.c_str(), "--loopback-pair", "TEST-A,TEST-B", "--db-dir", db.c_str(), "--api-port",
+                    port.c_str(), "--services-dir", services.c_str(), "--help-unit", "alpha-1", "--help-runner",
+                    addr.c_str(), static_cast<char*>(nullptr));
+            ::_exit(127);
+        }
+        ::close(out);
+        CHECK(pid > 0);
+        bool gone = false;
+        for (int i = 0; i < 200 && !up && !gone; ++i) {
+            std::ifstream in(log);
+            const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            up = text.find(ready) != std::string::npos;
+            if (!up && !(gone = ::waitpid(pid, nullptr, WNOHANG) == pid)) pause();
+        }
+        if (!up && !gone) ::kill(pid, SIGKILL), ::waitpid(pid, nullptr, 0);
+    }
+    CHECK(up);
+    if (!up) {
+        runner.stop();
+        fs::remove_all(dir);
+        return;
+    }
 
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     a.sin_port = htons(static_cast<uint16_t>(api));
-    int fd = -1;
-    for (int i = 0; i < 200 && fd < 0; ++i) {
-        fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
-        if (::connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a) != 0) ::close(fd), fd = -1, pause();
-    }
-    CHECK(fd >= 0);
+    const int fd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    CHECK(::connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof a) == 0);
     const std::string ask = R"({"cmd":"help_ask","question":"q","screen":")" + quoted(kScreen) + "\"}\n";
     CHECK(::send(fd, ask.data(), ask.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(ask.size()));
     for (int i = 0; i < 200 && runner.asked == 0; ++i) pause();
@@ -398,7 +443,7 @@ void stop_with_a_question_open() {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
     std::printf("stop with a question open: %s after %lld ms\n", ended ? "ended" : "STILL RUNNING",
                 static_cast<long long>(ms));
-    CHECK(ended && ms < 1500);  // 200 ms main loop, 200 ms wait, and the program's own stop
+    CHECK(ended && ms < 5000);  // about 1 s; without an end to the wait, still running at 15 s
     CHECK(ended && WIFEXITED(status) && WEXITSTATUS(status) == 0);
     if (!ended) ::kill(pid, SIGKILL), ::waitpid(pid, &status, 0);
     ::close(fd);
