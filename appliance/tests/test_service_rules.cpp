@@ -208,7 +208,7 @@ void station_texts(const Services& s) {
         {"acp", "Use 3 to 12 capital letters.", "Use 3 to 12 capital letters, separated by spaces.",
          "Before the slash goes a routing indicator: 3 to 12 capital letters.",
          "Use 3 to 12 capital letters and digits, with at least one letter.",
-         "Use 3 to 12 capital letters and digits, separated by spaces.", "",
+         "Use 3 to 12 capital letters and digits, with at least one letter, separated by spaces.", "",
          "3 to 12 of A-Z and 0-9, with at least one letter"},
         {"mars", mars, many, slash, mars, many, "AAR4XX", "3 to 12 of A-Z, 0-9 and -"},
         {"ars", mars, many, slash, mars, many, "AAR4XX", "3 to 12 of A-Z, 0-9 and -"},

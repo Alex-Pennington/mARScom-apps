@@ -1187,8 +1187,11 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
                 return;
             }
             if (!names_station(s, pi, rules) && !(pi.env == Env::Chat && s == "ALL")) {
+                const std::string chars = station_characters(pi, rules);
                 c.add(f.key, "error", f.label + ": \"" + s + "\" isn't a call sign or routing indicator.",
-                      "Use 3 to 12 " + station_characters(pi, rules) + ", separated by spaces.", f.example);
+                      "Use 3 to 12 " + chars + (chars == "capital letters and digits" ? ", with at least one letter" : "") +
+                          ", separated by spaces.",
+                      f.example);
                 return;
             }
         }
