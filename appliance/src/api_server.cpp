@@ -1657,8 +1657,7 @@ void sync_asks(Core& core, const std::vector<Message>& msgs) {
         std::string from = sc.state == "good" ? sc.signer : m.src;
         int taken = 0;
         for (int n : missing) {
-            if (only && !only->count(n)) continue;
-            ++taken;
+            taken += !only || only->count(n);
             Store::PartAsk a;
             a.request_id = m.id;
             a.part = n;
@@ -1680,6 +1679,8 @@ void sync_asks(Core& core, const std::vector<Message>& msgs) {
     };
     for (auto it = msgs.rbegin(); it != msgs.rend(); ++it)
         if (it->direction == "in" && it->state != "overheard" && !known.count(it->id)) take(*it, nullptr);
+    // Each part of a request that now checks goes to the store: there an unchecked
+    // row takes the new state, and a dropped row only the proven station.
     for (auto& [id, rows] : unchecked)
         if (auto m = core.get(id)) take(*m, &rows);
 }
@@ -1696,6 +1697,7 @@ void write_unchecked_rows(JsonWriter& w, Core& core, const std::vector<Store::Pa
         std::string& nums = rows[it->second].second;
         nums += (nums.empty() ? "" : " ") + std::to_string(a.part);
     }
+    std::reverse(rows.begin(), rows.end());  // newest first: old ones never hide a new one
     w.begin_array("unchecked_rows");
     int shown = 0;
     for (auto& [a, nums] : rows) {
@@ -1725,6 +1727,7 @@ void write_unchecked_rows(JsonWriter& w, Core& core, const std::vector<Store::Pa
             .field("reason", reason).end_object();
     }
     w.end_array();
+    w.field("unchecked_more", static_cast<int>(rows.size()) - shown);
 }
 
 struct ResendGroup {

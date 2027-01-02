@@ -96,6 +96,7 @@ std::unique_ptr<Core> box(const fs::path& dir, const station::Identity& id, std:
 
 void run(const fs::path& dir) {
     const station::Identity a_id = identity("NCS-A"), b_id = identity("STA-B"), c_id = identity("STA-C"),
+                            d_id = identity("STA-D"), e_id = identity("STA-E"),
                             other = identity("STA-B");  // not the keys on STA-B's card
     auto ma = std::make_unique<LoopbackModem>(0);
     auto mb = std::make_unique<LoopbackModem>(0);
@@ -104,15 +105,15 @@ void run(const fs::path& dir) {
     auto B = box(dir, b_id, std::move(mb));
     std::string err;
 
-    // A sent two parts of a tape to STA-B, and one to STA-C.
+    // A sent the parts of a tape to STA-B, STA-C and STA-D.
     const auto ps = parts::split("TAPE", kTag, std::string(900, 'X') + "\n" + std::string(900, 'Y') + "\n", 1000);
     CHECK(ps.size() >= 2);
-    for (const char* to : {"STA-B", "STA-C"})
+    for (const char* to : {"STA-B", "STA-C", "STA-D"})
         for (auto& p : ps) CHECK(!A->submit(to, 'R', p, &err, SendOpts::in("mars")).empty());
 
     // Requests reach A, all from the station STA-B on the link.
-    auto ask = [&](const station::Identity& signer, int part) {
-        const std::string text = station::sign(parts::request_text("TAPE", kTag, {part}) + "NNNN\n", signer);
+    auto ask = [&](const station::Identity& signer, const std::vector<int>& nums) {
+        const std::string text = station::sign(parts::request_text("TAPE", kTag, nums) + "NNNN\n", signer);
         CHECK(!B->submit("NCS-A", 'R', text, &err, SendOpts::in("mars")).empty());
         // A's id of it: the one request not seen before.
         static std::set<std::string> seen;
@@ -125,11 +126,11 @@ void run(const fs::path& dir) {
         seen.insert(id);
         return id;
     };
-    const std::string good = ask(b_id, 1);
-    const std::string bad = ask(other, 2);
-    const std::string relayed = ask(c_id, 1);   // signed by STA-C, sent by STA-B
-    const std::string never = ask(b_id, 77);    // a part never sent
-    const std::string dropped = ask(b_id, 2);
+    const std::string good = ask(b_id, {1});
+    const std::string bad = ask(other, {2});
+    const std::string relayed = ask(c_id, {1});   // signed by STA-C, sent by STA-B
+    const std::string never = ask(b_id, {77});    // a part never sent
+    const std::string dropped = ask(b_id, {2});
 
     auto sent_count = [&] {
         size_t n = 0;
@@ -168,6 +169,44 @@ void run(const fs::path& dir) {
     // Nothing is sent by itself.
     std::this_thread::sleep_for(std::chrono::seconds(2));
     call(*A, {{"cmd", "parts_queue"}});
+    CHECK(sent_count() == sent_before);
+
+    // One part of a relayed unchecked request is dropped, then the card comes:
+    // the request shows the proven signer, and the dropped part stays dropped.
+    const std::string edge = ask(d_id, {1, 2});
+    q = call(*A, {{"cmd", "parts_queue"}});
+    CHECK(str(row(q, "unchecked_rows", edge), "station") == "STA-B");
+    CHECK(num(call(*A, {{"cmd", "parts_queue_drop"}, {"request", edge}, {"part", "2"}}), "dropped") == 1);
+    CHECK(str(call(*A, {{"cmd", "card_import"}, {"text", station::format_card(d_id)}}), "station") == "STA-D");
+    q = call(*A, {{"cmd", "parts_queue"}});
+    CHECK(str(row(q, "rows", edge), "state") == "WAIT" && str(row(q, "rows", edge), "station") == "STA-D");
+    bool found = false;
+    for (auto& r : arr(call(*A, {{"cmd", "parts_list"}}), "requests"))
+        if (str(r, "id") == edge) {
+            found = true;
+            const auto& states = arr(r, "states");
+            CHECK(str(r, "from") == "STA-D" && states.size() == 2);
+            CHECK(states.size() == 2 && states[0].s == "waiting" && states[1].s == "dropped");
+        }
+    CHECK(found);
+
+    // Newest first under the limit, with the number not listed: an old request
+    // never hides a new one. The times of the requests are whole seconds.
+    std::vector<std::string> later;
+    for (int n : {1, 2, 3}) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+        later.push_back(ask(e_id, {n}));
+    }
+    q = call(*A, {{"cmd", "parts_queue"}, {"limit", "2"}});
+    const auto& top = arr(q, "unchecked_rows");
+    CHECK(top.size() == 2 && num(q, "unchecked_more") == 2);
+    CHECK(top.size() == 2 && str(top[0], "request") == later[2] && str(top[1], "request") == later[1]);
+    q = call(*A, {{"cmd", "parts_queue"}});
+    CHECK(arr(q, "unchecked_rows").size() == 4 && num(q, "unchecked_more") == 0);
+
+    // The operator drops one of them: it is gone from the list, and nothing is sent.
+    CHECK(num(call(*A, {{"cmd", "parts_queue_drop"}, {"request", later[2]}}), "dropped") == 1);
+    CHECK(row(call(*A, {{"cmd", "parts_queue"}}), "unchecked_rows", later[2]).type == JsonValue::Type::Null);
     CHECK(sent_count() == sent_before);
 }
 
