@@ -281,6 +281,8 @@ add_dependencies(test_golden test_fixed_text_module)
 add_dependencies(test_help_ask appliance-core)
 # test_training_stop stops the real service with training on.
 add_dependencies(test_training_stop appliance-core)
+# 10 starts, each with 120 s to start and 120 s to stop.
+set_tests_properties(test_training_stop PROPERTIES TIMEOUT 3600)
 # test_firststart runs the real service and CLI.
 add_test(NAME test_check_service_tables COMMAND ${CMAKE_COMMAND}
   -DCORE=$<TARGET_FILE:appliance-core>

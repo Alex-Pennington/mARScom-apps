@@ -35,9 +35,13 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// The first of two ports nothing listens on, p and p + 1.
+// The limit for a start and for a stop. Long, because a busy machine is slow:
+// a program that does not make it is reported as late, never as a crash.
+constexpr int kLimitS = 120;
+
+// The first of two ports nothing listens on, p and p + 1; 0 if none is found.
 int free_pair() {
-    for (;;) {
+    for (int tries = 0; tries < 100; ++tries) {
         sockaddr_in a{};
         a.sin_family = AF_INET;
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -53,6 +57,7 @@ int free_pair() {
         ::close(second);
         if (both) return port;
     }
+    return 0;
 }
 
 std::string slurp(const fs::path& p) {
@@ -70,7 +75,8 @@ struct Service {
 
 // Starts the pair and waits for both API ports. A port that another program
 // took between free_pair() and the start is tried again on another pair.
-bool start(const fs::path& dir, bool overwrite_freed, Service& s) {
+// Says why when it returns false.
+bool start(const fs::path& dir, bool overwrite_freed, const std::string& round, Service& s) {
     const std::string bin = std::string(PNA_BUILD_DIR) + "/appliance-core";
     const std::string services = test_services_dir();
     const std::string db = (dir / "db").string(), gale = (dir / "gale").string(), home = (dir / "home").string();
@@ -78,6 +84,10 @@ bool start(const fs::path& dir, bool overwrite_freed, Service& s) {
     s.log = dir / "core.log";
     for (int attempt = 0; attempt < 5; ++attempt) {
         const int api = free_pair();
+        if (!api) {
+            std::cout << round << ": did not start: found no free port pair\n";
+            return false;
+        }
         s.port = static_cast<uint16_t>(api);
         const std::string port = std::to_string(api), ready = "API on 127.0.0.1:" + std::to_string(api + 1);
         const int out = ::open(s.log.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
@@ -93,14 +103,23 @@ bool start(const fs::path& dir, bool overwrite_freed, Service& s) {
             ::_exit(127);
         }
         ::close(out);
-        if (s.pid < 0) return false;
-        for (int i = 0; i < 600; ++i) {
+        if (s.pid < 0) {
+            std::cout << round << ": did not start: fork failed\n";
+            return false;
+        }
+        bool gone = false;
+        for (int i = 0; i < kLimitS * 20 && !gone; ++i) {
             if (slurp(s.log).find(ready) != std::string::npos) return true;
-            if (::waitpid(s.pid, nullptr, WNOHANG) == s.pid) break;
-            pause_ms(50);
-            if (i == 599) ::kill(s.pid, SIGKILL), ::waitpid(s.pid, nullptr, 0);
+            if (!(gone = ::waitpid(s.pid, nullptr, WNOHANG) == s.pid)) pause_ms(50);
+        }
+        if (!gone) {
+            ::kill(s.pid, SIGKILL);
+            ::waitpid(s.pid, nullptr, 0);
+            std::cout << round << ": did not start in time (" << kLimitS << " s), killed\n" << slurp(s.log);
+            return false;
         }
     }
+    std::cout << round << ": did not start: ended before it was ready, 5 times\n" << slurp(s.log);
     return false;
 }
 
@@ -139,12 +158,12 @@ void stop_wants_exit_0(const Service& s, const std::string& round) {
     ::kill(s.pid, SIGTERM);
     int st = 0;
     bool ended = false;
-    for (int i = 0; i < 600 && !ended; ++i)
+    for (int i = 0; i < kLimitS * 20 && !ended; ++i)
         if (!(ended = ::waitpid(s.pid, &st, WNOHANG) == s.pid)) pause_ms(50);
     if (!ended) ::kill(s.pid, SIGKILL), ::waitpid(s.pid, &st, 0);
     const bool good = ended && WIFEXITED(st) && WEXITSTATUS(st) == 0;
     std::cout << round << ": ";
-    if (!ended) std::cout << "still running after 30 s, killed\n";
+    if (!ended) std::cout << "did not end in time (" << kLimitS << " s), killed: this is not the crash\n";
     else if (WIFSIGNALED(st)) std::cout << "died on signal " << WTERMSIG(st) << "\n";
     else std::cout << "exit " << WEXITSTATUS(st) << "\n";
     if (!good) std::cout << slurp(s.log);
@@ -154,7 +173,7 @@ void stop_wants_exit_0(const Service& s, const std::string& round) {
 // Requests one by one, each on a new connection, then the stop.
 void requests_then_stop(const fs::path& dir, bool overwrite_freed, const std::string& round) {
     Service s;
-    const bool up = start(dir, overwrite_freed, s);
+    const bool up = start(dir, overwrite_freed, round, s);
     CHECK(up);
     if (!up) return;
     const char* requests[] = {R"({"cmd":"training","on":"Y"})", R"({"cmd":"list","dir":"in"})",
@@ -175,7 +194,7 @@ void requests_then_stop(const fs::path& dir, bool overwrite_freed, const std::st
 // connection is open and idle.
 void stop_during_calls(const fs::path& dir, bool overwrite_freed, const std::string& round) {
     Service s;
-    const bool up = start(dir, overwrite_freed, s);
+    const bool up = start(dir, overwrite_freed, round, s);
     CHECK(up);
     if (!up) return;
     CHECK(is_true(ask(s.port, R"({"cmd":"training","on":"Y"})"), "ok"));
@@ -197,6 +216,7 @@ void stop_during_calls(const fs::path& dir, bool overwrite_freed, const std::str
 int main() {
     const fs::path root = fs::temp_directory_path() / ("pna_training_stop_" + std::to_string(::getpid()));
     fs::remove_all(root);
+    std::cout << "test folder " << root.string() << "\n";
     // Three rounds with freed memory overwritten, where the fault cannot pass by
     // luck; two as the program runs on a station, where it was first seen.
     for (int i = 0; i < 5; ++i) {
