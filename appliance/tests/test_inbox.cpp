@@ -12,6 +12,7 @@
 #include "../src/keys.h"
 #include "../src/loopback_modem.h"
 #include "../src/ops.h"
+#include "../src/station_view.h"
 #include "check.h"
 #include "order_question.h"
 #include "services_fixture.h"
