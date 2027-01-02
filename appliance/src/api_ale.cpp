@@ -126,6 +126,31 @@ std::string refusal(const GaleKeyReply& r, const char* none) {
     return "the station controller: " + (why.empty() ? std::string(none) : why);
 }
 
+// The oldest reading that still counts, s: the controller's own bound for status.ale.channel (mARScom-station
+// tools/ale_ctl.py channel_view, its STATUS every 5 s and 1 s more).
+constexpr double kChannelFreshS = 6.0;
+
+// ale_calls' ale.channel, a label only, from the controller's status.ale.channel: busy or clear only in the
+// controller's own word, of a running ale-link and a reading no older than kChannelFreshS; anything else is unknown.
+// over_db (the level over the noise floor) and why (a short plain word) come only with a reading that is taken.
+void write_channel(JsonWriter& w, const JsonValue* x, bool running) {
+    static const JsonValue none;
+    const JsonValue& c = x ? *x : none;
+    std::string state = str_of(c, "state");
+    const JsonValue* age = member(c, "age_s");
+    const bool fresh = age && age->type == JsonValue::Type::Number && age->n >= 0 && age->n <= kChannelFreshS;
+    const bool taken = running && (state == "unknown" || (fresh && (state == "busy" || state == "clear")));
+    w.begin_object("channel").field("state", taken ? state : std::string("unknown"));
+    if (taken) {
+        const JsonValue* over = member(c, "over_db");
+        if (over && over->type == JsonValue::Type::Number && std::isfinite(over->n)) w.raw("over_db", ms_text(over));
+        const std::string why = str_of(c, "why");
+        if (!why.empty() && why.size() <= 32 && why.find_first_not_of("abcdefghijklmnopqrstuvwxyz_-") == std::string::npos)
+            w.field("why", why);
+    }
+    w.end_object();
+}
+
 // The controller's `status`, or ok false with why.
 bool read_status(GaleKey& gk, JsonValue& out, std::string* why) {
     GaleKeyReply r = gk.ask_within("{\"cmd\":\"status\"}", kAleReadMs);
@@ -474,6 +499,7 @@ std::string calls_reply(AleHost& core, GaleKey& gk) {
         .field("lqa_select", bool_of(a, "lqa_select"))
         .field("service", str_of(a, "service"))
         .field("why", no_ale(st).empty() ? str_of(a, "why") : no_ale(st));
+    write_channel(w, member(a, "channel"), bool_of(a, "running"));
     if (const auto* choices = member(a, "follow_on"); choices && choices->is_array()) {
         w.begin_array("follow_on");
         for (const auto& item : choices->arr) {
