@@ -144,7 +144,7 @@ static std::string read_file(const fs::path& p) {
     return ss.str();
 }
 
-// The member's form calls, as gale-term sends them.
+// The member's form calls, as the operator screen sends them.
 static JsonValue form(Core& c, const std::string& id, std::vector<std::pair<std::string, std::string>> values) {
     std::string line = "{\"cmd\":\"form_submit\",\"service\":\"mars\",\"form\":\"" + id + "\"";
     for (auto& [k, v] : values) line += ",\"" + k + "\":\"" + esc(v) + "\"";

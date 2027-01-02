@@ -6,7 +6,7 @@ tests"). Codec2 is our own test coder, between our own units. It is not MELPe an
 interop: nothing else on the air decodes it. No MELPe coder is shipped (section 6).
 
 gale-voice runs Codec2's command-line coders `c2enc` and `c2dec` and gale-tx. It keys no radio
-and opens no audio device. gale-term's Voice view (`docs/gale-term.md`, Voice) calls it. The
+and opens no audio device. Other tools call it. The
 WAV it queues can be keyed, like any queued WAV, by Send's `k` into the dummy load (stage 6a,
 `docs/m8-dummy-load.md`).
 
@@ -26,8 +26,7 @@ gale-voice send --in SPEECH.wav --mode MODE --payload BASE.bin --out BASE.wav [-
 - `send`: encodes to `BASE.bin`, then runs `gale-tx --waveform 110a --mode MODE --in BASE.bin
   --out BASE.wav`, with `--level-dbfs D` added when given (without it, gale-tx's own default
   level). It prints gale-tx's JSON line with a `codec2` entry added. MODE is `1200S`,
-  `1200L` or `2400S`. gale-term's Voice view passes `--level-dbfs -10` (`docs/gale-term.md`,
-  Send).
+  `1200L` or `2400S`. A caller that wants a quieter burst passes `--level-dbfs -10`.
 - Exit 0 on success. Exit 2 for a refused request: bad input, a mode not offered, a file that
   is not Codec2, or a payload gale-tx refuses. Exit 1 when `c2enc`, `c2dec` or gale-tx is
   missing or fails. On a non-zero exit nothing is left at the output paths.
@@ -83,11 +82,9 @@ and unpacked with `dpkg-deb -x` under the worktree's `.tmp/`. Nothing was instal
 root was needed.
 
 How it ships:
-- `scripts/install_gale_term.sh` unpacks the same two packages the same way, on munin. It
-  checks them against the SHA256 pinned in the script and installs `c2enc`, `c2dec`,
-  `libcodec2.so.1.2` and the two copyright files to HOST's
-  `~/.local/lib/greybeard-ale/codec2-1.2.0-2build1/`. tty1's drop-in sets
-  `GALE_CODEC2_ROOT` to that directory (`docs/gale-term.md`, On a unit's console).
+- On a host without the package, unpack the same two packages into one directory
+  (for example `~/.local/lib/greybeard-ale/codec2-1.2.0-2build1/`: `c2enc`, `c2dec`,
+  `libcodec2.so.1.2` and the two copyright files) and set `GALE_CODEC2_ROOT` to it.
 - The factory image carries Ubuntu's `codec2` package (`image/mkosi.conf`), in the public and
   the private image alike, so `c2enc` and `c2dec` are on `PATH`.
 
@@ -136,10 +133,10 @@ No recording of a person is used, so the sample carries no licence beyond the re
 - Fading or multipath channels: white noise only.
 - Codec2 on the HP's image: the image does not carry the `codec2` package.
 
-`tests/test_gale_voice.py` covers gale-voice and the Voice view with stand-in coders.
-`VoiceLoopback` runs the same chain from the screen with the real coders: it sends a WAV
-from the Voice view, receives it, plays it from the view, and compares the decoded speech
-with a direct decode.
+`tests/test_gale_voice.py` covers gale-voice with stand-in coders.
+`VoiceLoopback` runs the same chain with the real coders: it sends a WAV with
+`gale-voice send`, receives it, decodes it with `gale-voice decode`, and compares the decoded
+speech with a direct decode.
 
 ## References
 

@@ -178,8 +178,7 @@ void usage() {
         "                        cards, handouts, forms, guide, bbs-rules\n"
         "  --book-auto-add-heard yes|no  add stations heard to the book, in the service of\n"
         "                        the channel heard on (default no; the operator sets it)\n"
-        "  --help-unit NAME      this unit's name for GUIDE's Ask: alpha-NN, gangleri or har\n"
-        "                        (help_ask is refused until it is set)\n"
+        "  --help-unit NAME      the unit name GUIDE's Ask sends: alpha-NN (default alpha-1)\n"
         "  --help-runner HOST:PORT  the local help runner (default 127.0.0.1:7381)\n"
         "  --help-timeout-s N    seconds to wait for the help runner (default 330)\n"
         "  --scan-via controller|scanner  with --link controller, the scan is asked of the\n"
@@ -795,8 +794,12 @@ int main(int argc, char** argv) {
     bool first_start_needed = false;
     if (pair.empty() && station.empty()) {
         std::string saved;
-        if (first_start::saved_call(db_dir, saved)) station = saved;
-        else first_start_needed = true;
+        if (first_start::saved_call(db_dir, saved)) {
+            station = saved;
+            settings::running_call(station);
+        } else {
+            first_start_needed = true;
+        }
     }
 
     if (check_only) {
@@ -974,6 +977,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         if (station.empty()) return 0;  // stopped before setup
+        settings::running_call(station);
         log_line(station, "call set at first start; starting the station");
     }
 
@@ -1101,6 +1105,7 @@ int main(int argc, char** argv) {
 
     while (!g_stop) std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
+    ApiServer::stop_waiting();  // the servers' stops join the threads that wait
     for (auto& s : stations) {
         if (s.web) s.web->stop();
         if (s.api) s.api->stop();

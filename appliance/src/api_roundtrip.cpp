@@ -23,7 +23,7 @@ std::mutex g_mu;
 RoundtripConfig g_cfg;
 
 // The scrub station_view runs over text read from another program (rx_log,
-// captures): printable ASCII only, as gale_term.py's printable(), then
+// captures): printable ASCII only, as the former text terminal's printable(), then
 // no_frequency.
 std::string printable(const std::string& s) {
     std::string o;

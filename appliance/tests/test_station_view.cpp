@@ -236,7 +236,7 @@ static void units() {
         CHECK(m.size() == 1 && m[0].service == "mars");
     }
 
-    // A word is valid only as gale_term.py's valid_word.
+    // A word is valid only as the former text terminal's valid_word.
     sv::Word w;
     CHECK(sv::parse_word(word(1.8e9, 10000.0, "TIS", "AB1"), &w) && w.type == "TIS" && w.window == 1 && w.engine == "local");
     CHECK(!sv::parse_word(R"({"unix":1,"khz":1,"type":"TO","chars":"X","word":"zz","sinad":1})", &w));
@@ -786,6 +786,9 @@ int main() {
             fs::rename(gale / "words-20200101.jsonl", gale / "hold2.jsonl.x");
             wh = sub(parsed(api(*core, R"({"cmd":"station_health"})")), "words_last_hour");
             CHECK(bl(wh, "available") && nm(wh, "words") == 3 && contains(str(wh, "why"), "no word log"));
+            // Two logs are missing (the station's and another service's): the
+            // reason stands one time, with no path (web#67).
+            CHECK(str(wh, "why") == "no word log");
             fs::rename(gale / "hold.jsonl.x", gale / "words-20991231.jsonl");
             fs::rename(gale / "hold2.jsonl.x", gale / "words-20200101.jsonl");
             fs::remove_all(gale / "amateur");

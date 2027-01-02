@@ -1,10 +1,10 @@
 # gale-web: operator screen as a kiosk web app — build spec v1.1 (v1.1: section 8, complexity)
 
 Owner of this spec: MARS core coordinator (pilot, "duet"). Builder: Ymir (greybeard-ale).
-Replaces gale-term as the operator screen on tty1. gale-term stays as the fallback (tty2, SSH, serial).
+Replaces the former text terminal as the operator screen on tty1. The text terminal has been removed.
 Decided by Alex, Nov 25 2026: "your terminal ui is pretty terrable"; "we donthave to stick with ascii terminal,
 just that style"; option 1 (kiosk web screen); Vite + React like Alex's other apps; "no need to meet the current
-hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps gale-term until then.
+hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps the text terminal until then (since removed).
 
 Everything here is decided. The screens, screen ids, keys, core calls and safety rules are the ones in
 gale-term-mm-bbs-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
@@ -93,8 +93,7 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
   `alias_del`, `route_list`, `route_set`, `route_del`, `route_move`, `route_rerun`, `parts_queue`,
   `parts_queue_send`, `parts_queue_drop`, `status`, `key_prepare`, `key_confirm`, `key_cancel`, `standing_prepare`,
   `standing_off`, `key_status`, plus compose/outbox calls gale-term already uses).
-  Same names, same fields as the text spec. A stub (`src/core/stub.ts`) answers all of them from fixtures for
-  dev and Playwright; `?stub=1` selects it in dev builds only.
+  Same names, same fields as the text spec.
 - Polling: `status` every 1 s; activity tails every 2 s with `after`; lists refresh after any action that changes them.
 - Connection lost: the status strip shows CORE DOWN in red, screens keep the last data greyed, reconnect every 2 s.
   No action that changes anything is allowed while down.
@@ -104,8 +103,8 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
 - tty1: `cage -- chromium --kiosk --app=http://127.0.0.1:4101/ --no-first-run --noerrdialogs
   --disable-translate --disable-features=Translate,MediaRouter --disable-pinch --overscroll-history-navigation=0
   --user-data-dir=/var/lib/gale/chromium` started by a systemd unit after the core, restarted on exit.
-- tty2: gale-term as today (fallback, `--core-port 4100`). SSH and serial still get gale-term.
-- No other apps, no desktop, no browser UI. Ctrl+Alt+F2 reaches gale-term.
+- The text terminal is removed: a station with no browser has no operator screen.
+- No other apps, no desktop, no browser UI.
 
 ## 7. Build order (each step: screens + guide pages + walk test, then deploy)
 

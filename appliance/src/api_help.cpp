@@ -77,11 +77,12 @@ std::string help_ask(AleHost& core, std::map<std::string, std::string>& req) {
         w.begin_object().field("ok", false).field("error", m).end_object();
         return w.str();
     };
-    const std::string unit = settings::value("help-unit");
-    const bool alpha = unit.size() > 6 && unit.compare(0, 6, "alpha-") == 0 &&
-                       std::all_of(unit.begin() + 6, unit.end(), [](unsigned char c) { return std::isdigit(c); });
-    if (!alpha && unit != "gangleri" && unit != "har")
-        return err("help-unit is not set: set it in appliance.conf to alpha-NN, gangleri or har");
+    // The runner takes alpha-NN only. No help-unit line is needed; one that
+    // has another word (a station name of before) still loads.
+    std::string unit = settings::value("help-unit");
+    if (unit.size() <= 6 || unit.compare(0, 6, "alpha-") != 0 ||
+        !std::all_of(unit.begin() + 6, unit.end(), [](unsigned char c) { return std::isdigit(c); }))
+        unit = "alpha-1";
     std::string host = "127.0.0.1", why, question;
     int port = 7381;
     if (const std::string r = settings::value("help-runner"); !r.empty() && !help::parse_runner(r, &host, &port))
@@ -111,11 +112,19 @@ std::string help_ask(AleHost& core, std::map<std::string, std::string>& req) {
         return err("not asked: " + why);
     int status = 0;
     std::string reply;
-    const bool got = help::post_json(host, port, "/ask", body, timeout_s * 1000, &status, &reply, &why);
+    bool nobody = false;
+    const bool got = help::post_json(host, port, "/ask", body, timeout_s * 1000, &status, &reply, &why, &nobody);
+    // The core cannot tell a runner that was never installed from one that
+    // does not run: one text for both.
+    if (nobody)
+        return err("Ask is not installed on this station, or it is not running. "
+                   "See https://github.com/Alex-Pennington/mARScom-ask");
     return help::answer_reply(got, status, reply);
 }
 
 }  // namespace
+
+void stop_help_waiting() { help::stop_waiting(); }
 
 std::optional<std::string> handle_help(AleHost& host, const std::string& cmd, std::map<std::string, std::string>& req,
                                        bool training) {

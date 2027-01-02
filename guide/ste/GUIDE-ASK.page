@@ -1,4 +1,4 @@
-; EN_SHA256 1354594666b878e76b843e3f7737e23e1258b9b57b0ed31a08669bc8699a19ca
+; EN_SHA256 b1b9f57a5f4973d4bf324d676016f69879c468f56f048ac4a9d444c010942f22
 PAGE GUIDE-ASK
 TITLE Ask for help
 KIND topic
@@ -11,16 +11,20 @@ the first topic, Left opens Ask, the last topic in GUIDE.
 Type your question. Press Enter. The box shows waiting. The answer can take
 some minutes.
 
-A help agent reads the station program code and the guide pages to answer
-you. It never operates the station. It sends nothing, keys nothing and
-changes nothing.
+The AI of the station owner answers you. It has full tools. It operates as
+the user of the station. It does not only answer. It can change the station,
+its messages, records and settings. It does not ask you first. It can
+transmit. The AI can give the transmit confirmations itself. The AI can set
+radio silence (EMCON) to off. Thus the confirmations and EMCON do not
+protect you from the AI. Do not ask for a change that you do not want.
 
-The agent sees the text of your question. It sees the unit name,
+The AI sees the text of your question. It sees the unit name,
 software version, screen language, services, radios, EMCON state and
 current faults of the station. It sees the screen titles, labels, key hints
 and the IDs of screen parts. It does not take message text, keys,
 recordings, frequencies or calls from the screen. Do not type this data in
-a question.
+a question. The AI can also read the data that you can read on the station.
+The data that it reads goes to the AI company.
 
 If your question is unclear, the answer gives numbered options. Press a
 number from 1 to 9 to select an option. You can also type a new question.
@@ -36,15 +40,15 @@ to remove the outlines and numbers.
 "Help cannot be reached from this station now" means the station has no
 network or the help service is unavailable. Try again later.
 
-"Help cannot answer this question" means the agent refused the question.
+"Help cannot answer this question" means the AI refused the question.
 Use different words to ask the question.
 
 An error line that starts with "not asked" or gives the name of a setting
 is a station fault. Another try does not correct it. Tell the station
 manager.
 
-In training, Ask still reads data about the real station. It does not see
-your practice traffic.
+In training, Ask still operates on the real station. It reads data about the
+real station. It can change the real station.
 END
 BEGIN_EXAMPLE
 You want to mark a message as processed in the In Box. Press ?. From the

@@ -416,6 +416,22 @@ int main() {
     CHECK(ok_of(v) && v.get("emcon")->b && v.get("emcon_cause")->s == "operator");  // the question only
     v = parsed(AleApi::handle(host, R"({"cmd":"emcon","on":"N","confirm":"Y","prepare_id":")" + v.get("prepare_id")->s + "\"}"));
     CHECK(ok_of(v) && !v.get("emcon")->b && !host.emcon());
+    // EMCON on, when on already, voids the question asked before it: the y on its way does not release.
+    {
+        auto emcon = [&](const std::string& fields) {
+            return parsed(AleApi::handle(host, R"({"cmd":"emcon",)" + fields + "}"));
+        };
+        auto yes = [&](const std::string& id) { return emcon(R"("on":"N","confirm":"Y","prepare_id":")" + id + "\""); };
+        CHECK(emcon(R"("on":"Y")").get("emcon")->b);
+        const std::string before = emcon(R"("on":"N")").get("prepare_id")->s;
+        CHECK(emcon(R"("on":"Y")").get("emcon_cause")->s == "operator");
+        v = yes(before);
+        CHECK(ok_of(v) && v.get("emcon")->b && host.emcon() && v.get("released") && !v.get("released")->b);
+        const std::string after = v.get("prepare_id") ? v.get("prepare_id")->s : std::string();
+        CHECK(after.size() == 16 && after != before);
+        v = yes(after);
+        CHECK(ok_of(v) && !v.get("emcon")->b && !host.emcon());
+    }
     v = parsed(AleApi::handle(host, R"({"cmd":"rx_raw"})"));
     CHECK(ok_of(v) && v.get("text") && v.get("text")->s.empty());
     v = parsed(AleApi::handle(host, R"({"cmd":"station_log"})"));
@@ -427,7 +443,7 @@ int main() {
     v = parsed(AleApi::handle(host, R"({"cmd":"guide_list"})"));
     CHECK(ok_of(v) && v.get("pages") && !v.get("pages")->arr.empty());
     v = parsed(AleApi::handle(host, R"({"cmd":"help_ask","question":"q","screen":"{}"})"));
-    CHECK(!ok_of(v));  // no help-unit set here: refused, not failed
+    CHECK(!ok_of(v));  // a screen with no id: refused, not failed
     v = parsed(AleApi::handle(host, R"({"cmd":"keying_settings"})"));
     CHECK(ok_of(v));
     v = parsed(AleApi::handle(host, R"({"cmd":"send","to":"X"})"));

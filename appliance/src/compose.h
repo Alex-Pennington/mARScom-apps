@@ -83,6 +83,10 @@ bool own_call(const std::string& call);
 // call is one that the message rules do not take (kept for ALE calls).
 std::string call_problem(const std::string& name, const std::string& call);
 std::string call_repair(const std::string& name);
+// The same for a collective's member that the book doesn't have, and that is
+// no call messages take.
+std::string member_problem(const std::string& collective, const std::string& member);
+std::string member_repair(const std::string& collective, const std::string& member);
 
 // Format eligibility (docs/api.md, Services). The cipher lock applies even
 // when the service lists an enciphered procedure in messages.formats.
@@ -110,6 +114,7 @@ struct BookHit {
     std::string service;              // the entry's service
     std::vector<std::string> calls;   // the calls it sends to over the air
     std::vector<std::string> unknown; // collective members the book doesn't have
+    std::vector<std::pair<std::string, std::string>> unusable;  // Resolved::unusable
 };
 
 // What the defaults are filled from.

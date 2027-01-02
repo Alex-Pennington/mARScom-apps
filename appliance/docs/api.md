@@ -83,7 +83,7 @@ mode: the API port answers only these two calls until the call is given.
   `station` setting take the same. A station that has another call, up to 16
   characters, keeps it and starts. A host with no messages takes 1 to 16.
 
-gale-term shows this as its first-run screen when `setup_needed` is true.
+The operator web page shows this as its first-run screen when `setup_needed` is true.
 In setup mode the form calls below also answer, for the SETUP form only.
 
 Once the call is set, the running station answers `setup_status` too, so a
@@ -146,7 +146,7 @@ serves the kiosk screen, on 127.0.0.1 only, no TLS
 ## Forms
 
 Every document a box needs from level zero is entered by a form drawn from
-a template (docs/forms.md). gale-term needs no code per form: it draws what
+a template (docs/forms.md). The web page needs no code per form: it draws what
 `form_get` returns and sends it back with `form_submit`. Field values go at
 the top level of the request, beside `cmd` and `form`.
 
@@ -207,8 +207,12 @@ to draw. These answer in setup mode too, from the built-in pages.
 - `guide_start {language?}`: the walkthrough. `steps` (each `n`, `id`, `title`, `form`,
   `screen`, `how`, `done`), `done`, `of`, `next`, `next_title`,
   `next_screen`, and the START page.
-- `help_ask {question, screen, thread?, choice?}`: GUIDE's Ask (greybeard-ale #167). Read only:
-  it changes nothing on the station, keys nothing and sends no message. The
+- `help_ask {question, screen, thread?, choice?}`: GUIDE's Ask (greybeard-ale #167). The core
+  itself changes nothing, keys nothing and sends no message. The program behind
+  the runner is the station owner's: mARScom-ask runs the user's own AI with full
+  tools, and it can change the station and transmit. It can give the transmit
+  confirmations itself and can turn EMCON off, so neither protects the operator
+  from it. The
   `question` is what the operator typed. The `screen` is the snapshot gale-web
   took, as the JSON text of `{id, lines[], elements[{testid, text}]}` (a request
   is one flat object, so the lists ride in a string); any other member is
@@ -219,12 +223,14 @@ to draw. These answer in setup mode too, from the built-in pages.
   from what the core holds, nothing else. It posts that to the runner and
   returns the runner's answer as it came: `ok`, `version`, `question_id`,
   `status` (`answered`, `refused` or `not-reachable`), `lines`, and `highlights`
-  and `draft_issue` when the runner gave them. The runner not answering (not
-  listening, no answer in time, or not an answer) is `status` `not-reachable`
-  with no `lines`; the runner turning the question's shape down is `refused`
-  with none: the words for both come from the language sheet. A call with no
-  question, a snapshot without the shape, or no `help-unit` set is `ok` false
-  with `error`, and nothing is sent. Ask keeps a conversation going
+  and `draft_issue` when the runner gave them. The runner not answering (no
+  answer in time, or not an answer) is `status` `not-reachable` with no `lines`;
+  the runner turning the question's shape down is `refused` with none: the words
+  for both come from the language sheet. A connection refused (nothing listens)
+  is `ok` false with an `error` that says Ask is not installed or not running and
+  gives the address of mARScom-ask. A call with no question or a snapshot without
+  the shape is `ok` false with `error`, and nothing is sent. A stop of the core
+  ends a wait for the runner. Ask keeps a conversation going
   (greybeard-ale #167, "Build both"): `thread` (optional, 1 to 64 of
   `A-Za-z0-9_-`) is the `thread` of the previous answer, and absent starts a
   new conversation; `choice` (optional, an integer 1 to 9) is the number the
@@ -239,7 +245,8 @@ to draw. These answer in setup mode too, from the built-in pages.
   recordings, frequencies, channel ids, call signs or serials in what it
   gathers; the screen's lines and elements go on as gale-web gave them, so
   gale-web leaves those out of the snapshot. Settings (appliance.conf, locked):
-  `help-unit` (`alpha-NN`, `gangleri` or `har`; the core never sends its call),
+  `help-unit` (optional, `alpha-NN`; without it, or with another word, the core
+  sends `alpha-1`; it never sends its call),
   `help-runner` (`HOST:PORT`, default `127.0.0.1:7381`, POST `/ask`) and
   `help-timeout-s` (default 330, over the runner's own 300). While training is
   on, it answers as it does at other times (the facts are the real station's).
@@ -389,7 +396,7 @@ It is left out when no tuner socket is set or nothing answers on it.
 its state; `gale_key` is the state of gale-key itself:
 
     "keying":{"controller":"not answering","gale_key":"not known","socket":"/run/gale-rx/control.sock",
-      "why":"the station controller isn't running (no socket at /run/gale-rx/control.sock): nothing is keyed, bursts stay written",
+      "why":"the station controller isn't running: nothing is keyed, bursts stay written",
       "standing":[],"held":0,"answers_written":0}
 
 - `controller`: `answering` (the last request had its reply), `busy` (the
@@ -412,6 +419,10 @@ its state; `gale_key` is the state of gale-key itself:
 - `fitted`: the same as `gale_key_fitted` (whether a gale-key is fitted, not
   whether the station keys: `controller` says that), with `why` the
   controller's words as above and `gale_key_why` the reason none is fitted.
+- `no_radio`: present and true when the station controller's status says that
+  this station has no radio (radio = none). It is absent when the station has a
+  radio and also when this is not known, for example when the controller does
+  not answer.
 - `standing`: the standing modes on (`machine`, `routing`, `auto_qsl`, `ale`).
 - `grants`: the controller's active standing grants as `{service, mode}`
   rows. Each row names the service that authorized that mode. An empty
@@ -927,7 +938,10 @@ With the station book, compose understands its names:
   is empty, the first of the routing indicators or called stations is looked
   up the same way, so CALLS IRONSIDE goes to the call the book gives
   IRONSIDE. A tip says where it goes; a collective member the book doesn't have
-  gets a warning and goes as written.
+  gets a warning and goes as written. One that is no call messages take (3 to 12
+  of A-Z, 0-9 and -, with one letter or more, no - first or last; a routing
+  indicator is such a call) is an error, and nothing is queued: `<collective>
+  lists <member>, which messages do not take.`
 - A short name in To. A field that says who the message is for (`routing`,
   `calls`, `call`) takes the book's name of a station where the heading needs
   a call sign or routing indicator. The call takes the place of the name before
@@ -977,7 +991,7 @@ station's key; `"sign":"N"` sends it unsigned, and `signed` in the reply says
 which. A message is signed only in a service whose address is the keypair's call
 (Services, "One keypair, one call"). In any other service it goes unsigned,
 `signed` is false, and the reply carries `unsigned_why`: "the S service's address
-A is not this station's keypair C: sent unsigned". The same line is logged on
+A is not this station's keypair C: not signed". The same line is logged on
 each copy. Codress (`ACP127_CODRESS`) takes `key`, one of the indicators
 `compose_form` offers, and each copy is enciphered under it; `codress_key` in
 the reply names the key used. `"hold":"Y"` queues it held, to go when it is
@@ -1050,6 +1064,11 @@ else `a capture`. Each line goes to standard output as the log holds it.
 "created_at","updated_at","body","sends","last_error"?,"receipted","receipt","receipt_for","delivery_state"?}]}`
 
 `sends` counts how many times a message went out whole on the air.
+
+For our own message (`direction` `out`), `to` is the station to which this row
+goes. For a message through another station, that is the next station, not the
+last addressee. The heading of the opened message keeps the address as it was
+written, for example the name of a collective.
 
 - `receipted` and `receipt`, on a message this station sent (`direction`
   `out`): whether its QSL receipt came back from the station it went to.
@@ -1181,7 +1200,11 @@ is never added.
 
 `send` uses the book: a station name goes to its call, and a collective sends
 one copy to each member, returned as `ids`. A name the book doesn't have goes as
-written. `send` to `ALL` is a broadcast: every station takes it, none acks it,
+written; a collective's member that the book doesn't have must be a call that
+messages take, or the whole send is refused before a copy is queued:
+`refused: <collective> lists <member>, which messages do not take. In BOOK, add
+<member> with a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more, or
+remove it from <collective>.` `send` to `ALL` is a broadcast: every station takes it, none acks it,
 and it is marked sent once it is on the air. No station may be called ALL.
 
 Optional `payload_mode` selects a data mode from the destination service's
@@ -1942,7 +1965,7 @@ the operator edits every other setting, the station call included.
   an `action` row (`service-calls`, `cipher`) `call` in place of the value:
   the call that sets it. `type` is `text`, `int`, `bool` (`yes`/`no`),
   `choice`, `call`, `list` or `action`. `source` is `operator`, `command
-  line`, `config` or `default`. `applies` is `now` or
+  line`, `config` or `default`; for the station call also `first start`. `applies` is `now` or
   `restart`; `pending_restart` is true when the saved value differs from the
   one in force since start. `group` filters (Station, Services, Keying,
   Display, Traffic, Book); locked rows show only with `all:"Y"`.
@@ -2204,7 +2227,7 @@ doesn't edit it.
   overloads_total?, gap_visits?, local_visits?}`.
 - `scanner_log {available, state: running|stopped|stale (2 min), age_s, since,
   stopped, link: up|down|null, last_visit: engine|local|null, overloads,
-  restarts}`: counts since the last start, read as gale-term read them.
+  restarts}`: counts since the last start, read as the operator screen reads them.
 - `radio_table {radios[], status_at, status_age_s, status_ok, radios_why?}`:
   the station's radios, one row per row of the station controller's radio
   table, exactly as `receivers_status` gives `radios` and its status fields
@@ -2231,8 +2254,8 @@ doesn't edit it.
   table and the station's `words` log are read, each file once, and a word in
   two logs is counted once. `sources[]` is the logs read, `{service, file}`
   (`service` null for the station's own). `available` is false, with `why`,
-  only when no log could be read; `why` also names a log that could not be
-  read beside ones that could. On a station with no scanner fitted (below)
+  only when no log could be read; `why` also says that a log could not be
+  read beside ones that could (it names no log). On a station with no scanner fitted (below)
   and no log, `why` is "no scanner is fitted: the station controller's radio
   table has no receiver that scans".
 - `scanner {reachable, state, engine, clock, fitted?, why?}` or null. When the
@@ -2765,7 +2788,11 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   `all=Y`): each has `id`, `from`, `kind`, `tag`, `missing` and `states`, one
   per part: `waiting` (in the queue), `held` (for a net slot), `sent`,
   `not_ours` (never sent to that
-  station) or `unchecked` (the signature can't be checked here).
+  station) or `unchecked` (the signature can't be checked here). An
+  `unchecked` part is checked again at each `parts_list`, `parts_queue` and
+  `parts_queue_send`. When the signature then checks, the part becomes
+  `waiting` or `not_ours`, and its station is the signer. A `dropped` part of
+  the same request stays dropped and takes the signer as its station.
 - `parts_request {id}`: asks the set's sender for the missing parts, by
   number, in a signed message. Returns `to`, `tag`, `id` (the request sent)
   and `asked`.
@@ -2783,7 +2810,21 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   first part this station sent of that block, to open in MSG-VIEW), `kind`,
   `tag`, `title`, `station`, `parts` ("2 4"), `asked`, `age_s` and `state`:
   `WAIT` (can go now), `HELD-EMCON`, `HELD-NET` (held in the outbox
-  for a net slot), `SENT` or `DROPPED`.
+  for a net slot), `SENT` or `DROPPED`, and `name_unproven` (true on a
+  `DROPPED` row whose `station` no signature proves now: a request dropped
+  while unchecked, or whose message or card is gone).
+  `unchecked_rows` lists the requests whose signature can't be taken, newest
+  first, at most `limit`; `unchecked_more` is the number of such requests not
+  listed.
+  Each has `request`, `station` (the call the message says it
+  is from: not proven), `signer` (the call on the signature line, or empty),
+  `kind`, `tag`, `parts`, `asked`, `why` (`no_card`, `bad_signature`,
+  `not_signed` or `no_message`) and `reason` (the same in words). Nothing is
+  sent for these requests. For `no_card`: get the station card of `signer`,
+  load it (`card_import`) and check it by voice (`card_check`). The next
+  `parts_queue` then puts the request in the queue, and it waits there for
+  `parts_queue_send`. A card that is loaded and not yet checked by voice is
+  enough for the signature, as for a request that comes in after the card.
 - `parts_queue_send {when, net, request}`: sends the queue, or with `request`
   only the parts that request asked for, pooled with every station asking for the
   same part. Returns `request` when given. `when=NOW` (the default;
@@ -2793,9 +2834,9 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   `sent` (each `id`, `tag`, `part`, `to`, `stations`), `sends`, `stations`,
   `held`, `failed`
   and `left` (what stays in the queue).
-- `parts_queue_drop {request, part}`: drops a request's parts still waiting
-  (one of them with `part`). Returns
-  `request`, `station`, `dropped`. Refused when nothing is left to drop.
+- `parts_queue_drop {request, part}`: drops a request's parts still waiting,
+  `unchecked` or `not_ours` (one of them with `part`). Returns `request`,
+  `station`, `dropped`. Refused when nothing is left to drop.
 
 ### Keymaster
 
@@ -2874,7 +2915,8 @@ Incoming: `received`, and:
 
 `{"cmd":"emcon","on":"Y"}` → `{"ok":true,"emcon":true,"emcon_cause":"operator"}`.
 Nothing is sent, acks included, until the operator releases it. Without `on` it
-only reports.
+only reports. `on` `Y` voids each `prepare_id` asked before it, also when EMCON
+is on already; `emcon_cause` then stays as it is.
 
 **Each start of the core is in EMCON**, whatever it was before: a restart, a
 crash, a new installation. `emcon_cause` is then `restart` (`operator` when the
@@ -2932,10 +2974,17 @@ of EMCON: it has no radio, and its lessons send.
   `"<id> has been handed to the station controller; wait for its result"`. A
   requeue then would key the same message twice. When the result comes back
   (keyed, refused, or unknown) the message moves on and `requeue` works.
-- `cancel` of such a message is allowed, and is the way out when no result
-  comes. It cannot stop a key already under way. The log says the message had
-  been handed to the station controller: check it before requeueing a
-  cancelled one.
+- `cancel` of such a message cannot stop a key already under way, so it is
+  refused while the result can still come (300 s from the hand-down, and from
+  a start of the core that finds it handed down): `"<id> is already with the
+  transmitter and can be on the air. Wait for its result. If no result comes in
+  5 minutes, cancel it again."` The message stays `written` and its result
+  decides its state (`sent` when it keyed, `failed` when it did not).
+- After that time `cancel` is allowed, and is the way out when no result
+  comes. The log says that the message may have been transmitted: check it
+  before requeueing a cancelled one. A result that comes later and says keyed
+  sets it to `sent`; one that says it is not known sets it to `failed`,
+  "result unknown". To stop a transmission, use EMCON.
 - After a `release` or a `requeue` the message is the operator's own, even
   when it was an automatic send (machine, routing, auto-QSL): no standing
   grant keys its new burst, only `key_prepare` and the operator's y.
@@ -2980,6 +3029,8 @@ Under rules that send transmission sections (ACP 127 208.e, ACP 126 410),
 `send_acp127`, `send_file`, `send_acp126` and `net_callup` queue one message a
 section and add `ids`, the id of each, when there is more than one;
 `parse_traffic` adds `section` and `sections`. The MARS rules send none.
+`send_acp127`, `send_file`, `send_acp126` and `net_callup` ask the queue before
+they take a serial number: a refused call uses up none.
 
 `send_file` takes the same fields as `send_acp127`, plus `file_name` (1 to
 40 bytes, no slash) and `file_b64` (the file, base64). Any `text` goes
@@ -3016,7 +3067,10 @@ nothing by itself.
 ### Settings
 
 - `bbs_get` returns the settings: `machine_mode`, `suffix` (`-CM`),
-  `machine_call` (this call with `-CM`), `accept`, `ack`, `ack_delay_ms`,
+  `machine_call` (this call with `-CM`), `machine_calls` (the list of all
+  addresses to which this station takes a machine command: this call, then
+  each address of each service's identity file, each with `-CM`), `accept`,
+  `ack`, `ack_delay_ms`,
   `ack_to`, `commands_ct_only`, `max_errors`, `accept_malformed`,
   `zee_multi`, `zee_max_bytes`, `zee_limit` (the
   ZEE answer size used), `remote_sync`, `duplicates` (the rule, as text),
@@ -3549,7 +3603,7 @@ UTC days, both included; default today. Lines are 69 characters or fewer.
 
 `{"cmd":"report_export","kind":...,"from":...,"to":...}` (the same fields as
 `report`) writes that report's `text` to the station's export folder, beside the
-database, as `KIND-FROM-TO.txt` (gale-term's name; an earlier file of the same
+database, as `KIND-FROM-TO.txt` (the name the operator screen gives it; an earlier file of the same
 name is replaced), and returns `{"ok":true,"kind","from","to","folder","file","bytes"}`.
 It is MSG-REPORTS `e`. A bad kind or day gets `report`'s own error and writes
 nothing. In training it writes to the practice station's folder, as `export` does.
@@ -3573,6 +3627,13 @@ That answer is the result:
 - `S_UNIDATA_REQUEST_REJECTED`: not keyed. The message becomes `failed`, shown to the operator as
   "not keyed: why". `why` is the controller's sentence, read from its `status.last` under the
   frame's sha256, because SIS carries only a reason code.
+- **A frame that did not go out whole** is not "not keyed". The words in front of `why`, here,
+  in a `status.last` settle and for `BURST.key.json`, come from `why`'s own words, as no reply
+  has a field for it: "stopped on the air" (`why` begins `cut: ` (gale-key), `cut on the
+  air: ` (a radio head) or `keyed, then cut short: `; a part of the frame, or all of it, went
+  out), "may have gone out" (`may have gone out` or `may have partly transmitted`, with no
+  such start) and "keyed with a fault" (`keyed, then: `). Any other `why` keeps "not keyed". The message is `failed` in each
+  case: nothing sends it again by itself, and `requeue` sends the whole message again.
 - No answer within the time to live plus 270 s, or a dropped connection, is not a failure by
   itself: the frame may have been keyed. The message is settled from `status.last` (below). The
   270 s are the controller's `claim-max-s` (120 s) plus its order timeout (150 s): the time to
@@ -3834,6 +3895,27 @@ is sent:
 
 When the controller can't be reached, nothing keys: the call says why, the burst
 stays `written` and may be prepared again.
+
+A y that finds the message store busy waits for it, up to 1 s. In the field
+the store is busy for a moment only, and a short wait keeps small the time in
+which the y can meet a change. No lock is held in that time, and each try
+makes every check above again. Until it keys, the y is still void on EMCON,
+`key_cancel`, a newer `key_prepare` of the burst, `expires_s`, and a `cancel`
+or `hold` of the message. A `cancel` or `hold` that comes while the y waits
+voids it before it waits for the store itself, also when it is then refused
+(`hold` takes only `queued` traffic): its `ok` is never followed by a key from
+that y. A `cancel` that comes after the y took the burst is refused (see
+"hold, release, cancel, requeue"). The close of the
+connection does not void it: a y that the operator already answered stays good
+for the 1 s wait. An unanswered question is still void on a close. A second
+`key_confirm` of the same dialog is refused. After 1 s the call is refused with
+"the message store is busy", nothing is sent and the burst stays `written`. A
+y that had to wait gets one log line on the message: the time in milliseconds,
+and whether the burst was then handed to the controller.
+
+An answered y that EMCON or `expires_s` ends in the wait undoes what an n
+undoes (below), and the log says that it ended before it keyed: nothing is
+keyed later without a new y.
 
 `{"cmd":"key_cancel","prepare_id":"KP-..."}` → `{"ok":true,"prepare_id":"KP-...","dropped":true}`
 drops a held token (`dropped` false when none was held). Send it when the

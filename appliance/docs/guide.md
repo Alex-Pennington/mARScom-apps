@@ -1,12 +1,12 @@
 # The operator guide and training mode
 
-The guide is built into the box from day one. gale-term shows it with one
+The guide is built into the box from day one. The operator web page shows it with one
 key (`?`) on any screen, by that screen's id, and its first-start walkthrough
 takes a new member from SETUP to the first message sent. Training mode lets a
 member with no traffic yet see every screen work, on practice traffic that
 never goes on the air.
 
-Both are served by the core API (docs/api.md, Guide and Training). gale-term
+Both are served by the core API (docs/api.md, Guide and Training). The web page
 draws them and needs no code per page.
 
 ## Pages
@@ -127,7 +127,7 @@ answers from the built-in pages only, and the walkthrough starts at SETUP.
 
 `training {on:Y}` turns it on. While it is on, every API call is answered
 by a practice copy of the station, and every reply carries
-`"training":true` so gale-term can show TRAINING on every screen.
+`"training":true` so the web page can show TRAINING on every screen.
 
 The practice station:
 

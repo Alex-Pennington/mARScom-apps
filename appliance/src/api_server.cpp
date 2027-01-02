@@ -11,6 +11,7 @@
 #include "bbs.h"
 #include "api_forms.h"
 #include "api_guide.h"
+#include "api_help.h"
 #include "forms.h"
 
 #include "api_ops.h"
@@ -230,7 +231,12 @@ std::string send_acp127(Core& core, std::map<std::string, std::string>& req) {
     const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], "ACP127_PLAINDRESS");
     m.channel_serial = 1;
     m.station_serial = "1";
-    const size_t sections = acp127::build_sections(m, &err, rules).size();
+    const std::vector<std::string> trial = acp127::build_sections(m, &err, rules);
+    const size_t sections = trial.size();
+    // And what the queue refuses is refused before one too.
+    if (sections)
+        if (const std::string why = core.send_refusal(req["to_station"], m.prec, trial[0], options); !why.empty())
+            return error_reply(why);
     std::vector<std::string> ids;
     if (sections > 1) {
         // 208.f: each transmission section its own serials, the same
@@ -296,8 +302,15 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     const msgform::Rules& rules = send_rules(core, req["service"], req["to_station"]);
     if (!rules.refusal().empty()) return error_reply("refused: " + rules.refusal());
     std::string err;
-    const size_t sections = acp126::build_sections(m, &err, rules).size();
+    const std::vector<std::string> trial = acp126::build_sections(m, &err, rules);
+    const size_t sections = trial.size();
     if (!sections) return error_reply(err);
+    const std::string format =
+        m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
+    const SendOpts options = SendOpts::in(req["service"], req["radio_channel"], format);
+    // What the queue refuses is refused before a serial number is used up.
+    if (const std::string why = core.send_refusal(req["to_station"], m.prec, trial[0], options); !why.empty())
+        return error_reply(why);
     // 410: each transmission section its own serials, one NR for each called
     // station (202.x(2)).
     const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
@@ -313,12 +326,9 @@ std::string send_acp126(Core& core, std::map<std::string, std::string>& req) {
     }
     const std::vector<std::string> parts = acp126::build_sections(m, &err, rules);
     if (parts.empty()) return error_reply(err);
-    const std::string format =
-        m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
     std::vector<std::string> ids;
     for (const std::string& part : parts) {
-        const std::string id = core.submit(req["to_station"], m.prec, part, &err,
-                                           SendOpts::in(req["service"], req["radio_channel"], format));
+        const std::string id = core.submit(req["to_station"], m.prec, part, &err, options);
         if (id.empty()) return error_reply(err);
         ids.push_back(id);
     }
@@ -437,6 +447,7 @@ compose::Context compose_ctx(Core& core, const std::string& service = "", std::s
             Resolved why;
             h.calls = ops->send_targets(e->name, &why);
             h.unknown = why.unknown;
+            h.unusable = why.unusable;
             return h;
         };
         c.blocked = [ops](const std::string& to) -> std::optional<std::pair<std::string, std::string>> {
@@ -732,7 +743,7 @@ std::string compose_send(Core& core, std::map<std::string, std::string>& req) {
     const bool would_sign = core.identity() && req["sign"] != "N" && r.procedure != "ACP201_CHAT" &&
                             r.procedure != "PLAIN" && send_rules(core, msg_service, "").signs();
     const std::string mismatch = would_sign ? keypair_mismatch(core, msg_service) : std::string();
-    const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": sent unsigned";
+    const std::string unsigned_why = mismatch.empty() ? std::string() : mismatch + ": not signed";
     const bool signed_msg = would_sign && mismatch.empty();
     // A long message's transmission sections go one after another, each signed.
     std::vector<std::string> parts = r.sections.empty() ? std::vector<std::string>{r.message} : r.sections;
@@ -1628,19 +1639,26 @@ std::string part_text_sent(Core& core, const std::string& station, const std::st
     return "";
 }
 
-// Takes requests that came in into the queue, once each.
+// Takes requests that came in into the queue, once each. A request stored as
+// "unchecked" is checked again each time: the station's card can come later.
 void sync_asks(Core& core, const std::vector<Message>& msgs) {
     std::set<std::string> known;
-    for (auto& a : core.part_asks()) known.insert(a.request_id);
-    for (auto it = msgs.rbegin(); it != msgs.rend(); ++it) {
-        const Message& m = *it;
-        if (m.direction != "in" || m.state == "overheard" || known.count(m.id)) continue;
+    std::map<std::string, std::set<int>> unchecked;  // request id, its parts
+    for (auto& a : core.part_asks()) {
+        known.insert(a.request_id);
+        if (a.state == "unchecked") unchecked[a.request_id].insert(a.part);
+    }
+    auto card_for = [&](const std::string& c) { return core.card_for(c); };
+    auto take = [&](const Message& m, const std::set<int>* only) {
         std::string kind, tag;
         std::vector<int> missing;
-        if (!parts::read_request(m.body, kind, tag, missing)) continue;
-        auto sc = station::check_signature(m.body, [&](const std::string& c) { return core.card_for(c); });
+        if (!parts::read_request(m.body, kind, tag, missing)) return;
+        auto sc = station::check_signature(m.body, card_for);
+        if (only && sc.state != "good") return;
         std::string from = sc.state == "good" ? sc.signer : m.src;
+        int taken = 0;
         for (int n : missing) {
+            taken += !only || only->count(n);
             Store::PartAsk a;
             a.request_id = m.id;
             a.part = n;
@@ -1657,9 +1675,74 @@ void sync_asks(Core& core, const std::vector<Message>& msgs) {
             core.put_part_ask(a);
         }
         if (sc.state == "good")
-            core.note(from + " asks for " + std::to_string(missing.size()) + " part(s) of " + tag +
+            core.note(from + " asks for " + std::to_string(taken) + " part(s) of " + tag +
                       ": in the resend queue (parts_queue)");
+    };
+    for (auto it = msgs.rbegin(); it != msgs.rend(); ++it)
+        if (it->direction == "in" && it->state != "overheard" && !known.count(it->id)) take(*it, nullptr);
+    // Each part of a request that now checks goes to the store: there an unchecked
+    // row takes the new state, and a dropped row only the proven station.
+    for (auto& [id, rows] : unchecked)
+        if (auto m = core.get(id)) take(*m, &rows);
+}
+
+// The signature of each unchecked request now: state "" when its message is not
+// here. One that is good (the card came after sync_asks) is unchecked no more:
+// the next read takes it into the queue.
+using SigChecks = std::map<std::string, station::SigCheck>;
+SigChecks unchecked_checks(Core& core, const std::vector<Store::PartAsk>& asks) {
+    SigChecks out;
+    for (auto& a : asks) {
+        if (a.state != "unchecked") continue;
+        auto [it, fresh] = out.try_emplace(a.request_id, station::SigCheck{"", ""});
+        if (!fresh) continue;
+        if (auto m = core.get(a.request_id))
+            it->second = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
     }
+    return out;
+}
+
+// The requests whose signature can't be taken, for parts_queue: who each says
+// it is, what it asks for and why it waits. Nothing is sent for them.
+void write_unchecked_rows(JsonWriter& w, const std::vector<Store::PartAsk>& asks, const SigChecks& checks, int limit) {
+    std::vector<std::pair<Store::PartAsk, std::string>> rows;  // a request's first row, its parts
+    std::map<std::string, size_t> at;
+    for (auto& a : asks) {
+        if (a.state != "unchecked" || checks.at(a.request_id).state == "good") continue;
+        auto [it, fresh] = at.try_emplace(a.request_id, rows.size());
+        if (fresh) rows.push_back({a, ""});
+        std::string& nums = rows[it->second].second;
+        nums += (nums.empty() ? "" : " ") + std::to_string(a.part);
+    }
+    std::reverse(rows.begin(), rows.end());  // newest first: old ones never hide a new one
+    w.begin_array("unchecked_rows");
+    int shown = 0;
+    for (auto& [a, nums] : rows) {
+        if (limit > 0 && shown >= limit) break;
+        ++shown;
+        const station::SigCheck& sc = checks.at(a.request_id);
+        std::string why, reason;
+        if (sc.state == "unknown") {
+            why = "no_card";
+            reason = "no station card for " + sc.signer + " is held here";
+        } else if (sc.state == "bad") {
+            why = "bad_signature";
+            reason = sc.signer.empty() ? std::string("the signature line is damaged")
+                                       : "the signature does not match the station card of " + sc.signer;
+        } else if (sc.state == "none") {
+            why = "not_signed";
+            reason = "the request has no signature";
+        } else {
+            why = "no_message";
+            reason = "the request message is not here";
+        }
+        w.begin_object().field("request", a.request_id).field("station", a.station).field("signer", sc.signer)
+            .field("kind", a.kind == "TAPE" ? std::string("tape") : std::string("bundle")).field("tag", a.tag)
+            .field("parts", nums).field("asked", keys::time_text(a.asked)).field("why", why)
+            .field("reason", reason).end_object();
+    }
+    w.end_array();
+    w.field("unchecked_more", static_cast<int>(rows.size()) - shown);
 }
 
 struct ResendGroup {
@@ -1790,11 +1873,21 @@ void write_resend_rows(JsonWriter& w, Core& core, const std::vector<Store::PartA
         std::string nums;
         for (int n : r->parts) nums += (nums.empty() ? "" : " ") + std::to_string(n);
         const std::string kind = r->kind == "TAPE" ? "tape" : "bundle";
+        // A request dropped while unchecked is a row too. An open or sent row
+        // is proven by its state; a dropped one is checked here.
+        const std::string state = label(*r);
+        bool unproven = false;
+        if (state == "DROPPED") {
+            station::SigCheck sc{"", ""};
+            if (auto m = core.get(r->request))
+                sc = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
+            unproven = sc.state != "good" || sc.signer != r->station;
+        }
         w.begin_object().field("request", r->request).field("message", message).field("kind", kind)
             .field("tag", r->tag).field("title", kind + " " + r->tag).field("station", r->station)
             .field("parts", nums).field("asked", keys::time_text(r->asked))
             .field("age_s", static_cast<long long>(std::max<int64_t>(0, now - r->asked)))
-            .field("state", label(*r)).end_object();
+            .field("state", state).field("name_unproven", unproven).end_object();
     }
     w.end_array();
 }
@@ -1884,6 +1977,7 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             groups = keep;
         }
         const int64_t now = now_utc();
+        const SigChecks checks = unchecked_checks(core, asks);
         auto write_queue = [&](JsonWriter& w, const std::vector<ResendGroup>& gs) {
             w.field("summary", queue_summary(gs));
             std::set<std::string> who;
@@ -1906,7 +2000,8 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             w.end_array();
             int unchecked = 0, not_ours = 0;
             for (auto& a : core.part_asks()) {
-                unchecked += a.state == "unchecked";
+                const auto c = checks.find(a.request_id);
+                unchecked += a.state == "unchecked" && (c == checks.end() || c->second.state != "good");
                 not_ours += a.state == "not_ours";
             }
             w.field("unchecked", unchecked).field("not_ours", not_ours);
@@ -1920,6 +2015,7 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             int lim = 100;
             if (!req["limit"].empty()) lim = std::atoi(req["limit"].c_str());
             write_resend_rows(w, core, asks, msgs, now, lim);
+            write_unchecked_rows(w, asks, checks, lim);
             w.end_object();
             return w.str();
         }
@@ -2996,7 +3092,24 @@ bool ApiServer::start() { return server_.start(); }
 
 void (*ApiServer::training_hook)(const char* where) = nullptr;
 
-void ApiServer::stop() { server_.stop(); }
+void ApiServer::stop() {
+    server_.stop();
+    // The practice station ends here, before main returns. Left in g_training,
+    // it would end after things it stops itself through are gone (the BBS's
+    // table of engines, bbs.cpp). A call that still runs holds its own
+    // reference and ends the station when it returns: no wait here.
+    std::shared_ptr<Training> t;
+    {
+        std::lock_guard<std::mutex> g(g_training_mu);
+        auto it = g_training.find(&core_);
+        if (it != g_training.end()) {
+            t = std::move(it->second);
+            g_training.erase(it);
+        }
+    }
+}  // t goes here, outside the lock
+
+void ApiServer::stop_waiting() { stop_help_waiting(); }
 
 std::string ApiServer::handle(Core& core, const std::string& line) {
     std::map<std::string, std::string> req;
@@ -3174,7 +3287,8 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
     if (auto r = handle_forms(core, cmd, req)) return *r;
     if (auto r = handle_guide(core, cmd, req)) return *r;
     if (auto r = settings::handle(cmd, req, static_cast<int64_t>(std::time(nullptr)))) return *r;
-    if (auto r = handle_bbs(core, cmd, req)) return *r;
+    const auto identity_file = [](const Service& s) { return sv::service_own(sv::paths(), s); };
+    if (auto r = handle_bbs(core, cmd, req, identity_file)) return *r;
     if (auto r = handle_key(core, cmd, req)) return *r;
     if (auto r = handle_steps(core, cmd, req)) return *r;
     if (auto r = handle_audio(core, cmd, req)) return *r;
@@ -3202,8 +3316,16 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
         if (prec.size() != 1) return error_reply("precedence must be Z, O, P or R");
         // A name in the station book goes to the stations it stands for: a
         // collective sends one copy to each.
-        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"]) : std::vector<std::string>{};
+        Resolved why_to;
+        std::vector<std::string> to = core.ops() ? core.ops()->send_targets(req["to"], &why_to) : std::vector<std::string>{};
         if (to.empty()) to.push_back(req["to"]);
+        // A member the book doesn't have goes as written: refused before any
+        // copy is queued when no message can go to it.
+        if (!why_to.unusable.empty()) {
+            const auto& bad = why_to.unusable.front();
+            return error_reply("refused: " + compose::member_problem(bad.second, bad.first) + " " +
+                               compose::member_repair(bad.second, bad.first));
+        }
         // payload_mode and transport, checked as compose_send checks them: the transport first.
         const std::string payload_mode = req["payload_mode"], transport = req["transport"];
         if (const auto why = core.transport_refusal(transport); !why.empty()) return error_reply(why);
@@ -3325,7 +3447,15 @@ std::string ApiServer::answer(Core& core, const std::string& line) {
                 if (auto c = core.clear(x.id)) return c->first;
             return x.body;
         };
-        if (!filemsg::find(readable(*m), &present, f, &err)) {
+        // A short file sent with no text has the marking before FILE SIZE on one
+        // line (#47): such a message is read with the marking taken off.
+        auto unmarked = [&] {
+            received::Message alone;
+            std::string why;
+            return received::parse(readable(*m), alone, nullptr) && !alone.sections &&
+                   filemsg::find(received::text_of(alone), &present, f, &why);
+        };
+        if (!filemsg::find(readable(*m), &present, f, &err) && !unmarked()) {
             // A file long enough to go in transmission sections (208.e): read
             // from all of them.
             received::Message one, whole;

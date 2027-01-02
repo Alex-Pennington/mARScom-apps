@@ -510,6 +510,34 @@ void stations(const fs::path& dir) {
     }
 }
 
+// A file sent with no message text is read back, in each service (#47).
+void file_without_text(const fs::path& dir) {
+    fs::create_directories(dir / "notext");
+    Station a(dir / "notext", kCallA, kCallB, true), b(dir / "notext", kCallB, kCallA, true);
+    const std::string data_b64 = "AAECAwQKDf+AdGVzdA==";
+    std::set<std::string> seen;
+    for (const std::string service : {std::string("ars"), std::string("mars")}) {
+        std::map<std::string, std::string> send = {
+            {"cmd", "send_file"},     {"service", service},     {"to_station", kCallB}, {"routing", kCallB},
+            {"originator_ri", kCallA}, {"from", kCallA},        {"to", kCallB},         {"file_name", "test.bin"},
+            {"file_b64", data_b64}};
+        JsonValue r = a.call(send);
+        CHECK(ok(r));
+        const std::string air = carry(a, b, service);
+        CHECK(has(air, "UNCLAS FILE SIZE "));
+        r = b.call({{"cmd", "get_file"}, {"id", heard(b, seen)}});
+        CHECK(ok(r) && str(r, "name") == "test.bin" && str(r, "file_b64") == data_b64);
+
+        // A message that is not a file is refused with the same words as before.
+        r = a.call({{"cmd", "send_acp127"},  {"service", service},    {"to_station", kCallB}, {"routing", kCallB},
+                    {"originator_ri", kCallA}, {"from", kCallA},      {"to", kCallB},         {"text", "NO FILE HERE"}});
+        CHECK(ok(r));
+        carry(a, b, service);
+        r = b.call({{"cmd", "get_file"}, {"id", heard(b, seen)}});
+        CHECK(!ok(r) && str(r, "error") == "no file in this message");
+    }
+}
+
 void switched_off(const fs::path& dir) {
     Station a(dir / "off", kCallA, kCallB, false), b(dir / "off", kCallB, kCallA, false);
     std::string none, err;
@@ -593,6 +621,7 @@ int main() {
     selection(dir);
     example();
     stations(dir);
+    file_without_text(dir);
     switched_off(dir);
     forms(dir);
     fs::remove_all(dir);

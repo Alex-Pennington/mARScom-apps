@@ -1039,6 +1039,13 @@ bool names_station(const std::string& s, const ProcInfo& pi, const msgform::Rule
     return acp126 ? rules.call_sign(s) : rules.routing_indicator(s);
 }
 
+// What a station is written with in this procedure, for an error text. The
+// rule in force is asked, so the text offers nothing that the rule refuses.
+std::string station_characters(const ProcInfo& pi, const msgform::Rules& rules) {
+    if (names_station("A-A", pi, rules)) return "capital letters, digits and -";
+    return names_station("AA1", pi, rules) ? "capital letters and digits" : "capital letters";
+}
+
 // One address line: "RI/PLAIN NAME" or a plain name alone.
 void check_address(Checker& c, const Field& f, const std::string& line, bool strict_chars,
                    const ProcInfo& pi, const msgform::Rules& rules) {
@@ -1049,7 +1056,9 @@ void check_address(Checker& c, const Field& f, const std::string& line, bool str
     if (slash != std::string::npos) {
         if (!names_station(head, pi, rules) || has_lower(head)) {
             c.add(f.key, "error", f.label + ": \"" + head + "\" isn't a routing indicator.",
-                  "Before the slash goes a routing indicator: 3 to 12 capital letters and digits.", f.example);
+                  std::string("Before the slash goes a routing indicator: 3 to 12 ") +
+                      (names_station("AA1", pi, rules) ? "capital letters and digits." : "capital letters."),
+                  f.example);
             return;
         }
         if (plain.find('/') != std::string::npos) {
@@ -1165,8 +1174,10 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
         if (has_lower(val)) {
             c.add(f.key, "error", f.label + " must be in capitals.", "Write it in capital letters.", upper(val));
         } else if (!names_station(val, pi, rules)) {
+            const std::string chars = station_characters(pi, rules);
             c.add(f.key, "error", f.label + " \"" + val + "\" isn't a call sign or routing indicator.",
-                  "Use 3 to 12 capital letters, digits and -, with at least one letter.", f.example);
+                  "Use 3 to 12 " + chars + (chars == "capital letters" ? "." : ", with at least one letter."),
+                  names_station(f.example, pi, rules) ? f.example : "");
         }
     } else if (k == "stations") {
         auto w = words(val);
@@ -1176,8 +1187,11 @@ void check_field(Checker& c, const Field& f, const std::string& val, const ProcI
                 return;
             }
             if (!names_station(s, pi, rules) && !(pi.env == Env::Chat && s == "ALL")) {
+                const std::string chars = station_characters(pi, rules);
                 c.add(f.key, "error", f.label + ": \"" + s + "\" isn't a call sign or routing indicator.",
-                      "Use 3 to 12 capital letters, digits and -, separated by spaces.", f.example);
+                      "Use 3 to 12 " + chars + (chars == "capital letters and digits" ? ", with at least one letter" : "") +
+                          ", separated by spaces.",
+                      f.example);
                 return;
             }
         }
@@ -1676,9 +1690,12 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
                       : "From the station book: " + to_hit->name + " is sent to " + r.to_targets[0] + ".",
                   "Nothing to do.");
         }
-        if (!to_hit->unknown.empty())
+        std::vector<std::string> as_written = to_hit->unknown;
+        for (auto& bad : to_hit->unusable)
+            as_written.erase(std::remove(as_written.begin(), as_written.end(), bad.first), as_written.end());
+        if (!as_written.empty())
             c.add("to_station", "warning",
-                  to_hit->name + " lists " + join(to_hit->unknown, ", ") +
+                  to_hit->name + " lists " + join(as_written, ", ") +
                       ", which the station book doesn't have: the copy goes to that name as written.",
                   "Check the spelling, or add it to the station book with its call.");
     } else if (upper(to_station) == "NET" || upper(to_station) == "ALL") {
@@ -1686,6 +1703,16 @@ Result check(const Draft& d, const Context& ctx, const Serials& serials) {
         r.to_targets = {"ALL"};
     } else if (!to_station.empty()) {
         r.to_targets = {to_station};
+    }
+    // A collective's member that the book doesn't have goes as written, so it
+    // must be a call that messages take, as a station of the book's must.
+    if (to_hit && !to_hit->unusable.empty()) {
+        const char* key = !trim(val["to_station"]).empty() ? "to_station"
+                          : val.count("routing")           ? "routing"
+                          : val.count("calls")             ? "calls"
+                                                           : "call";
+        const auto& bad = to_hit->unusable.front();
+        c.add(key, "error", member_problem(bad.second, bad.first), member_repair(bad.second, bad.first));
     }
     // The one place where a name has become the calls that the message goes
     // to: a station of the book whose call messages do not take gets none.
@@ -1963,6 +1990,15 @@ std::string call_problem(const std::string& name, const std::string& call) {
 
 std::string call_repair(const std::string& name) {
     return "In BOOK, give " + name + " a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more.";
+}
+
+std::string member_problem(const std::string& collective, const std::string& member) {
+    return collective + " lists " + member + ", which messages do not take.";
+}
+
+std::string member_repair(const std::string& collective, const std::string& member) {
+    return "In BOOK, add " + member + " with a call of 3 to 12 of A-Z, 0-9 and -, with one letter or more, or remove it from " +
+           collective + ".";
 }
 
 }  // namespace compose

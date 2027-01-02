@@ -4,6 +4,7 @@
 #include "gale_key.h"
 
 #include "json.h"
+#include "line_server.h"
 #include "net.h"
 #include "sha1.h"
 
@@ -129,7 +130,8 @@ std::string content_type(const std::string& path) {
         {"map", "application/json"},           {"woff2", "font/woff2"},
         {"woff", "font/woff"},                 {"svg", "image/svg+xml"},
         {"png", "image/png"},                  {"ico", "image/x-icon"},
-        {"txt", "text/plain; charset=utf-8"},  {"webmanifest", "application/manifest+json"}};
+        {"txt", "text/plain; charset=utf-8"},  {"webmanifest", "application/manifest+json"},
+        {"pdf", "application/pdf"}};
     size_t slash = path.rfind('/');
     size_t dot = path.rfind('.');
     if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) return "application/octet-stream";
@@ -641,14 +643,14 @@ void WebServer::serve_ws(int fd, const std::string& key, std::string buf) {
             const unsigned long long id = conn.id();
             raw->t = std::thread([this, raw, id, req = std::move(message), &send_frame] {
                 KeyConnection::Use use(id);
-                send_frame(web::make_frame(1, dispatch(handler_, req)));
+                send_frame(web::make_frame(1, utf8_text(dispatch(handler_, req))));
                 raw->done = true;
             });
             waiting.push_back(std::move(w));
             message.clear();
             continue;
         }
-        if (!send_frame(web::make_frame(1, dispatch(handler_, message)))) break;
+        if (!send_frame(web::make_frame(1, utf8_text(dispatch(handler_, message))))) break;
         message.clear();
     }
     reap_waiting(true);

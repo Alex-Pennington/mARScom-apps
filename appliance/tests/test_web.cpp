@@ -4,6 +4,7 @@
 #include "../src/api_server.h"
 #include "../src/core.h"
 #include "../src/json.h"
+#include "../src/line_server.h"
 #include "../src/loopback_modem.h"
 #include "../src/net.h"
 #include "../src/web_server.h"
@@ -13,6 +14,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <unistd.h>
@@ -143,6 +145,63 @@ static std::string api_call(uint16_t port, const std::string& line) {
     return buf.substr(0, buf.find('\n'));
 }
 
+// A modem that keeps what it was given to send.
+class KeepModem : public ModemDriver {
+public:
+    void start(Callbacks cb) override { cb_ = std::move(cb); }
+    void stop() override {}
+    bool ready() const override { return true; }
+    bool busy() const override { return false; }
+    bool send(const std::string& bytes) override {
+        std::lock_guard<std::mutex> g(mu_);
+        sent_.push_back(bytes);
+        return true;
+    }
+    std::string describe() const override { return "keep"; }
+    std::string sent() const {
+        std::lock_guard<std::mutex> g(mu_);
+        return sent_.empty() ? "" : sent_.front();
+    }
+
+private:
+    Callbacks cb_;
+    mutable std::mutex mu_;
+    std::vector<std::string> sent_;
+};
+
+// A stored message with a byte that is not UTF-8 goes out as UTF-8 on both
+// ports; what is stored and what is sent keep the byte (network#16).
+static void not_utf8(const fs::path& dir, uint16_t api_port, uint16_t port) {
+    const std::string bad = "\xef\xbf\xbd";
+    auto m = std::make_unique<KeepModem>();
+    KeepModem* modem = m.get();
+    Core core(on_mars_link(CoreConfig{"STA-A", (dir / "u.db").string(), 3, 30, true}), std::move(m));
+    core.set_services(test_services());
+    start_released(core);
+    std::string err;
+    const std::string id = core.submit("STA-B", 'R', "A\xff" "B caf\xc3\xa9", &err, SendOpts::in("mars"));
+    CHECK(!id.empty());
+    for (int i = 0; i < 200 && modem->sent().empty(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    const std::string air = modem->sent();
+    CHECK(air.find("A\xff" "B") != std::string::npos);
+    ApiServer api(core, api_port);
+    CHECK(api.start());
+    WebServer web(port, "", [&core](const std::string& l) { return ApiServer::handle(core, l); });
+    CHECK(web.start());
+    const std::string get = "{\"cmd\":\"get\",\"id\":\"" + id + "\"}";
+    const std::string line = api_call(api_port, get);
+    CHECK(web::valid_utf8(line) && line.find("A" + bad + "B caf\xc3\xa9") != std::string::npos);
+    Ws w = ws_open(port);
+    const std::string frame = ws_call(w, get);
+    CHECK(web::valid_utf8(frame) && frame.find("A" + bad + "B caf\xc3\xa9") != std::string::npos);
+    close_fd(w.fd);
+    const auto kept = core.get(id);
+    CHECK(kept && kept->body.find("A\xff" "B") != std::string::npos && modem->sent() == air);
+    web.stop();
+    api.stop();
+    core.stop();
+}
+
 int main() {
     fs::path dir = fs::temp_directory_path() / ("pna_test_web_" + std::to_string(::getpid()));
     fs::remove_all(dir);
@@ -154,6 +213,8 @@ int main() {
     write_file(root / "icon.svg", "<svg/>");
     write_file(root / "data.json", "{}");
     write_file(root / "logo.png", "\x89PNG");
+    std::string guide = "%PDF-1.7\n" + std::string(3 * 1024 * 1024, 'g') + "\n%%EOF\n";
+    write_file(root / "references" / "GUIDE.pdf", guide);
     write_file(root / ".env", "hidden");
     write_file(dir / "secret.txt", "outside the root");
     fs::create_symlink(dir / "secret.txt", root / "link.txt");
@@ -186,6 +247,7 @@ int main() {
     CHECK(web::content_type("/x/a.svg") == "image/svg+xml");
     CHECK(web::content_type("/x/a.json") == "application/json");
     CHECK(web::content_type("/x/a.png") == "image/png");
+    CHECK(web::content_type("/x/a.PDF") == "application/pdf");
     CHECK(web::content_type("/x.d/noext") == "application/octet-stream");
 
     // ---- handshake key (RFC 6455 section 1.3's example) and UTF-8 ----
@@ -193,6 +255,17 @@ int main() {
     CHECK(web::valid_utf8("plain") && web::valid_utf8("caf\xc3\xa9") && web::valid_utf8("\xf0\x9f\x93\xbb"));
     CHECK(!web::valid_utf8("\xc3") && !web::valid_utf8("\xc0\xaf") && !web::valid_utf8("\xed\xa0\x80") &&
           !web::valid_utf8("\xf5\x80\x80\x80") && !web::valid_utf8("\xe0\x80\xaf"));
+
+    // ---- a reply on its way out (network#16) ----
+    for (const std::string good : {"", "plain", "caf\xc3\xa9", "\xe2\x82\xac", "\xed\x9f\xbf", "\xf0\x9f\x93\xbb", "\xf4\x8f\xbf\xbf"})
+        CHECK(utf8_text(good) == good);
+    {
+        const std::string x = "\xef\xbf\xbd";  // U+FFFD, one for each bad byte
+        CHECK(utf8_text("a\xff" "b") == "a" + x + "b");
+        CHECK(utf8_text("\xc0\xaf") == x + x && utf8_text("\xe0\x80\xaf") == x + x + x);
+        CHECK(utf8_text("\xed\xa0\x80") == x + x + x && utf8_text("\xf4\x90\x80\x80") == x + x + x + x);
+        CHECK(utf8_text("\xe2\x82") == x + x && utf8_text("\x80") == x);
+    }
 
     // ---- frames ----
     {
@@ -279,6 +352,10 @@ int main() {
           r.find("Content-Length: 38\r\n") != std::string::npos);
     r = get(port, "/assets/app.js");
     CHECK(code_of(r) == 200 && r.find("Content-Type: text/javascript") != std::string::npos);
+    // The GUIDE screen shows it in a frame: with nosniff, only this type is shown and not offered as a download.
+    r = get(port, "/references/GUIDE.pdf");
+    CHECK(code_of(r) == 200 && r.find("Content-Type: application/pdf\r\n") != std::string::npos &&
+          r.find("Content-Length: " + std::to_string(guide.size()) + "\r\n") != std::string::npos && body_of(r) == guide);
     r = get(port, "/assets/font.woff2");
     CHECK(code_of(r) == 200 && r.find("Content-Type: font/woff2") != std::string::npos && body_of(r).size() == 6);
     r = get(port, "/logo.png", "localhost:" + std::to_string(port));
@@ -465,6 +542,7 @@ int main() {
 
     api.stop();
     core.stop();
+    not_utf8(dir, static_cast<uint16_t>(api_port + 5), static_cast<uint16_t>(port + 5));
     fs::remove_all(dir);
     return check::report("test_web");
 }

@@ -442,6 +442,9 @@ Item make_item(const Row& r, const std::map<std::string, Flags>& flags, const Bb
         it.from = r.m.src;
         it.to = r.m.dst;
     }
+    // Our own message: the row names the station it goes to, not the first
+    // address of the heading. The questions before "y" read it.
+    if (r.m.direction == "out") it.to = r.m.dst;
     it.recipients.push_back(upper(r.m.dst));
     it.mine = r.m.direction == "in" && r.m.state == "received";
     it.format_error = r.m.state == "garbled";
@@ -2051,7 +2054,7 @@ void write_inbox_extras(JsonWriter& w, Core& core, const MessageView& view, bool
 }
 
 // report_export: the same report as `report`, written to the station's export
-// folder as KIND-FROM-TO.txt (gale-term's name), the way export writes a message.
+// folder as KIND-FROM-TO.txt (the name the operator screen gives it), the way export writes a message.
 std::string report_export(Core& core, Db& db, std::map<std::string, std::string>& req) {
     std::string rep = report(core, db, req);
     JsonValue v;

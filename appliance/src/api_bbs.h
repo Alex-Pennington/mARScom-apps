@@ -2,13 +2,19 @@
 // alias_* and route_*. See docs/api.md, "BBS".
 #pragma once
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 
 namespace pna {
 class Core;
+struct Service;
+
+// The name of a service's identity file, "" when its table names none.
+using IdentityFile = std::function<std::string(const Service&)>;
 
 // The reply for a BBS call, or nullopt when `cmd` isn't one.
-std::optional<std::string> handle_bbs(Core& core, const std::string& cmd, std::map<std::string, std::string>& req);
+std::optional<std::string> handle_bbs(Core& core, const std::string& cmd, std::map<std::string, std::string>& req,
+                                      const IdentityFile& identity_file);
 }  // namespace pna

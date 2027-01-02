@@ -379,8 +379,16 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         if (!called.empty() && line.size() + 4 + m.station.size() + 7 * serials <= 69) m.calls = called;
         else m.calls = {"NET"};
         m.text = callup_text(*n, called, who == "missing", req["text"]);
-        const size_t sections = acp126::build_sections(m, &err, rules).size();
+        const std::vector<std::string> trial = acp126::build_sections(m, &err, rules);
+        const size_t sections = trial.size();
         if (!sections) return err_reply(err);
+        const std::string format =
+            m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
+        auto send = SendOpts::in(svc, n->channel, format);
+        send.require_controller_channel = true;
+        // What the queue refuses is refused before a serial number is used up.
+        if (const std::string why = core.send_refusal(kBroadcast, m.prec, trial[0], send); !why.empty())
+            return err_reply(why);
         // 410: each transmission section its own serials, one NR for each
         // called station (202.x(2)).
         const size_t per = rules.one_serial_for_all_calls() ? 1 : m.calls.size();
@@ -396,10 +404,6 @@ std::optional<std::string> handle_ops(Core& core, const std::string& cmd, std::m
         }
         const std::vector<std::string> parts = acp126::build_sections(m, &err, rules);
         if (parts.empty()) return err_reply(err);
-        const std::string format =
-            m.procedure == acp126::Message::Procedure::Plaindress ? "ACP126_PLAINDRESS" : "ACP126_SIMPLE";
-        auto send = SendOpts::in(svc, n->channel, format);
-        send.require_controller_channel = true;
         std::vector<std::string> ids;
         for (const std::string& part : parts) {
             const std::string sent = core.submit(kBroadcast, m.prec, part, &err, send);

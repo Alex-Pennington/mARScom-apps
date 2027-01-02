@@ -20,6 +20,9 @@ public:
     ~ApiServer();
     bool start();  // false if the port could not be opened
     void stop();
+    // Before any server's stop(): ends each call's wait on a program outside
+    // the core (Ask), which that stop would otherwise wait for.
+    static void stop_waiting();
     uint16_t port() const { return server_.port(); }
 
     // Handles one request line from a front end and returns the reply line
