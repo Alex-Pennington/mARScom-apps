@@ -3,7 +3,7 @@
 appliance-core is the message side of the MARS operator appliance. It keeps
 the traffic, the station book, nets and logs, and hands bursts to greybeard-ale,
 which does the radio side on the same computer. It runs as a background
-service for your user, and you work it from gale-term's Messages panel or from
+service for your user, and you work it from the Messages panel of the operator web page or from
 the `appliance-cli` command.
 
 ## 1. Install
@@ -103,7 +103,7 @@ the one service: NCS-A answers `appliance-cli`, STA-B answers
 
 ## 5. Everyday use
 
-The Messages panel in gale-term does all of this with forms. From the shell:
+The Messages panel of the operator web page does all of this with forms. From the shell:
 
 | To | Type |
 |---|---|
@@ -210,7 +210,7 @@ only the station keys, enciphered, use
   `systemctl --user status appliance-core` and the journal. A wrong setting
   shows there, and `--check` names it.
 - **"cannot open API port".** Another program has port 4100. Set `api-port`
-  to another number, and give that number to gale-term and to `appliance-cli
+  to another number, and give that number to the operator web page and to `appliance-cli
   --port`.
 - **Messages stay queued.** With `link-gate = yes` they wait for greybeard-ale
   to report a link to that station; `appliance-cli status` shows how many wait

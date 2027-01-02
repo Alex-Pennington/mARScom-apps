@@ -1,3 +1,4 @@
+> The text terminal (gale_term.py) was removed. This spec stays: the operator web page builds against these screens and calls.
 # gale-term: core calls by screen
 
 Every core call gale-term needs for the screens in

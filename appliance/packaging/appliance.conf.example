@@ -17,7 +17,7 @@ station =
 # Where the messages, the station book, nets and logs are kept.
 db-dir = ~/.local/share/phoenix-nest-mars
 
-# The local API that gale-term's Messages panel and appliance-cli talk to.
+# The local API that the operator web page's Messages panel and appliance-cli talk to.
 # It answers on this computer only (127.0.0.1).
 api-port = 4100
 

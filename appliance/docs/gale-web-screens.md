@@ -1,10 +1,10 @@
 # gale-web: operator screen as a kiosk web app — build spec v1.1 (v1.1: section 8, complexity)
 
 Owner of this spec: MARS core coordinator (pilot, "duet"). Builder: Ymir (greybeard-ale).
-Replaces gale-term as the operator screen on tty1. gale-term stays as the fallback (tty2, SSH, serial).
+Replaces the former text terminal as the operator screen on tty1. The text terminal has been removed.
 Decided by Alex, Nov 25 2026: "your terminal ui is pretty terrable"; "we donthave to stick with ascii terminal,
 just that style"; option 1 (kiosk web screen); Vite + React like Alex's other apps; "no need to meet the current
-hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps gale-term until then.
+hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps the text terminal until then (since removed).
 
 Everything here is decided. The screens, screen ids, keys, core calls and safety rules are the ones in
 gale-term-mm-bbs-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
@@ -103,8 +103,8 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
 - tty1: `cage -- chromium --kiosk --app=http://127.0.0.1:4101/ --no-first-run --noerrdialogs
   --disable-translate --disable-features=Translate,MediaRouter --disable-pinch --overscroll-history-navigation=0
   --user-data-dir=/var/lib/gale/chromium` started by a systemd unit after the core, restarted on exit.
-- tty2: gale-term as today (fallback, `--core-port 4100`). SSH and serial still get gale-term.
-- No other apps, no desktop, no browser UI. Ctrl+Alt+F2 reaches gale-term.
+- The text terminal is removed: a station with no browser has no operator screen.
+- No other apps, no desktop, no browser UI.
 
 ## 7. Build order (each step: screens + guide pages + walk test, then deploy)
 

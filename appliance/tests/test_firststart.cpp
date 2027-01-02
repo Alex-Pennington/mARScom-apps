@@ -340,7 +340,7 @@ static void first_start_service(const fs::path& dir) {
     CHECK(ok(r) && yes(r, "setup_needed"));
     out = cli(port, "status");
     CHECK(parse(out).get("setup_needed") && yes(parse(out), "setup_needed"));
-    // The same, as the setup form gale-term draws: only SETUP is open.
+    // The same, as the setup form the operator web page draws: only SETUP is open.
     r = parse(cli(port, "form"));
     const JsonValue* fl = r.get("forms");
     CHECK(ok(r) && fl && fl->is_array() && fl->arr.size() == 1 && str(fl->arr[0], "id") == "SETUP");

@@ -1,4 +1,4 @@
-// The operator guide, built into the box from day one. gale-term shows it
+// The operator guide, built into the box from day one. The operator web page shows it
 // with one key (?) on any screen, by that screen's id, and walks a new member
 // from first start to the first message sent.
 //
@@ -26,7 +26,7 @@
 //               the procedures it goes in, each field and its hint.
 //
 // Written pages are KIND start (the first-start walkthrough), screen (one
-// per gale-term screen) or topic. Lines are at most 78 characters, so a page
+// per operator screen) or topic. Lines are at most 78 characters, so a page
 // fits 80 columns; a page never holds a frequency.
 #pragma once
 

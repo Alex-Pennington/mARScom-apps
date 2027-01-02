@@ -151,7 +151,7 @@ struct Word {
     bool signal_sinad_valid() const { return signal_sinad_score != kUnknownSignalSinad; }
     int window = 0;  // 0: not given
 };
-// A word log line, valid as gale_term.py's valid_word: unix, khz, sinad
+// A word log line, valid as the former text terminal's valid_word: unix, khz, sinad
 // numbers; type and chars strings; word hex.
 bool parse_word(const std::string& line, Word* w);
 
@@ -182,7 +182,7 @@ std::vector<Transmission> merge_duplicates(const std::vector<Transmission>& txs)
 // The newest word log for a prefix (see the top of this file); empty if none.
 std::string newest_words_file(const std::string& prefix);
 
-// Scanner log state, as gale_term.py's ScanLog reads it.
+// Scanner log state, as the former text terminal's ScanLog reads it.
 struct ScanLog {
     bool available = false;
     std::string why;
