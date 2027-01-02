@@ -11,6 +11,7 @@
 #include "bbs.h"
 #include "api_forms.h"
 #include "api_guide.h"
+#include "api_help.h"
 #include "forms.h"
 
 #include "api_ops.h"
@@ -3007,6 +3008,8 @@ bool ApiServer::start() { return server_.start(); }
 void (*ApiServer::training_hook)(const char* where) = nullptr;
 
 void ApiServer::stop() { server_.stop(); }
+
+void ApiServer::stop_waiting() { stop_help_waiting(); }
 
 std::string ApiServer::handle(Core& core, const std::string& line) {
     std::map<std::string, std::string> req;

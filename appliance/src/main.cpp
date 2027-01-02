@@ -6,7 +6,6 @@
 // See README.md for every option.
 #include "api_server.h"
 #include "api_roundtrip.h"
-#include "help_ask.h"
 #include "web_server.h"
 #include "net.h"
 #include "bbs.h"
@@ -1106,7 +1105,7 @@ int main(int argc, char** argv) {
 
     while (!g_stop) std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
-    help::stop_waiting();  // the servers' stops join the threads that wait
+    ApiServer::stop_waiting();  // the servers' stops join the threads that wait
     for (auto& s : stations) {
         if (s.web) s.web->stop();
         if (s.api) s.api->stop();

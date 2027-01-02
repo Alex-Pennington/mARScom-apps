@@ -124,6 +124,8 @@ std::string help_ask(AleHost& core, std::map<std::string, std::string>& req) {
 
 }  // namespace
 
+void stop_help_waiting() { help::stop_waiting(); }
+
 std::optional<std::string> handle_help(AleHost& host, const std::string& cmd, std::map<std::string, std::string>& req,
                                        bool training) {
     if (cmd == "help_ask") return help_ask(host, req);
