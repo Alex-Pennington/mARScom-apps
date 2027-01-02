@@ -210,6 +210,7 @@ int main() {
     write_file(root / "assets" / "app.js", "console.log(1)");
     write_file(root / "assets" / "app.css", "body{}");
     write_file(root / "assets" / "font.woff2", std::string("wOF2\0\1", 6));
+    write_file(root / "references" / "guide.pdf", "%PDF-1.7");
     write_file(root / "icon.svg", "<svg/>");
     write_file(root / "data.json", "{}");
     write_file(root / "logo.png", "\x89PNG");
@@ -347,6 +348,11 @@ int main() {
     CHECK(code_of(r) == 200 && body_of(r) == "<!doctype html><title>gale-web</title>" &&
           r.find("Content-Type: text/html; charset=utf-8\r\n") != std::string::npos &&
           r.find("Content-Length: 38\r\n") != std::string::npos);
+    r = get(port, "/references/guide.pdf");
+    CHECK(code_of(r) == 200 && body_of(r) == "%PDF-1.7" &&
+          r.find("Content-Type: application/pdf\r\n") != std::string::npos);
+    CHECK(web::content_type("/references/guide.PDF") == "application/pdf");
+    CHECK(web::content_type("/references/guide.pdf.bin") == "application/octet-stream");
     r = get(port, "/assets/app.js");
     CHECK(code_of(r) == 200 && r.find("Content-Type: text/javascript") != std::string::npos);
     r = get(port, "/assets/font.woff2");

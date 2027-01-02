@@ -100,7 +100,7 @@ serves the kiosk screen, on 127.0.0.1 only, no TLS
 
 - `GET /` and `GET /<file>`: gale-web's built files from `--web-root`
   (default `/opt/gale/web`); `/` is `index.html`. Content types for html, js,
-  css, json, woff2, svg and png (others are `application/octet-stream`),
+  css, json, woff2, svg, png and pdf (others are `application/octet-stream`),
   `Cache-Control: no-cache`, `Connection: close`. No directory listing.
   404 for anything else: other methods, directories, missing files, hidden
   names (`.env`), `..` written plainly or %-encoded, bad %-escapes, and
