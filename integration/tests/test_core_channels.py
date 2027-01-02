@@ -9,9 +9,9 @@ runs the real one, never a hand-written one: a fresh core with its own folder an
 loopback ports for each such case. The service tables are the loader's own fixtures
 (tests/fixtures/services), copied so that they are this user's and writable by no one else.
 
-The core is the program GALE_REHEARSE_CORE names (the harness sets it). No other place is
-searched, so an old build is never taken silently. Without it, those cases fail: they are not
-skipped.
+The core is the program GALE_REHEARSE_CORE names (mARScom-harness, branch
+draft/core-services-c14, sets it for unit:core-services). No other place is searched, so an old
+build is never taken silently. Without it, those cases fail: they are not skipped.
 """
 import contextlib
 import io
@@ -79,7 +79,8 @@ class RealCore:
     unchanged and keeps each channel_put in `puts`. The plan is read from the core itself.
     start: name -> service ("" for none), or name -> {"service", "label", "use", "ant_rx",
     "ant_tx"}: the rows the core holds at its start, written into its channel plan file (a row
-    with no service cannot be put by channel_put)."""
+    with no service cannot be put by channel_put). The core has no station controller here, so
+    channels_list gives no tuner port: the ports are read from the plan file (`ports`)."""
 
     DEFAULT = {"service": "", "label": "", "use": "", "ant_rx": 1, "ant_tx": 1}
 
@@ -89,8 +90,9 @@ class RealCore:
         start = {n: dict(self.DEFAULT, **(v if isinstance(v, dict) else {"service": v}))
                  for n, v in (start or {}).items()}
         os.mkdir(os.path.join(d.name, "db"))
+        self.plan_file = os.path.join(d.name, "db", "A.channels")
         if start:
-            plan(os.path.join(d.name, "db", "A.channels"), "PNA CHANNEL PLAN 1\n" + "".join(
+            plan(self.plan_file, "PNA CHANNEL PLAN 1\n" + "".join(
                 f"{n}|0||{r['use']}|entered by hand|{r['ant_rx']}|{r['ant_tx']}|{r['service']}|{r['label']}\n"
                 for n, r in start.items()))
         self.api = free_port()
@@ -118,8 +120,9 @@ class RealCore:
         case.addCleanup(thread.join, 5)
         case.addCleanup(relay.shutdown)
         held = self.held
-        case.assertEqual({n: {k: held.get(n, {}).get(k) for k in r} for n, r in start.items()}, start,
-                         "the core did not take the start rows")
+        said = ("service", "label", "use")
+        case.assertEqual({n: {k: held.get(n, {}).get(k) for k in said} for n in start},
+                         {n: {k: r[k] for k in said} for n, r in start.items()}, "the core did not take the start rows")
         case.assertEqual(sorted(held), sorted(start))
 
     @staticmethod
@@ -137,6 +140,12 @@ class RealCore:
         if not reply.get("ok"):
             raise AssertionError(reply)
         return {r["name"]: r for r in reply["channels"]}
+
+    def ports(self, name):
+        """(ant_rx, ant_tx) of a row, from the core's own plan file (fields 6 and 7)."""
+        with open(self.plan_file) as f:
+            fields = next(line.split("|") for line in f if line.split("|")[0] == name)
+        return fields[5], fields[6]
 
     def services(self):
         return {n: r["service"] for n, r in self.held.items()}
@@ -365,7 +374,7 @@ class Cli(WithCore):
         """channel_put takes name, label, service and use, never a frequency, a mode or a port
         (the core's docs/api.md, channel_put). With no table of record row, use stays the
         core's."""
-        core = self.real_core({"M901": "", "M902": {"service": "", "use": "Net", "ant_tx": 2}})
+        core = self.real_core({"M901": "", "M902": {"service": "", "use": "NET", "ant_tx": 2}})
         rc, out = self.core_run(core, self.d, "--service", SVC, "--apply")
         self.assertEqual(rc, 0, out)
         self.assertEqual({p["name"] for p in core.puts}, {"M901", "M902", "TVX"})
@@ -377,7 +386,7 @@ class Cli(WithCore):
             self.assertNotIn("ant_rx", p)
         self.assertLabelsOnly(core)
         self.assertEqual(core.services(), {"M901": SVC, "M902": SVC, "TVX": SVC})
-        self.assertEqual((core.held["M902"]["use"], core.held["M902"]["ant_tx"]), ("Net", 2))
+        self.assertEqual((core.held["M902"]["use"], core.ports("M902")), ("NET", ("1", "2")))
         self.assertIn("channel_put: added 1, replaced 2", out)
         self.assertNotIn("ignored", out)
         self.assertNoFrequency(out)
@@ -682,14 +691,14 @@ class TableOfRecord(WithCore):
                 {"label": "M902", "dial_hz": F2, "mode": "USB"}]
         plan(os.path.join(cdir, SVC + ".json"), json.dumps({"version": 1, "service": SVC, "channels": rows}))
         os.chmod(os.path.join(cdir, SVC + ".json"), 0o644)
-        core = self.real_core({"M902": {"service": SVC, "use": "Net", "ant_rx": 2}})
+        core = self.real_core({"M902": {"service": SVC, "use": "NET", "ant_rx": 2}})
         rc, out = run(["--channels-dir", cdir, "--apply", "--core-port", str(core.port)])
         self.assertEqual(rc, 0, out)
         puts = {p["name"]: p for p in core.puts}
         self.assertEqual(puts["M901"]["use"], "Calling")
         self.assertFalse({"ant_rx", "ant_tx"} & (set(puts["M901"]) | set(puts["M902"])))
         self.assertNotIn("use", puts["M902"])
-        self.assertEqual((core.held["M902"]["use"], core.held["M902"]["ant_rx"]), ("Net", 2))
+        self.assertEqual((core.held["M902"]["use"], core.ports("M902")), ("NET", ("2", "1")))
         self.assertLabelsOnly(core)
         self.assertNoFrequency(out)
 
