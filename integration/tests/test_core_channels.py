@@ -12,7 +12,9 @@ The service tables are the loader's own fixtures (tests/fixtures/services), copi
 they are this user's and writable by no one else.
 
 The cases that assert the core's own refusals run the real message core, on loopback, from
-GALE_REHEARSE_CORE (else PNA_CORE_BIN). Without that program they fail: they are not skipped.
+GALE_REHEARSE_CORE, else PNA_CORE_BIN, else appliance-core in GALE_REHEARSE_BUILD (default
+~/.cache/greybeard-ale/rehearse, as tests/test_harness_services.py). Without that program they
+fail: they are not skipped.
 """
 import contextlib
 import io
@@ -357,9 +359,11 @@ class Cli(Base):
             core.close()
 
     def real_core(self):
-        binary = os.environ.get("GALE_REHEARSE_CORE") or os.environ.get("PNA_CORE_BIN")
-        if not binary or not os.access(binary, os.X_OK):
-            self.fail("no message core: set GALE_REHEARSE_CORE (or PNA_CORE_BIN) to a built appliance-core")
+        build = os.environ.get("GALE_REHEARSE_BUILD") or os.path.expanduser("~/.cache/greybeard-ale/rehearse")
+        binary = (os.environ.get("GALE_REHEARSE_CORE") or os.environ.get("PNA_CORE_BIN")
+                  or os.path.join(build, "appliance-core"))
+        if not os.access(binary, os.X_OK):
+            self.fail(f"no message core at {binary}: set GALE_REHEARSE_CORE (or PNA_CORE_BIN) to a built appliance-core")
         return RealCore(self, binary, self.tables)
 
     def test_dry_run_names_only(self):
@@ -568,16 +572,25 @@ class Cli(Base):
         self.assertIn("service amateur: 05XALE", out)
         self.assertNoFrequency(out)
 
+    def test_designator_rule_is_the_cores(self):
+        """is_designator takes a name exactly when the core's channel_put takes it."""
+        core = self.real_core()
+        names = ["M901", "TVX", "A5KC", "5KCX", "FREQ", "FREQ-1", "FREQUENCY", "FREQ1", "FREQA2", "XFREQ9",
+                 "7MHZ", "A-5KC", "901", "M_1", "ABCDEFGHIJKLM"]
+        for name in names:
+            line = json.dumps({"cmd": "channel_put", "name": name, "service": SVC}) + "\n"
+            reply = json.loads(ask(core.api, line.encode()))
+            self.assertEqual(core_channels.is_designator(name), bool(reply.get("ok")), (name, reply))
+
     def test_apply_refusal_named(self):
-        """FREQ1 passes this tool's is_designator, and the core refuses it: its text reads as a
-        frequency (the core's docs/formats.md, a designator that looks like one is refused)."""
-        plan(os.path.join(self.d, "net_plans", "r.plan"), f"record {F4}:FREQ1\n")
+        """The tool takes REFUSEME, and the core refuses it: its chan line names a service with
+        no table. The core's reason is shown with the name, and the other rows are loaded."""
+        plan(os.path.join(self.d, "net_plans", "r.plan"), f"chan {F4} REFUSEME no-such\n")
         core = self.real_core()
         rc, out = run([self.d, "--service", SVC, "--apply", "--core-port", str(core.port)])
         self.assertEqual(rc, 1, out)
-        self.assertIn("refused by the core: FREQ1 (label: the HFLink label, 1 to 16 letters, digits or - / . _, "
-                      "never a frequency)", out)
-        self.assertEqual(sorted(p["name"] for p in core.puts), ["FREQ1", "M901", "M902", "TVX"])
+        self.assertIn("refused by the core: REFUSEME (service: no table for service `no-such`)", out)
+        self.assertEqual(sorted(p["name"] for p in core.puts), ["M901", "M902", "REFUSEME", "TVX"])
         self.assertEqual(sorted(core.held), ["M901", "M902", "TVX"], "the other rows are loaded")
         self.assertLabelsOnly(core)
         self.assertNoFrequency(out)

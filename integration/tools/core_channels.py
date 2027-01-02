@@ -87,13 +87,14 @@ LOW_HZ, HIGH_HZ = 100_000, 3_000_000_000  # a dial a plan source may carry
 EXTRAS = ("use",)  # what a row of the table of record may add to channel_put
 
 
-FREQ_SHAPE = re.compile(r"(?<![A-Z0-9.])\d+(MHZ|KHZ|HZ|MC|KC)(?![A-Z])")
+FREQ_SHAPE = re.compile(r"(?<![A-Z0-9.])\d+(MHZ|KHZ|HZ|MC|KC)(?![A-Z])|FREQ[A-Z]*\d")
 
 
 def is_designator(s):
     """The core's valid_designator (channels.cpp): 1 to 12 letters, digits or -, with a
-    letter, and not shaped like a frequency (compose.cpp looks_like_frequency: with no
-    '.' allowed, only its unit rule can apply, e.g. 7MHZ or 5KC)."""
+    letter, and not shaped like a frequency (frequency_text.cpp looks_like_frequency: with no
+    '.' allowed, its unit rule applies, e.g. 7MHZ or 5KC, and its rule for FREQ, letters
+    and then a digit, e.g. FREQ1)."""
     return bool(DESIGNATOR.match(s)) and any(c.isalpha() for c in s) and not FREQ_SHAPE.search(s)
 
 
