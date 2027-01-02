@@ -324,7 +324,7 @@ int main() {
         sqlite3* fault = nullptr;
         CHECK(sqlite3_open((dir / "a.db").string().c_str(), &fault) == SQLITE_OK);
         // The core runs and writes this store too: wait for its lock, as the store does.
-        CHECK(sqlite3_busy_timeout(fault, 10000) == SQLITE_OK);
+        CHECK(sqlite3_busy_timeout(fault, 2000) == SQLITE_OK);
         const int made = sqlite3_exec(fault, "CREATE TRIGGER reject_insert BEFORE INSERT ON messages "
                                              "BEGIN SELECT RAISE(ABORT, 'no space'); END",
                                       nullptr, nullptr, nullptr);
