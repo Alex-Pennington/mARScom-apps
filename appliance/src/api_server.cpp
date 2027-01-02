@@ -1638,19 +1638,27 @@ std::string part_text_sent(Core& core, const std::string& station, const std::st
     return "";
 }
 
-// Takes requests that came in into the queue, once each.
+// Takes requests that came in into the queue, once each. A request stored as
+// "unchecked" is checked again each time: the station's card can come later.
 void sync_asks(Core& core, const std::vector<Message>& msgs) {
     std::set<std::string> known;
-    for (auto& a : core.part_asks()) known.insert(a.request_id);
-    for (auto it = msgs.rbegin(); it != msgs.rend(); ++it) {
-        const Message& m = *it;
-        if (m.direction != "in" || m.state == "overheard" || known.count(m.id)) continue;
+    std::map<std::string, std::set<int>> unchecked;  // request id, its parts
+    for (auto& a : core.part_asks()) {
+        known.insert(a.request_id);
+        if (a.state == "unchecked") unchecked[a.request_id].insert(a.part);
+    }
+    auto card_for = [&](const std::string& c) { return core.card_for(c); };
+    auto take = [&](const Message& m, const std::set<int>* only) {
         std::string kind, tag;
         std::vector<int> missing;
-        if (!parts::read_request(m.body, kind, tag, missing)) continue;
-        auto sc = station::check_signature(m.body, [&](const std::string& c) { return core.card_for(c); });
+        if (!parts::read_request(m.body, kind, tag, missing)) return;
+        auto sc = station::check_signature(m.body, card_for);
+        if (only && sc.state != "good") return;
         std::string from = sc.state == "good" ? sc.signer : m.src;
+        int taken = 0;
         for (int n : missing) {
+            if (only && !only->count(n)) continue;
+            ++taken;
             Store::PartAsk a;
             a.request_id = m.id;
             a.part = n;
@@ -1667,9 +1675,56 @@ void sync_asks(Core& core, const std::vector<Message>& msgs) {
             core.put_part_ask(a);
         }
         if (sc.state == "good")
-            core.note(from + " asks for " + std::to_string(missing.size()) + " part(s) of " + tag +
+            core.note(from + " asks for " + std::to_string(taken) + " part(s) of " + tag +
                       ": in the resend queue (parts_queue)");
+    };
+    for (auto it = msgs.rbegin(); it != msgs.rend(); ++it)
+        if (it->direction == "in" && it->state != "overheard" && !known.count(it->id)) take(*it, nullptr);
+    for (auto& [id, rows] : unchecked)
+        if (auto m = core.get(id)) take(*m, &rows);
+}
+
+// The requests whose signature can't be taken, for parts_queue: who each says
+// it is, what it asks for and why it waits. Nothing is sent for them.
+void write_unchecked_rows(JsonWriter& w, Core& core, const std::vector<Store::PartAsk>& asks, int limit) {
+    std::vector<std::pair<Store::PartAsk, std::string>> rows;  // a request's first row, its parts
+    std::map<std::string, size_t> at;
+    for (auto& a : asks) {
+        if (a.state != "unchecked") continue;
+        auto [it, fresh] = at.try_emplace(a.request_id, rows.size());
+        if (fresh) rows.push_back({a, ""});
+        std::string& nums = rows[it->second].second;
+        nums += (nums.empty() ? "" : " ") + std::to_string(a.part);
     }
+    w.begin_array("unchecked_rows");
+    int shown = 0;
+    for (auto& [a, nums] : rows) {
+        if (limit > 0 && shown >= limit) break;
+        ++shown;
+        station::SigCheck sc{"", ""};
+        if (auto m = core.get(a.request_id))
+            sc = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
+        std::string why, reason;
+        if (sc.state == "unknown") {
+            why = "no_card";
+            reason = "no station card for " + sc.signer + " is held here";
+        } else if (sc.state == "bad") {
+            why = "bad_signature";
+            reason = sc.signer.empty() ? std::string("the signature line is damaged")
+                                       : "the signature does not match the station card of " + sc.signer;
+        } else if (sc.state == "none") {
+            why = "not_signed";
+            reason = "the request has no signature";
+        } else {
+            why = "no_message";
+            reason = "the request message is not here";
+        }
+        w.begin_object().field("request", a.request_id).field("station", a.station).field("signer", sc.signer)
+            .field("kind", a.kind == "TAPE" ? std::string("tape") : std::string("bundle")).field("tag", a.tag)
+            .field("parts", nums).field("asked", keys::time_text(a.asked)).field("why", why)
+            .field("reason", reason).end_object();
+    }
+    w.end_array();
 }
 
 struct ResendGroup {
@@ -1930,6 +1985,7 @@ std::optional<std::string> parts_cmd(Core& core, const station::Identity& me, co
             int lim = 100;
             if (!req["limit"].empty()) lim = std::atoi(req["limit"].c_str());
             write_resend_rows(w, core, asks, msgs, now, lim);
+            write_unchecked_rows(w, core, asks, lim);
             w.end_object();
             return w.str();
         }
