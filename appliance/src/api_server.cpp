@@ -1858,11 +1858,21 @@ void write_resend_rows(JsonWriter& w, Core& core, const std::vector<Store::PartA
         std::string nums;
         for (int n : r->parts) nums += (nums.empty() ? "" : " ") + std::to_string(n);
         const std::string kind = r->kind == "TAPE" ? "tape" : "bundle";
+        // A request dropped while unchecked is a row too. An open or sent row
+        // is proven by its state; a dropped one is checked here.
+        const std::string state = label(*r);
+        bool unproven = false;
+        if (state == "DROPPED") {
+            station::SigCheck sc{"", ""};
+            if (auto m = core.get(r->request))
+                sc = station::check_signature(m->body, [&](const std::string& c) { return core.card_for(c); });
+            unproven = sc.state != "good" || sc.signer != r->station;
+        }
         w.begin_object().field("request", r->request).field("message", message).field("kind", kind)
             .field("tag", r->tag).field("title", kind + " " + r->tag).field("station", r->station)
             .field("parts", nums).field("asked", keys::time_text(r->asked))
             .field("age_s", static_cast<long long>(std::max<int64_t>(0, now - r->asked)))
-            .field("state", label(*r)).end_object();
+            .field("state", state).field("name_unproven", unproven).end_object();
     }
     w.end_array();
 }

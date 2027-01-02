@@ -2799,7 +2799,9 @@ A tape or bundle over 6000 bytes goes as numbered, signed parts
   first part this station sent of that block, to open in MSG-VIEW), `kind`,
   `tag`, `title`, `station`, `parts` ("2 4"), `asked`, `age_s` and `state`:
   `WAIT` (can go now), `HELD-EMCON`, `HELD-NET` (held in the outbox
-  for a net slot), `SENT` or `DROPPED`.
+  for a net slot), `SENT` or `DROPPED`, and `name_unproven` (true on a
+  `DROPPED` row whose `station` no signature proves now: a request dropped
+  while unchecked, or whose message or card is gone).
   `unchecked_rows` lists the requests whose signature can't be taken, newest
   first, at most `limit`; `unchecked_more` is the number of such requests not
   listed.

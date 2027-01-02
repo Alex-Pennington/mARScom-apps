@@ -50,6 +50,10 @@ std::string str(const JsonValue& v, const char* k) {
     const JsonValue* x = v.get(k);
     return x && x->type == JsonValue::Type::String ? x->s : "";
 }
+bool flag(const JsonValue& v, const char* k, bool want) {
+    const JsonValue* x = v.get(k);
+    return x && x->type == JsonValue::Type::Bool && x->b == want;
+}
 double num(const JsonValue& v, const char* k) {
     const JsonValue* x = v.get(k);
     return x && x->type == JsonValue::Type::Number ? x->n : -1;
@@ -164,6 +168,9 @@ void run(const fs::path& dir) {
     CHECK(str(row(q, "unchecked_rows", bad), "why") == "bad_signature");
     CHECK(str(row(q, "rows", bad), "state").empty());
     CHECK(str(row(q, "rows", dropped), "state") == "DROPPED");
+    // Dropped while unchecked, and the card proves the name since: no mark.
+    CHECK(flag(row(q, "rows", dropped), "name_unproven", false));
+    CHECK(flag(row(q, "rows", good), "name_unproven", false));
     CHECK(str(row(q, "rows", never), "state").empty());
 
     // Nothing is sent by itself.
@@ -207,7 +214,11 @@ void run(const fs::path& dir) {
 
     // The operator drops one of them: it is gone from the list, and nothing is sent.
     CHECK(num(call(*A, {{"cmd", "parts_queue_drop"}, {"request", later[2]}}), "dropped") == 1);
-    CHECK(row(call(*A, {{"cmd", "parts_queue"}}), "unchecked_rows", later[2]).type == JsonValue::Type::Null);
+    q = call(*A, {{"cmd", "parts_queue"}});
+    CHECK(row(q, "unchecked_rows", later[2]).type == JsonValue::Type::Null);
+    // Its row says that the name on it was never proven.
+    CHECK(str(row(q, "rows", later[2]), "state") == "DROPPED");
+    CHECK(flag(row(q, "rows", later[2]), "name_unproven", true));
     CHECK(sent_count() == sent_before);
 }
 
