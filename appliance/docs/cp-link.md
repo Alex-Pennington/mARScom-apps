@@ -13,6 +13,9 @@ slot (`docs/cipher-slot.md`) stands in its place, at the hand-off below.
   times (2; `--ack-retries`). Then it waits as `unacked`. When that station
   is heard again, its unacked messages go again by themselves. A late ack
   still marks a message acked.
+- **An ack that waited too long is not sent.** Our own ack that cannot go
+  within `ack_timeout_s` of the message's reception is discarded. The log and
+  the message say "too late". A repeat of the message gets a new ack.
 - **A gap before keying up.** The core waits `tx_gap_s` after its last send
   or the last byte it heard before it keys up again, acks included, so a
   half-duplex station has turned round. The appliance waits 6 s, as CP does

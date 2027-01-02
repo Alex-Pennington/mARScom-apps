@@ -1030,6 +1030,7 @@ void Core::plain_chat(const std::string& text, Hearings& hearings) {
         a.f.type = FrameType::Ack;
         a.f.id = id;
         a.world = rx_service_;
+        a.at = answer_now();
         a.f.src = dst;
         a.f.dst = c.from;
         a.f.prec = 'P';
@@ -1098,6 +1099,7 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
             n.f.type = FrameType::Ack;
             n.f.id = "CHAT-" + cp_id;
             n.world = rx_service_;
+            n.at = answer_now();
             n.f.src = dst;  // the address it was sent to
             n.f.dst = src;
             n.f.prec = 'P';
