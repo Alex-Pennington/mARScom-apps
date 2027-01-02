@@ -177,6 +177,14 @@ int main() {
         CHECK(strings(sub(sub(v, "station"), "why_not")) == std::vector<std::string>{"the state of gale-key is not known"});
         ctl->status = with_keyer;
         gk->refresh_radio();
+        // A station with no transmitter: status.keying says it (web#67). With a
+        // radio, the field is absent.
+        CHECK(!has(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "no_radio"));
+        ctl->status = with_keyer.substr(0, with_keyer.size() - 1) + R"(,"no_radio":true})";
+        gk->refresh_radio();
+        CHECK(bl(sub(parsed(api(*core, R"({"cmd":"status"})")), "keying"), "no_radio"));
+        ctl->status = with_keyer;
+        gk->refresh_radio();
         v = parsed(api(*core, R"({"cmd":"station_health"})"));
         CHECK(bl(sub(v, "clock"), "fitted") && bl(sub(sub(v, "clock"), "wwv"), "fitted"));
         CHECK(has(sub(sub(v, "clock"), "gps"), "fitted"));  // no GPS file on this station either: false, as built

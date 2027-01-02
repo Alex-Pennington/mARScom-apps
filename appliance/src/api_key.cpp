@@ -113,6 +113,8 @@ void write_keying(JsonWriter& w, AleHost& core) {
     w.field("gale_key_fitted", fitted).field("fitted", fitted);
     if (!fitted) w.field("gale_key_why", fitted_why_text);
     w.field("socket", where).field("why", no_frequency(why));
+    // The controller's status says radio = none. Absent: a transmitter, or not known.
+    if ((state == "answering" || state == "busy") && controller.no_radio) w.field("no_radio", true);
     w.begin_array("standing");
     for (auto& m : gk->standing()) w.field("", m);
     w.end_array().field("held", static_cast<long long>(gk->held()));

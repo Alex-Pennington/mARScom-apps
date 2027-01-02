@@ -412,6 +412,10 @@ its state; `gale_key` is the state of gale-key itself:
 - `fitted`: the same as `gale_key_fitted` (whether a gale-key is fitted, not
   whether the station keys: `controller` says that), with `why` the
   controller's words as above and `gale_key_why` the reason none is fitted.
+- `no_radio`: present and true when the station controller's status says that
+  this station has no transmitter (radio = none). It is absent when the station
+  has one and also when this is not known, for example when the controller does
+  not answer.
 - `standing`: the standing modes on (`machine`, `routing`, `auto_qsl`, `ale`).
 - `grants`: the controller's active standing grants as `{service, mode}`
   rows. Each row names the service that authorized that mode. An empty
