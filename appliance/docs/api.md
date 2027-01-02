@@ -3437,7 +3437,9 @@ carries the channel's label. The times are upper bounds until plan D5
     controller to key.
   - `refused`: it never went. `frame_ack_reason` gives the core's reason as
     the log says it, for example "the amateur service's table allows no
-    automatic ACKs or answers".
+    automatic ACKs or answers". An ACK that could not go within
+    `ack_timeout_s` is not sent, and the reason is "the ACK waited longer than
+    N s (ack-timeout): not sent".
   - `failed`: it was tried and did not go, or the controller does not say
     whether it was keyed. `frame_ack_reason` says which.
   - `none`: framed, with no ACK sent: a broadcast, traffic overheard or

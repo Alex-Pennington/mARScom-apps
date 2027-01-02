@@ -728,6 +728,11 @@ void Core::decode_in(const ModemDecode& d) {
     } else {
         pending_late_.erase(std::this_thread::get_id());
     }
+    // The age of these bytes, for the ACK's time limit. Only a capture says it.
+    if (!d.live && d.end_unix > 0 && now_s > d.end_unix)
+        pending_age_[std::this_thread::get_id()] = now_s - d.end_unix;
+    else
+        pending_age_.erase(std::this_thread::get_id());
     rx_service_ = svc;  // the decode's own row
     rx_sha_ = sha;
     // A live burst goes into the in box at once, marked as not checked yet
@@ -1030,7 +1035,7 @@ void Core::plain_chat(const std::string& text, Hearings& hearings) {
         a.f.type = FrameType::Ack;
         a.f.id = id;
         a.world = rx_service_;
-        a.at = answer_now();
+        a.at = rx_at_;
         a.f.src = dst;
         a.f.dst = c.from;
         a.f.prec = 'P';
@@ -1099,7 +1104,7 @@ void Core::plain_unit(const std::string& raw, bool complete, Hearings& hearings)
             n.f.type = FrameType::Ack;
             n.f.id = "CHAT-" + cp_id;
             n.world = rx_service_;
-            n.at = answer_now();
+            n.at = rx_at_;
             n.f.src = dst;  // the address it was sent to
             n.f.dst = src;
             n.f.prec = 'P';
