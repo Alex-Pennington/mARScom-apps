@@ -92,7 +92,7 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
   `activity_counters`, `report`, `bbs_get`, `bbs_set`, `guard_list`, `guard_set`, `alias_list`, `alias_set`,
   `alias_del`, `route_list`, `route_set`, `route_del`, `route_move`, `route_rerun`, `parts_queue`,
   `parts_queue_send`, `parts_queue_drop`, `status`, `key_prepare`, `key_confirm`, `key_cancel`, `standing_prepare`,
-  `standing_off`, `key_status`, plus compose/outbox calls the text screens already used).
+  `standing_off`, `key_status`, plus compose/outbox calls gale-term already uses).
   Same names, same fields as the text spec. A stub (`src/core/stub.ts`) answers all of them from fixtures for
   dev and Playwright; `?stub=1` selects it in dev builds only.
 - Polling: `status` every 1 s; activity tails every 2 s with `after`; lists refresh after any action that changes them.
