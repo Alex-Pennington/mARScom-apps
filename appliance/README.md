@@ -114,7 +114,7 @@ station file with `read_config`, hand its arguments to `settings::args_map` and
   Each service's capture folders (`data.captures`, and `captures/` in its
   `data.fallback`) are read too; a radio recordings folder's `captures/` is not,
   since live receive comes over SIS (docs/api.md, "Where decodes are read").
-- **Operator.** gale-term's Messages panel (`--core-port`) or `appliance-cli`.
+- **Operator.** the operator web page's Messages panel or `appliance-cli`.
 
 `CAPTURE.modems.json` is read as greybeard-ale's `tools/modem_verdict.py` writes
 it: a `verdicts` list, and for each decoded data burst `payload_file`,

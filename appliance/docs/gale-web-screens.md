@@ -1,13 +1,13 @@
 # gale-web: operator screen as a kiosk web app — build spec v1.1 (v1.1: section 8, complexity)
 
 Owner of this spec: MARS core coordinator (pilot, "duet"). Builder: Ymir (greybeard-ale).
-Replaces gale-term as the operator screen on tty1. gale-term stays as the fallback (tty2, SSH, serial).
+Replaces the former text terminal as the operator screen on tty1. The text terminal has been removed.
 Decided by Alex, Nov 25 2026: "your terminal ui is pretty terrable"; "we donthave to stick with ascii terminal,
 just that style"; option 1 (kiosk web screen); Vite + React like Alex's other apps; "no need to meet the current
-hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps gale-term until then.
+hardware constraints. we will have the hp soon." Target hardware: the HP. Gangleri keeps the text terminal until then (since removed).
 
 Everything here is decided. The screens, screen ids, keys, core calls and safety rules are the ones in
-gale-term-mm-bbs-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
+operator-screens.md v1.2 (same folder). This spec says only how they look and run in the browser,
 and what changes from the text version. Where the two differ, this spec wins for gale-web.
 
 ## 0. Stack and layout of the code
@@ -50,7 +50,7 @@ action bar and help line in place (section 4). The browser's own menus, back but
 
 ## 3. Keys
 
-Every key from gale-term-mm-bbs-screens.md v1.2 works the same here (single letters from the main screen:
+Every key from operator-screens.md v1.2 works the same here (single letters from the main screen:
 m p o c s a r b g u e; on screens: k x X d D e E t T y R A s, `/` filter, Enter, Esc, Up/Down/PgUp/PgDn,
 Left/Right for tabs, `?` guide). Added in gale-web:
 - F-keys as in section 2. `Tab`/`Shift+Tab` move between panes and fields.
@@ -92,7 +92,7 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
   `activity_counters`, `report`, `bbs_get`, `bbs_set`, `guard_list`, `guard_set`, `alias_list`, `alias_set`,
   `alias_del`, `route_list`, `route_set`, `route_del`, `route_move`, `route_rerun`, `parts_queue`,
   `parts_queue_send`, `parts_queue_drop`, `status`, `key_prepare`, `key_confirm`, `key_cancel`, `standing_prepare`,
-  `standing_off`, `key_status`, plus compose/outbox calls gale-term already uses).
+  `standing_off`, `key_status`, plus compose/outbox calls the text screens already used).
   Same names, same fields as the text spec. A stub (`src/core/stub.ts`) answers all of them from fixtures for
   dev and Playwright; `?stub=1` selects it in dev builds only.
 - Polling: `status` every 1 s; activity tails every 2 s with `after`; lists refresh after any action that changes them.
@@ -104,8 +104,8 @@ hover = help line). The keyboard stays complete; nothing is mouse-only.
 - tty1: `cage -- chromium --kiosk --app=http://127.0.0.1:4101/ --no-first-run --noerrdialogs
   --disable-translate --disable-features=Translate,MediaRouter --disable-pinch --overscroll-history-navigation=0
   --user-data-dir=/var/lib/gale/chromium` started by a systemd unit after the core, restarted on exit.
-- tty2: gale-term as today (fallback, `--core-port 4100`). SSH and serial still get gale-term.
-- No other apps, no desktop, no browser UI. Ctrl+Alt+F2 reaches gale-term.
+- The text terminal is removed: a station with no browser has no operator screen.
+- No other apps, no desktop, no browser UI.
 
 ## 7. Build order (each step: screens + guide pages + walk test, then deploy)
 

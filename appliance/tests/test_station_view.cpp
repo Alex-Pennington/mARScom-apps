@@ -236,7 +236,7 @@ static void units() {
         CHECK(m.size() == 1 && m[0].service == "mars");
     }
 
-    // A word is valid only as gale_term.py's valid_word.
+    // A word is valid only as the former text terminal's valid_word.
     sv::Word w;
     CHECK(sv::parse_word(word(1.8e9, 10000.0, "TIS", "AB1"), &w) && w.type == "TIS" && w.window == 1 && w.engine == "local");
     CHECK(!sv::parse_word(R"({"unix":1,"khz":1,"type":"TO","chars":"X","word":"zz","sinad":1})", &w));
